@@ -194,7 +194,7 @@ func (s *server) prepare(req showRequest, except int64) (string, follow.Show, in
 		return "", req.Spec, http.StatusBadRequest, showNameLength
 	}
 	sp := tidy(req.Spec)
-	if err := sp.Validate(); err != nil {
+	if err := s.validateShow(sp); err != nil {
 		return "", sp, http.StatusBadRequest, err.Error()
 	}
 	if len(sp.Feeds) > 0 {
@@ -451,7 +451,7 @@ func (s *server) previewShow(w http.ResponseWriter, r *http.Request, _ auth.User
 		return
 	}
 	sp := tidy(req.Spec)
-	if err := sp.Validate(); err != nil {
+	if err := s.validateShow(sp); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}

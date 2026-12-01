@@ -29,11 +29,9 @@ const (
 	// A request can queue 5,000 actions at once, each announcing itself, so a
 	// reader that is merely a little slow must not be dropped. A subscriber
 	// that still falls this far behind is closed.
-	subscriberBuf  = 16384
-	keepFinished   = 256
-	waitingMessage = "waiting for rtorrent"
-	giveUpMessage  = "rtorrent didn't answer"
-	steadyBackoff  = 10 * time.Second
+	subscriberBuf = 16384
+	keepFinished  = 256
+	steadyBackoff = 10 * time.Second
 )
 
 var backoffs = []time.Duration{time.Second, 2 * time.Second, 5 * time.Second}
@@ -91,16 +89,36 @@ type Queue struct {
 	nextSubID int
 	wake      chan struct{}
 	onDone    []func(Update)
+	// waitingMessage and giveUpMessage say which client the queue waits for.
+	waitingMessage string
+	giveUpMessage  string
+}
+
+// Option changes how a queue is made.
+type Option func(*Queue)
+
+// WithClientName names the torrent client in the notes an action shows while
+// it waits and when it gives up. Without it the client is rtorrent.
+func WithClientName(name string) Option {
+	return func(q *Queue) {
+		q.waitingMessage = "waiting for " + name
+		q.giveUpMessage = name + " didn't answer"
+	}
 }
 
 // New returns an idle queue; nothing runs until Run.
-func New(clock Clock) *Queue {
-	return &Queue{
+func New(clock Clock, opts ...Option) *Queue {
+	q := &Queue{
 		clock: clock,
 		byID:  map[string]*item{},
 		subs:  map[int]chan Update{},
 		wake:  make(chan struct{}, 1),
 	}
+	WithClientName("rtorrent")(q)
+	for _, o := range opts {
+		o(q)
+	}
+	return q
 }
 
 // OnDone registers fn to be called for each action that succeeds, on the
@@ -288,7 +306,7 @@ func (q *Queue) process(ctx context.Context, it *item) bool {
 			q.set(it, StateFailed, errorText(err))
 			return true
 		case q.clock.Now().Sub(it.first) >= retryLimit:
-			msg := giveUpMessage
+			msg := q.giveUpMessage
 			var g interface{ GiveUpMessage() string }
 			if errors.As(err, &g) {
 				msg = g.GiveUpMessage() // the action knows what the user needs to be told
@@ -296,7 +314,7 @@ func (q *Queue) process(ctx context.Context, it *item) bool {
 			q.set(it, StateFailed, msg)
 			return true
 		}
-		q.set(it, StatePending, waitingMessage)
+		q.set(it, StatePending, q.waitingMessage)
 		wait := steadyBackoff
 		if attempts-1 < len(backoffs) {
 			wait = backoffs[attempts-1]

@@ -7,7 +7,6 @@ import (
 
 	"getagos.app/agos/internal/auth"
 	"getagos.app/agos/internal/client"
-	"getagos.app/agos/internal/scgi"
 )
 
 type detailFunc func(r *http.Request, hash string) (any, error)
@@ -28,13 +27,13 @@ func (s *server) detail(pick func(client.Client) detailFunc) func(http.ResponseW
 		switch {
 		case err == nil:
 			writeJSON(w, http.StatusOK, out)
-		case errors.Is(err, scgi.ErrTimeout) || errors.Is(err, context.DeadlineExceeded):
-			writeError(w, http.StatusServiceUnavailable, "rtorrent hasn't answered")
+		case errors.Is(err, client.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded):
+			writeError(w, http.StatusServiceUnavailable, s.clientName()+" hasn't answered")
 		case r.Context().Err() != nil:
 			// The browser went away; there is nobody to answer.
 		default:
-			s.log().Warn("rtorrent could not give a torrent's detail", "hash", hash, "err", err)
-			writeError(w, http.StatusBadGateway, "rtorrent couldn't give that list.")
+			s.log().Warn(s.clientName()+" could not give a torrent's detail", "hash", hash, "err", err)
+			writeError(w, http.StatusBadGateway, s.clientName()+" couldn't give that list.")
 		}
 	}
 }

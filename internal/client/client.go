@@ -138,6 +138,12 @@ type TrackerToggler interface {
 	SetTrackerEnabled(ctx context.Context, hash string, index int, on bool) error
 }
 
+// AutoManager reports whether the client files new torrents by category on
+// its own, which sends a torrent's data to the category's folder.
+type AutoManager interface {
+	AutoManagementDefault(ctx context.Context) (bool, error)
+}
+
 // SignInRetrier signs in again on request.
 type SignInRetrier interface {
 	RetrySignIn(ctx context.Context) error

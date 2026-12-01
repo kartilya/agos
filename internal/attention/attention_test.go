@@ -309,3 +309,40 @@ func TestUsedAfterFreeingBytes(t *testing.T) {
 		t.Error("an unread disk counted as known")
 	}
 }
+
+func TestReasonsNameTheClient(t *testing.T) {
+	set := base()
+	set.ClientName = "qBittorrent"
+	silent := state.Snapshot{RtOK: false, LastOKAt: now - 120}
+	items := Items(silent, nil, nil, set, nil, now)
+	if len(items) != 1 || items[0].Kind != KindUnreachable || items[0].Name != "qBittorrent" || items[0].Reason != "qBittorrent hasn't answered for 2 min" {
+		t.Errorf("unreachable = %+v", items)
+	}
+
+	snap := snapOf(
+		tor("E", "bad.mkv", func(t *client.Torrent) { t.Status = client.StatusError }),
+		tor("F", "worse.mkv", func(t *client.Torrent) { t.Status = client.StatusError; t.Message = "  Tracker: gone " }),
+	)
+	items = Items(snap, nil, nil, set, nil, now)
+	reasons := map[string]string{}
+	for _, i := range items {
+		reasons[i.Hash] = i.Reason
+	}
+	if reasons["E"] != "qBittorrent reports an error" || reasons["F"] != "Has an error: Tracker: gone" {
+		t.Errorf("reasons = %v", reasons)
+	}
+
+	// No client name means rtorrent, as before.
+	items = Items(silent, nil, nil, base(), nil, now)
+	if len(items) != 1 || items[0].Name != "rtorrent" || items[0].Reason != "rtorrent hasn't answered for 2 min" {
+		t.Errorf("default = %+v", items)
+	}
+}
+
+func TestAWhitespaceOnlyMessageKeepsRtorrentsSentence(t *testing.T) {
+	snap := snapOf(tor("E", "bad.mkv", func(t *client.Torrent) { t.Status = client.StatusError; t.Message = " " }))
+	items := Items(snap, nil, nil, base(), nil, now)
+	if len(items) != 1 || items[0].Reason != "Has an error: " {
+		t.Errorf("items = %+v", items)
+	}
+}

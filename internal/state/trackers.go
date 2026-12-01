@@ -51,7 +51,7 @@ func (s *Store) learnTrackers(ctx context.Context, src TrackerLister) {
 		hosts, err := src.TrackerHosts(ctx, hashes)
 		if err != nil {
 			if ctx.Err() == nil {
-				slog.Debug("state: rtorrent did not list trackers", "err", err)
+				slog.Debug("state: "+clientName(src)+" did not list trackers", "err", err)
 			}
 			return
 		}

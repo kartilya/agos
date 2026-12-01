@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -8,26 +9,42 @@ import (
 	"strconv"
 
 	"getagos.app/agos/internal/auth"
-	"getagos.app/agos/internal/client"
 )
 
 // keyRTAddress is the one settings key that is read-only.
 const keyRTAddress = "rtorrent"
 
-func (s *server) settingsBody() map[string]any {
+// keyClientAddress is where the client is, for any client, and
+// keyAutoManagement is qBittorrent's automatic torrent management default.
+const (
+	keyClientAddress  = "clientAddress"
+	keyAutoManagement = "autoManagement"
+)
+
+func (s *server) settingsBody(ctx context.Context) map[string]any {
 	body := map[string]any{
 		keyExcludeLabel:   s.excludeLabel(),
 		keyMinFreePercent: s.minFreePercent(),
 		keyHoldLabel:      s.holdLabel(),
 	}
-	if s.deps.ClientAddress != "" {
-		body[keyRTAddress] = s.deps.ClientAddress // read-only: a PUT of it is refused as an unknown setting
+	// Both are read-only: a PUT of either is refused as an unknown setting.
+	if addr := publicAddress(s.deps.ClientAddress); addr != "" {
+		body[keyClientAddress] = addr
+		if s.isRtorrent() {
+			body[keyRTAddress] = addr
+		}
+	}
+	// Left out when the client has no such setting or it can't be read.
+	if on, ok := s.autoManagement(ctx); ok {
+		body[keyAutoManagement] = on
 	}
 	return body
 }
 
-func (s *server) getSettings(w http.ResponseWriter, _ *http.Request, _ auth.User) {
-	writeJSON(w, http.StatusOK, s.settingsBody())
+func (s *server) getSettings(w http.ResponseWriter, r *http.Request, _ auth.User) {
+	ctx, cancel := context.WithTimeout(r.Context(), s.deps.DetailTimeout)
+	defer cancel()
+	writeJSON(w, http.StatusOK, s.settingsBody(ctx))
 }
 
 // putSettings changes the settings named in the body and leaves the rest. A
@@ -53,14 +70,14 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request, _ auth.User
 				writeError(w, http.StatusBadRequest, "The label to leave out must be text. Empty means none.")
 				return
 			}
-			if err := client.CheckLabel(label); err != nil {
-				writeError(w, http.StatusBadRequest, "That label can't be used: it has a character rtorrent doesn't allow in labels.")
+			if err := s.checkLabel(label); err != nil {
+				writeError(w, http.StatusBadRequest, s.labelRefusal("That label can't be used: it has a character rtorrent doesn't allow in labels."))
 				return
 			}
 			save[key] = label
 		case keyHoldLabel:
 			var label string
-			if err := json.Unmarshal(raw, &label); err != nil || client.CheckLabel(label) != nil {
+			if err := json.Unmarshal(raw, &label); err != nil || s.checkLabel(label) != nil {
 				writeError(w, http.StatusBadRequest, "That isn't a usable label.")
 				return
 			}
@@ -77,7 +94,9 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request, _ auth.User
 			return
 		}
 	}
-	writeJSON(w, http.StatusOK, s.settingsBody())
+	ctx, cancel := context.WithTimeout(r.Context(), s.deps.DetailTimeout)
+	defer cancel()
+	writeJSON(w, http.StatusOK, s.settingsBody(ctx))
 }
 
 type passwordRequest struct {

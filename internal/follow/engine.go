@@ -14,13 +14,27 @@ import (
 )
 
 const (
+	// alreadyIn and grabbedBefore are the notes for rtorrent; the others name
+	// the client (see the *Text functions).
+	alreadyIn     = "Already in rtorrent"
+	grabbedBefore = "Grabbed before, and since removed from rtorrent"
 	itemWindow    = 90 * 24 * 3600 // feed items older than this are not looked at
 	bestWindow    = 400 * 24 * 3600
 	tickEvery     = 60 * time.Second
 	maxTries      = 4
-	alreadyIn     = "Already in rtorrent"
-	grabbedBefore = "Grabbed before, and since removed from rtorrent"
 )
+
+func alreadyInText(name string) string     { return "Already in " + name }
+func grabbedBeforeText(name string) string { return "Grabbed before, and since removed from " + name }
+func cantReachText(name string) string     { return "Couldn't reach " + name }
+
+// clientName is what the torrent client is called in a note.
+func (e *Engine) clientName() string {
+	if e.Add == nil {
+		return "rtorrent"
+	}
+	return e.Add.ClientName()
+}
 
 // retryAfter is how long to wait after the 1st, 2nd and 3rd failure.
 var retryAfter = []int64{60, 300, 900}
@@ -233,12 +247,12 @@ func (e *Engine) grab(ctx context.Context, row db.ShowRow, s Show, it Item, d De
 			if ctx.Err() != nil {
 				return false
 			}
-			e.fail(g, row, "Couldn't reach rtorrent", now)
+			e.fail(g, row, cantReachText(e.clientName()), now)
 			return false
 		}
-		g.State, g.Reason = "grabbed", alreadyIn
+		g.State, g.Reason = "grabbed", alreadyInText(e.clientName())
 		if !present {
-			g.Reason = grabbedBefore
+			g.Reason = grabbedBeforeText(e.clientName())
 		}
 		e.save(g)
 		return true
@@ -251,7 +265,7 @@ func (e *Engine) grab(ctx context.Context, row db.ShowRow, s Show, it Item, d De
 		e.DB.AddActivity(db.Activity{Kind: "grabbed", Hash: hash, Name: it.Title, Detail: row.Name + " · " + lowerFirst(d.Reason)})
 		return true
 	case adder.AlreadyHere:
-		g.State, g.Reason = "grabbed", alreadyIn
+		g.State, g.Reason = "grabbed", alreadyInText(e.clientName())
 		e.save(g)
 		return true
 	}

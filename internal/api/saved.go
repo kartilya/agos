@@ -390,7 +390,6 @@ func (s *server) ruleFor(w http.ResponseWriter, r *http.Request) (db.Saved, rule
 const (
 	noFingerprint = "Look at the rule again before you act on it."
 	listChanged   = "The list changed. Look again."
-	rtSilent      = "rtorrent hasn't answered, so nothing was done."
 )
 
 // ruleRequest is the body of a run or snooze: the fingerprint of the set the
@@ -473,7 +472,7 @@ func (s *server) runRule(w http.ResponseWriter, r *http.Request, _ auth.User) {
 	if !snap.RtOK {
 		// The list is the last one rtorrent gave; acting on it now would queue
 		// actions that fail later.
-		writeError(w, http.StatusServiceUnavailable, rtSilent)
+		writeError(w, http.StatusServiceUnavailable, s.clientName()+" hasn't answered, so nothing was done.")
 		return
 	}
 	card, res, excluded := s.ruleCard(row, sen, snap, s.diskReadings(), s.deps.Clock().Unix())
@@ -493,7 +492,7 @@ func (s *server) runRule(w http.ResponseWriter, r *http.Request, _ auth.User) {
 	}
 	for _, h := range res.Hashes {
 		t := snap.Torrents[byHash[h]]
-		if s.deps.Mover.Moving(h) {
+		if s.moving(h) {
 			skip(h, mover.ErrMoving)
 			continue
 		}

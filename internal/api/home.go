@@ -42,7 +42,7 @@ func (s *server) minFreePercent() float64 {
 }
 
 func (s *server) diskReadings() []attention.Disk {
-	if s.deps.Disks == nil {
+	if s.deps.Disks == nil || !s.deps.Client.Capabilities().Disks {
 		return nil
 	}
 	return s.deps.Disks.Disks()
@@ -64,10 +64,12 @@ func (s *server) attentionAndDisks(snap state.Snapshot) ([]attention.Item, []att
 	set := attention.Settings{
 		ExcludeLabel:   s.excludeLabel(),
 		MinFreePercent: s.minFreePercent(),
-		MoverEnabled:   s.deps.Mover.Settings().Enabled,
-		DownloadDir:    s.deps.Mover.DownloadDir(),
 		StartedAt:      s.started,
+		ClientName:     s.clientName(),
 		Packs:          s.deps.Packs,
+	}
+	if s.deps.Mover != nil {
+		set.MoverEnabled, set.DownloadDir = s.deps.Mover.Settings().Enabled, s.deps.Mover.DownloadDir()
 	}
 	disks := s.diskReadings()
 	views := make([]attention.DiskView, 0, len(disks))
@@ -80,7 +82,7 @@ func (s *server) attentionAndDisks(snap state.Snapshot) ([]attention.Item, []att
 // stuckItems are the hash checks rtorrent queued and never ran, after Agos
 // has restarted each as often as it will.
 func (s *server) stuckItems(snap state.Snapshot, exclude string) []attention.Item {
-	if s.deps.Stuck == nil {
+	if s.deps.Stuck == nil || !s.deps.Client.Capabilities().Unstick {
 		return nil
 	}
 	stuck := s.deps.Stuck.GivenUp()
@@ -210,7 +212,10 @@ func grabName(title string) string {
 // downloadDisk is the disk that holds rtorrent's download folder. Until that
 // folder is known it is the first disk, which is where the checker lists it.
 func (s *server) downloadDisk(disks []attention.Disk) (attention.Disk, bool) {
-	dir := s.deps.Mover.DownloadDir()
+	dir := ""
+	if s.deps.Mover != nil {
+		dir = s.deps.Mover.DownloadDir()
+	}
 	for _, d := range disks {
 		if dir == "" {
 			return d, true

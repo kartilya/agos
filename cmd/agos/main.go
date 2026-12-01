@@ -347,7 +347,7 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	if l, ok := c.(interface{ SetLister(func() []client.Torrent) }); ok {
 		l.SetLister(func() []client.Torrent { return store.Snapshot().Torrents })
 	}
-	q := queue.New(queue.RealClock{})
+	q := queue.New(queue.RealClock{}, queue.WithClientName(c.Name()))
 	// A torrent a removal took out is stale in the list until the next poll.
 	q.OnDone(api.MarkRemovedStale(store))
 	var mv *mover.Mover

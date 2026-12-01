@@ -41,6 +41,31 @@ const (
 	NotALink     = "Not a link Agos can add"
 )
 
+// TooLargeText is the plain reason for a torrent file that is over the size
+// Agos will send, naming the client it was meant for.
+func TooLargeText(c client.Client) string { return "Too large for " + c.Name() }
+
+// ReasonFor puts the client's name into a reason ParseFile gave.
+func ReasonFor(c client.Client, reason string) string {
+	if reason == TooLarge {
+		return TooLargeText(c)
+	}
+	return reason
+}
+
+// ClientName is what the client is called in a sentence.
+func (a *Adder) ClientName() string { return a.client.Name() }
+
+// notKept is the note for a torrent the client did not keep after loading it.
+// Dropping a torrent that has no tracker is something rtorrent does.
+func notKept(c client.Client, noTracker bool) string {
+	msg := c.Name() + " didn't keep this torrent."
+	if noTracker && c.Kind() == client.KindRtorrent {
+		msg += " It has no tracker, and this version of rtorrent drops such torrents."
+	}
+	return msg
+}
+
 // AlreadyHereText is the note for a torrent the client holds that another
 // program added.
 func AlreadyHereText(c client.Client) string {
@@ -155,7 +180,7 @@ func (a *Adder) Fetch(ctx context.Context, link string) (data []byte, name, hash
 	}
 	hash, name, reason := ParseFile(data)
 	if reason != "" {
-		return nil, "", "", errors.New(reason)
+		return nil, "", "", errors.New(ReasonFor(a.client, reason))
 	}
 	return data, name, hash, nil
 }
@@ -360,11 +385,7 @@ func (a *Adder) action(data []byte, magnet, name, hash string, start bool, label
 				}
 			}
 			if !there {
-				msg := c.Name() + " didn't keep this torrent."
-				if noTracker {
-					msg += " It has no tracker, and this version of rtorrent drops such torrents."
-				}
-				return errors.New(msg)
+				return errors.New(notKept(c, noTracker))
 			}
 		}
 		data = nil

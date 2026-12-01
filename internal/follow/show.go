@@ -102,8 +102,13 @@ func in(v string, list ...string) bool {
 	return false
 }
 
-// Validate returns a plain sentence for the first thing wrong with s.
-func (s Show) Validate() error {
+// Validate returns a plain sentence for the first thing wrong with s, judging
+// the label by rtorrent's rule.
+func (s Show) Validate() error { return s.ValidateWith(client.CheckLabel) }
+
+// ValidateWith is Validate with the label judged by checkLabel, the rule of the
+// client in use. A refused label gives ErrLabel.
+func (s Show) ValidateWith(checkLabel func(string) error) error {
 	n := 0
 	for _, w := range s.Match.Words {
 		if strings.TrimSpace(w) != "" {
@@ -137,11 +142,14 @@ func (s Show) Validate() error {
 	if s.Wait != 0 && s.Wait != 7200 && s.Wait != 10800 && s.Wait != 21600 && s.Wait != 86400 {
 		return errors.New("Waiting can be none, 2 hours, 3 hours, 6 hours or 24 hours.")
 	}
-	if client.CheckLabel(s.Label) != nil {
-		return errors.New("A label can't contain a comma, semicolon, quote, backslash, brace, dollar sign or control character.")
+	if s.Label != "" && checkLabel(s.Label) != nil {
+		return ErrLabel
 	}
 	return nil
 }
+
+// ErrLabel is the refusal of a label by the rule Validate was given.
+var ErrLabel = errors.New("A label can't contain a comma, semicolon, quote, backslash, brace, dollar sign or control character.")
 
 // Follow kinds.
 const (

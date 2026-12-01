@@ -108,5 +108,10 @@ func (s *server) me(w http.ResponseWriter, r *http.Request) {
 	if u, ok := s.user(r); ok {
 		user = &u.Name
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"setupNeeded": need, "user": user})
+	c := s.deps.Client
+	writeJSON(w, http.StatusOK, map[string]any{
+		"setupNeeded": need, "user": user,
+		// Present before sign-in, so the sign-in page can name the client.
+		"client": map[string]any{"kind": c.Kind(), "name": c.Name(), "can": c.Capabilities()},
+	})
 }

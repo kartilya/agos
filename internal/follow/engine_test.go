@@ -729,3 +729,16 @@ func TestWithEveryCopyAFailedCopyDoesNotBlockTheOthers(t *testing.T) {
 		t.Fatal("the other copy was not loaded")
 	}
 }
+
+func TestGrabReasonsNameTheClient(t *testing.T) {
+	if alreadyInText("rtorrent") != "Already in rtorrent" ||
+		grabbedBeforeText("rtorrent") != "Grabbed before, and since removed from rtorrent" ||
+		cantReachText("rtorrent") != "Couldn't reach rtorrent" {
+		t.Error("rtorrent's sentences changed")
+	}
+	if alreadyInText("qBittorrent") != "Already in qBittorrent" ||
+		grabbedBeforeText("qBittorrent") != "Grabbed before, and since removed from qBittorrent" ||
+		cantReachText("qBittorrent") != "Couldn't reach qBittorrent" {
+		t.Error("the sentences do not take the name")
+	}
+}

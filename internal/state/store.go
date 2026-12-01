@@ -94,6 +94,9 @@ type Store struct {
 
 	// Poller state, guarded by pollMu.
 	pollMu sync.Mutex
+	// refusedLogged: the sign-in refusal is already in the log, and nothing
+	// has changed since.
+	refusedLogged bool
 	// polledOK: a poll has succeeded since New with a list that was not
 	// empty. An empty first answer may be rtorrent still loading its
 	// session, so it does not count as the first look at the torrents.
@@ -122,6 +125,15 @@ func New(lister Lister, d *db.DB, clock func() time.Time) *Store {
 		seenIncomplete: map[string]bool{},
 		stale:          map[string]int64{},
 	}
+}
+
+// clientName is what the lister calls itself in a log line: rtorrent unless
+// it says otherwise.
+func clientName(v any) string {
+	if n, ok := v.(interface{ Name() string }); ok && n.Name() != "" {
+		return n.Name()
+	}
+	return "rtorrent"
 }
 
 // Touch says an action has just changed hash in rtorrent. Until a list asked

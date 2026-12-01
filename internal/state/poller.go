@@ -2,6 +2,7 @@ package state
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"strconv"
 	"time"
@@ -56,6 +57,7 @@ func (s *Store) Poll(ctx context.Context) {
 		s.pollFailed(err)
 		return
 	}
+	s.refusedLogged = false
 
 	// Read the stored time before this poll can move it.
 	var storedAt int64
@@ -229,7 +231,17 @@ func (s *Store) saveActive() {
 
 // pollFailed keeps the torrents, flips RtOK and reports the first failure.
 func (s *Store) pollFailed(err error) {
-	slog.Warn("state: rtorrent did not answer", "err", err)
+	name := clientName(s.lister)
+	switch {
+	case !errors.Is(err, client.ErrSignInRefused):
+		s.refusedLogged = false
+		slog.Warn("state: "+name+" did not answer", "err", err)
+	case !s.refusedLogged:
+		// Every poll meets the same refusal until someone retries the sign-in,
+		// so it is said once.
+		s.refusedLogged = true
+		slog.Warn("state: " + name + " refused the sign-in")
+	}
 	s.mu.Lock()
 	s.suspectStreak = 0
 	first := !s.down

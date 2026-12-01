@@ -41,15 +41,15 @@ type addItem struct {
 }
 
 // fromFile reads a torrent file's bytes into an item.
-func fromFile(name string, data []byte, bigger bool) addItem {
+func fromFile(c client.Client, name string, data []byte, bigger bool) addItem {
 	it := addItem{addResult: addResult{Name: name}}
 	if bigger {
-		it.Outcome, it.Reason = "failed", tooLarge
+		it.Outcome, it.Reason = "failed", adder.TooLargeText(c)
 		return it
 	}
 	hash, torrentName, reason := adder.ParseFile(data)
 	if reason != "" {
-		it.Outcome, it.Reason = "failed", reason
+		it.Outcome, it.Reason = "failed", adder.ReasonFor(c, reason)
 		return it
 	}
 	it.Hash, it.Name, it.data = hash, torrentName, data
@@ -130,9 +130,9 @@ func (s *server) add(w http.ResponseWriter, r *http.Request, _ auth.User) {
 			if err == nil && len(data) > maxTorrentBytes {
 				_, err = io.Copy(io.Discard, p) // the rest is never kept
 				data = nil
-				items = append(items, fromFile(p.FileName(), nil, true))
+				items = append(items, fromFile(s.deps.Client, p.FileName(), nil, true))
 			} else if err == nil {
-				items = append(items, fromFile(p.FileName(), data, false))
+				items = append(items, fromFile(s.deps.Client, p.FileName(), data, false))
 			}
 			if err != nil {
 				s.addReadError(w, err)
@@ -176,8 +176,8 @@ func (s *server) add(w http.ResponseWriter, r *http.Request, _ auth.User) {
 		writeError(w, http.StatusBadRequest, "Add at least one torrent file or link.")
 		return
 	}
-	if err := client.CheckLabel(label); err != nil {
-		writeError(w, http.StatusBadRequest, "That label can't contain commas, semicolons, quotes, backslashes, braces or $.")
+	if err := s.checkLabel(label); err != nil {
+		writeError(w, http.StatusBadRequest, s.labelRefusal("That label can't contain commas, semicolons, quotes, backslashes, braces or $."))
 		return
 	}
 

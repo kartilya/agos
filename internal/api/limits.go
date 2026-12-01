@@ -8,7 +8,6 @@ import (
 	"getagos.app/agos/internal/auth"
 	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/limits"
-	"getagos.app/agos/internal/scgi"
 )
 
 // maxLimitKB is the most a limit can be: just under the 1 GiB a second where
@@ -46,12 +45,12 @@ func (s *server) limitsNow(ctx context.Context) (limitsBody, error) {
 
 func (s *server) limitsFailed(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
-	case errors.Is(err, scgi.ErrTimeout) || errors.Is(err, context.DeadlineExceeded):
-		writeError(w, http.StatusServiceUnavailable, "rtorrent hasn't answered. Try again in a moment.")
+	case errors.Is(err, client.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded):
+		writeError(w, http.StatusServiceUnavailable, s.clientName()+" hasn't answered. Try again in a moment.")
 	case r.Context().Err() != nil:
 	default:
 		s.log().Warn("speed limits", "err", err)
-		writeError(w, http.StatusBadGateway, "rtorrent couldn't do that.")
+		writeError(w, http.StatusBadGateway, s.clientName()+" couldn't do that.")
 	}
 }
 

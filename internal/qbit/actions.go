@@ -166,6 +166,8 @@ func (c *Client) SetSpeedLimits(ctx context.Context, downKB, upKB int64) error {
 	return err
 }
 
+var _ client.AutoManager = (*Client)(nil)
+
 // AutoManagementDefault reports whether qBittorrent files new torrents by
 // category on its own (its "automatic torrent management" default).
 func (c *Client) AutoManagementDefault(ctx context.Context) (bool, error) {

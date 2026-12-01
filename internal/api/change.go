@@ -12,7 +12,6 @@ import (
 	"getagos.app/agos/internal/auth"
 	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/mover"
-	"getagos.app/agos/internal/scgi"
 )
 
 // refused is a change the request got wrong; its text goes to the user.
@@ -37,7 +36,7 @@ func (s *server) change(w http.ResponseWriter, r *http.Request, do func(ctx cont
 		writeError(w, http.StatusNotFound, "No torrent has that hash.")
 		return
 	}
-	if s.deps.Mover.Moving(hash) {
+	if s.moving(hash) {
 		writeError(w, http.StatusConflict, mover.ErrMoving.Error())
 		return
 	}
@@ -50,14 +49,14 @@ func (s *server) change(w http.ResponseWriter, r *http.Request, do func(ctx cont
 		writeJSON(w, http.StatusOK, out)
 	case errors.As(err, &no):
 		writeError(w, no.status, no.text)
-	case errors.Is(err, scgi.ErrTimeout) || errors.Is(err, context.DeadlineExceeded):
-		writeError(w, http.StatusServiceUnavailable, "rtorrent hasn't answered. Try again in a moment.")
+	case errors.Is(err, client.ErrUnavailable) || errors.Is(err, context.DeadlineExceeded):
+		writeError(w, http.StatusServiceUnavailable, s.clientName()+" hasn't answered. Try again in a moment.")
 	case r.Context().Err() != nil:
 		// The browser went away; there is nobody to answer.
 	default:
 		// The error can quote a tracker's address, which may hold a passkey.
-		s.log().Warn("rtorrent refused a change to a torrent", "hash", hash)
-		writeError(w, http.StatusBadGateway, "rtorrent couldn't make that change.")
+		s.log().Warn(s.clientName()+" refused a change to a torrent", "hash", hash)
+		writeError(w, http.StatusBadGateway, s.clientName()+" couldn't make that change.")
 	}
 }
 
@@ -65,7 +64,7 @@ func (s *server) change(w http.ResponseWriter, r *http.Request, do func(ctx cont
 // rtorrent saves every session again on its own timer.
 func (s *server) saved(hash string, err error) error {
 	if errors.Is(err, client.ErrSessionSave) {
-		s.log().Warn("a change was made but rtorrent could not save the session", "hash", hash)
+		s.log().Warn("a change was made but "+s.clientName()+" could not save the session", "hash", hash)
 		return nil
 	}
 	return err

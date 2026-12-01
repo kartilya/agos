@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/scgi"
 	"getagos.app/agos/internal/xmlrpc"
 )
@@ -480,4 +481,43 @@ func TestAnActionCanEndDoneWithANote(t *testing.T) {
 	if err != nil || u.State != StateDone || u.Error != "left alone" || u.Attempts != 1 {
 		t.Errorf("%+v %v", u, err)
 	}
+}
+
+func TestTheQueueNamesTheClientItWaitsFor(t *testing.T) {
+	clk := newFakeClock()
+	q := New(clk, WithClientName("qBittorrent"))
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { q.Run(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+
+	id := q.Enqueue(Action{Kind: "stop", Hash: "A", Label: "Stop A", Do: func(context.Context) error { return client.ErrUnavailable }})
+	clk.awaitTimer(t)
+	if p := q.Pending(); len(p) != 1 || p[0].Error != "waiting for qBittorrent" {
+		t.Fatalf("pending = %+v", p)
+	}
+	res := make(chan Update, 1)
+	go func() {
+		wctx, wcancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer wcancel()
+		u, _ := q.Wait(wctx, id)
+		res <- u
+	}()
+	deadline := time.Now().Add(15 * time.Second)
+	for time.Now().Before(deadline) {
+		select {
+		case u := <-res:
+			if u.State != "failed" || u.Error != "qBittorrent didn't answer" {
+				t.Fatalf("update = %+v", u)
+			}
+			return
+		default:
+		}
+		if w := clk.waiting(); len(w) > 0 {
+			clk.Advance(w[0])
+		} else {
+			time.Sleep(time.Millisecond)
+		}
+	}
+	t.Fatal("never failed")
 }

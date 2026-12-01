@@ -26,9 +26,13 @@ func (s *server) torrentFile(w http.ResponseWriter, r *http.Request, _ auth.User
 	data, err := s.deps.Client.TorrentFile(ctx, hash)
 	if err != nil {
 		if errors.Is(err, client.ErrNoTorrentFile) {
-			writeError(w, http.StatusNotFound, "Agos can't read this torrent's .torrent file from rtorrent's session folder.")
+			if s.isRtorrent() {
+				writeError(w, http.StatusNotFound, "Agos can't read this torrent's .torrent file from rtorrent's session folder.")
+			} else {
+				writeError(w, http.StatusNotFound, "Agos couldn't get the .torrent file from "+s.clientName()+".")
+			}
 		} else if r.Context().Err() == nil {
-			writeError(w, http.StatusServiceUnavailable, "rtorrent hasn't answered")
+			writeError(w, http.StatusServiceUnavailable, s.clientName()+" hasn't answered")
 		}
 		return
 	}

@@ -65,6 +65,12 @@ func (s *server) actions(w http.ResponseWriter, r *http.Request, _ auth.User) {
 		return
 	}
 
+	// Moving files is the mover's work, which not every client has.
+	if (req.Kind == "moveTo" || req.Kind == "retry") && !s.moverOn() {
+		s.notAvailable(w)
+		return
+	}
+
 	// One look at every torrent serves the whole batch; asking per hash would
 	// sort the list thousands of times.
 	var all []client.Torrent
@@ -87,12 +93,15 @@ func (s *server) actions(w http.ResponseWriter, r *http.Request, _ auth.User) {
 		}
 		// A torrent whose files are being moved can't be changed: it is
 		// stopped, and its data is in two places.
-		if s.deps.Mover.Moving(hash) {
+		if s.moving(hash) {
 			writeError(w, http.StatusConflict, mover.ErrMoving.Error())
 			return
 		}
 		switch req.Kind {
 		case "label":
+			if !s.moverOn() {
+				break // a plain change to the label, as for any other action
+			}
 			hashes = append(hashes, hash)
 			continue
 		case "moveTo":
@@ -133,6 +142,9 @@ func (s *server) actions(w http.ResponseWriter, r *http.Request, _ auth.User) {
 	out := map[string]any{}
 	switch req.Kind {
 	case "label":
+		if !s.moverOn() {
+			break
+		}
 		tokens := map[string]string{}
 		for _, h := range hashes {
 			tok, id, err := s.deps.Mover.RelabelID(h, *req.Label)
@@ -172,6 +184,10 @@ func (s *server) actions(w http.ResponseWriter, r *http.Request, _ auth.User) {
 
 // undo reverses a label change made in the last ten minutes.
 func (s *server) undo(w http.ResponseWriter, req actionRequest) {
+	if !s.moverOn() {
+		s.notAvailable(w)
+		return
+	}
 	if req.Token == nil || *req.Token == "" {
 		writeError(w, http.StatusBadRequest, "Say which change to undo.")
 		return
@@ -211,7 +227,7 @@ func (s *server) action(req actionRequest, t client.Torrent, all []client.Torren
 		a.Do = func(ctx context.Context) error {
 			// A check that sits queued ignores a second request for one: it has to
 			// be taken out of the queue and put back, which the watcher does.
-			if s.deps.Stuck != nil && s.deps.Stuck.Retry(t.Hash) {
+			if s.deps.Stuck != nil && c.Capabilities().Unstick && s.deps.Stuck.Retry(t.Hash) {
 				return nil
 			}
 			return c.Recheck(ctx, t.Hash)

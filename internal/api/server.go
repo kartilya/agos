@@ -77,8 +77,9 @@ type Deps struct {
 	// DetailTimeout bounds the file, peer and tracker lists, the only
 	// handlers that wait on rtorrent.
 	DetailTimeout time.Duration
-	// ClientAddress is where the client is reached, such as "unix:/run/rtorrent.sock"
-	// or "tcp:127.0.0.1:5000". Settings shows it read-only. Empty leaves it out.
+	// ClientAddress is where the client is reached, such as "unix:/run/rtorrent.sock",
+	// "tcp:127.0.0.1:5000" or "http://127.0.0.1:8080". Settings shows it read-only,
+	// without user info, query or fragment. Empty leaves it out.
 	ClientAddress string
 	// Base is the path Agos is served under behind a reverse proxy, as
 	// NormalizeBase writes it: "" for the root, or "/agos". Every route lives
@@ -112,6 +113,7 @@ type server struct {
 	mux       *http.ServeMux
 	limiter   *auth.Limiter
 	adder     *adder.Adder
+	routes    []string // every pattern registered with handle, for tests
 }
 
 // New returns the handler for the whole program.
@@ -149,67 +151,67 @@ func New(deps Deps) http.Handler {
 	s.attnEvery = deps.AttentionEvery
 	s.attn = s.attentionNow
 
-	s.mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, "ok") })
-	s.mux.HandleFunc("POST /api/setup", s.setup)
-	s.mux.HandleFunc("POST /api/login", s.login)
-	s.mux.HandleFunc("POST /api/logout", s.authed(s.logout))
-	s.mux.HandleFunc("GET /api/me", s.me)
-	s.mux.HandleFunc("GET /api/events", s.authed(s.events))
-	s.mux.HandleFunc("POST /api/actions", s.authed(s.actions))
-	s.mux.HandleFunc("POST /api/torrents", s.authed(s.add))
-	s.mux.HandleFunc("GET /api/home", s.authed(s.home))
-	s.mux.HandleFunc("GET /api/activity", s.authed(s.activity))
-	s.mux.HandleFunc("GET /api/settings", s.authed(s.getSettings))
-	s.mux.HandleFunc("PUT /api/settings", s.authed(s.putSettings))
-	s.mux.HandleFunc("POST /api/password", s.authed(s.password))
-	s.mux.HandleFunc("GET /api/saved", s.authed(s.listSaved))
-	s.mux.HandleFunc("POST /api/saved", s.authed(s.createSaved))
-	s.mux.HandleFunc("POST /api/saved/parse", s.authed(s.parseSaved))
-	s.mux.HandleFunc("PUT /api/saved/{id}", s.authed(s.updateSaved))
-	s.mux.HandleFunc("DELETE /api/saved/{id}", s.authed(s.deleteSaved))
-	s.mux.HandleFunc("GET /api/feeds", s.authed(s.listFeeds))
-	s.mux.HandleFunc("POST /api/feeds", s.authed(s.createFeed))
-	s.mux.HandleFunc("PUT /api/feeds/{id}", s.authed(s.updateFeed))
-	s.mux.HandleFunc("DELETE /api/feeds/{id}", s.authed(s.deleteFeed))
-	s.mux.HandleFunc("POST /api/feeds/{id}/check", s.authed(s.checkFeed))
-	s.mux.HandleFunc("GET /api/feeds/{id}/items", s.authed(s.feedItems))
-	s.mux.HandleFunc("POST /api/feed-items/{item}/grab", s.authed(s.grabFeedItem))
-	s.mux.HandleFunc("POST /api/import/rutorrent/read", s.authed(s.readImport))
-	s.mux.HandleFunc("POST /api/import/rutorrent", s.authed(s.runImport))
-	s.mux.HandleFunc("GET /api/shows", s.authed(s.listShows))
-	s.mux.HandleFunc("POST /api/shows", s.authed(s.createShow))
-	s.mux.HandleFunc("POST /api/shows/enabled", s.authed(s.setShowsEnabled))
-	s.mux.HandleFunc("POST /api/shows/preview", s.authed(s.previewShow))
-	s.mux.HandleFunc("POST /api/shows/from-name", s.authed(s.showFromName))
-	s.mux.HandleFunc("GET /api/shows/titles", s.authed(s.showTitles))
-	s.mux.HandleFunc("GET /api/shows/{id}/grabs", s.authed(s.showGrabs))
-	s.mux.HandleFunc("PUT /api/shows/{id}", s.authed(s.updateShow))
-	s.mux.HandleFunc("DELETE /api/shows/{id}", s.authed(s.deleteShow))
-	s.mux.HandleFunc("DELETE /api/grabs/{id}", s.authed(s.deleteGrab))
-	s.mux.HandleFunc("POST /api/rules/{id}/run", s.authed(s.runRule))
-	s.mux.HandleFunc("POST /api/rules/{id}/snooze", s.authed(s.snoozeRule))
-	s.mux.HandleFunc("GET /api/rules/{id}/shadow", s.authed(s.shadowReport))
-	s.mux.HandleFunc("GET /api/rates", s.authed(s.rates))
-	s.mux.HandleFunc("GET /api/limits", s.authed(s.getLimits))
-	s.mux.HandleFunc("PUT /api/limits", s.authed(s.putLimits))
-	s.mux.HandleFunc("GET /api/mover", s.authed(s.getMover))
-	s.mux.HandleFunc("PUT /api/mover", s.authed(s.putMover))
-	s.mux.HandleFunc("GET /api/torrents/{hash}/files", s.authed(s.detail(func(c client.Client) detailFunc {
+	s.handle("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, "ok") })
+	s.handle("POST /api/setup", s.setup)
+	s.handle("POST /api/login", s.login)
+	s.handle("POST /api/logout", s.authed(s.logout))
+	s.handle("GET /api/me", s.me)
+	s.handle("GET /api/events", s.authed(s.events))
+	s.handle("POST /api/actions", s.authed(s.actions))
+	s.handle("POST /api/torrents", s.authed(s.add))
+	s.handle("GET /api/home", s.authed(s.home))
+	s.handle("GET /api/activity", s.authed(s.activity))
+	s.handle("GET /api/settings", s.authed(s.getSettings))
+	s.handle("PUT /api/settings", s.authed(s.putSettings))
+	s.handle("POST /api/password", s.authed(s.password))
+	s.handle("GET /api/saved", s.authed(s.listSaved))
+	s.handle("POST /api/saved", s.authed(s.createSaved))
+	s.handle("POST /api/saved/parse", s.authed(s.parseSaved))
+	s.handle("PUT /api/saved/{id}", s.authed(s.updateSaved))
+	s.handle("DELETE /api/saved/{id}", s.authed(s.deleteSaved))
+	s.handle("GET /api/feeds", s.authed(s.listFeeds))
+	s.handle("POST /api/feeds", s.authed(s.createFeed))
+	s.handle("PUT /api/feeds/{id}", s.authed(s.updateFeed))
+	s.handle("DELETE /api/feeds/{id}", s.authed(s.deleteFeed))
+	s.handle("POST /api/feeds/{id}/check", s.authed(s.checkFeed))
+	s.handle("GET /api/feeds/{id}/items", s.authed(s.feedItems))
+	s.handle("POST /api/feed-items/{item}/grab", s.authed(s.grabFeedItem))
+	s.handle("POST /api/import/rutorrent/read", s.authed(s.needs(capImport, s.readImport)))
+	s.handle("POST /api/import/rutorrent", s.authed(s.needs(capImport, s.runImport)))
+	s.handle("GET /api/shows", s.authed(s.listShows))
+	s.handle("POST /api/shows", s.authed(s.createShow))
+	s.handle("POST /api/shows/enabled", s.authed(s.setShowsEnabled))
+	s.handle("POST /api/shows/preview", s.authed(s.previewShow))
+	s.handle("POST /api/shows/from-name", s.authed(s.showFromName))
+	s.handle("GET /api/shows/titles", s.authed(s.showTitles))
+	s.handle("GET /api/shows/{id}/grabs", s.authed(s.showGrabs))
+	s.handle("PUT /api/shows/{id}", s.authed(s.updateShow))
+	s.handle("DELETE /api/shows/{id}", s.authed(s.deleteShow))
+	s.handle("DELETE /api/grabs/{id}", s.authed(s.deleteGrab))
+	s.handle("POST /api/rules/{id}/run", s.authed(s.runRule))
+	s.handle("POST /api/rules/{id}/snooze", s.authed(s.snoozeRule))
+	s.handle("GET /api/rules/{id}/shadow", s.authed(s.shadowReport))
+	s.handle("GET /api/rates", s.authed(s.rates))
+	s.handle("GET /api/limits", s.authed(s.getLimits))
+	s.handle("PUT /api/limits", s.authed(s.putLimits))
+	s.handle("GET /api/mover", s.authed(s.ifMover(s.getMover)))
+	s.handle("PUT /api/mover", s.authed(s.ifMover(s.putMover)))
+	s.handle("GET /api/torrents/{hash}/files", s.authed(s.detail(func(c client.Client) detailFunc {
 		return func(r *http.Request, hash string) (any, error) { return c.Files(r.Context(), hash) }
 	})))
-	s.mux.HandleFunc("GET /api/torrents/{hash}/peers", s.authed(s.detail(func(c client.Client) detailFunc {
+	s.handle("GET /api/torrents/{hash}/peers", s.authed(s.detail(func(c client.Client) detailFunc {
 		return func(r *http.Request, hash string) (any, error) { return c.Peers(r.Context(), hash) }
 	})))
-	s.mux.HandleFunc("GET /api/torrents/{hash}/trackers", s.authed(s.detail(func(c client.Client) detailFunc {
+	s.handle("GET /api/torrents/{hash}/trackers", s.authed(s.detail(func(c client.Client) detailFunc {
 		return func(r *http.Request, hash string) (any, error) { return c.Trackers(r.Context(), hash) }
 	})))
-	s.mux.HandleFunc("GET /api/torrents/{hash}/info", s.authed(s.detail(func(c client.Client) detailFunc {
+	s.handle("GET /api/torrents/{hash}/info", s.authed(s.detail(func(c client.Client) detailFunc {
 		return func(r *http.Request, hash string) (any, error) { return c.Info(r.Context(), hash) }
 	})))
-	s.mux.HandleFunc("GET /api/torrents/{hash}/file", s.authed(s.torrentFile))
-	s.mux.HandleFunc("PUT /api/torrents/{hash}/files/priority", s.authed(s.setFilePriority))
-	s.mux.HandleFunc("POST /api/torrents/{hash}/trackers", s.authed(s.addTracker))
-	s.mux.HandleFunc("PUT /api/torrents/{hash}/trackers/{index}", s.authed(s.setTracker))
+	s.handle("GET /api/torrents/{hash}/file", s.authed(s.needs(capTorrentFile, s.torrentFile)))
+	s.handle("PUT /api/torrents/{hash}/files/priority", s.authed(s.setFilePriority))
+	s.handle("POST /api/torrents/{hash}/trackers", s.authed(s.addTracker))
+	s.handle("PUT /api/torrents/{hash}/trackers/{index}", s.authed(s.needs(capTrackerToggle, s.setTracker)))
 	// A path under /api that matches nothing above is a JSON 404, never the
 	// interface's index page.
 	noEndpoint := func(w http.ResponseWriter, _ *http.Request) {
@@ -219,6 +221,12 @@ func New(deps Deps) http.Handler {
 	s.mux.HandleFunc("/api/", noEndpoint)
 	s.mux.Handle("/", staticHandler(deps.Static, deps.Base))
 	return s
+}
+
+// handle registers a route and remembers its pattern.
+func (s *server) handle(pattern string, h http.HandlerFunc) {
+	s.routes = append(s.routes, pattern)
+	s.mux.HandleFunc(pattern, h)
 }
 
 func isAPI(p string) bool { return p == "/api" || strings.HasPrefix(p, "/api/") }

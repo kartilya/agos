@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"getagos.app/agos/internal/auth"
-	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/feeds"
 	"getagos.app/agos/internal/follow"
@@ -93,7 +92,7 @@ func cleanURL(raw string) (string, bool) {
 }
 
 // checkFields validates the name, label and interval; "" means fine.
-func checkFeedFields(req *feedRequest) string {
+func (s *server) checkFeedFields(req *feedRequest) string {
 	req.Name = strings.TrimSpace(req.Name)
 	if n := len([]rune(req.Name)); n < 1 || n > 60 {
 		return "A feed's name can be 1 to 60 characters."
@@ -104,8 +103,8 @@ func checkFeedFields(req *feedRequest) string {
 	if req.Every < 60 || req.Every > 86400 {
 		return "Check a feed every 1 minute to 24 hours."
 	}
-	if client.CheckLabel(req.Label) != nil {
-		return "A label can't contain a comma, semicolon, quote, backslash, brace, dollar sign or control character."
+	if s.checkLabel(req.Label) != nil {
+		return s.labelRefusal("A label can't contain a comma, semicolon, quote, backslash, brace, dollar sign or control character.")
 	}
 	return ""
 }
@@ -134,7 +133,7 @@ func (s *server) createFeed(w http.ResponseWriter, r *http.Request, _ auth.User)
 	if !readJSON(w, r, &req) {
 		return
 	}
-	if msg := checkFeedFields(&req); msg != "" {
+	if msg := s.checkFeedFields(&req); msg != "" {
 		writeError(w, http.StatusBadRequest, msg)
 		return
 	}
@@ -203,7 +202,7 @@ func (s *server) updateFeed(w http.ResponseWriter, r *http.Request, _ auth.User)
 		writeError(w, http.StatusNotFound, noSuchFeed)
 		return
 	}
-	if msg := checkFeedFields(&req); msg != "" {
+	if msg := s.checkFeedFields(&req); msg != "" {
 		writeError(w, http.StatusBadRequest, msg)
 		return
 	}

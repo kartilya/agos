@@ -111,6 +111,9 @@ type Settings struct {
 	// StartedAt is when Agos began; it dates a silence that began before the
 	// first answer from rtorrent.
 	StartedAt int64
+	// ClientName is what the torrent client is called in a sentence; empty
+	// means rtorrent.
+	ClientName string
 	// Packs says which episodes a season pack holds; a pack covers an error
 	// only when its files are known to hold that episode. nil: packs never
 	// cover.
@@ -122,6 +125,10 @@ type Settings struct {
 // itself (rules, failed grabs, stuck checks); each sorts by its kind.
 func Items(snap state.Snapshot, problems []db.Problem, disks []Disk, s Settings, rules []Item, now int64) []Item {
 	items := []Item{}
+	name := s.ClientName
+	if name == "" {
+		name = "rtorrent"
+	}
 
 	if !snap.RtOK {
 		since := snap.LastOKAt
@@ -130,8 +137,8 @@ func Items(snap state.Snapshot, problems []db.Problem, disks []Disk, s Settings,
 		}
 		if since > 0 && now-since >= UnreachableAfter {
 			items = append(items, Item{
-				Kind: KindUnreachable, Name: "rtorrent",
-				Reason:  "rtorrent hasn't answered for " + quiet(now-since),
+				Kind: KindUnreachable, Name: name,
+				Reason:  name + " hasn't answered for " + quiet(now-since),
 				Since:   since,
 				Actions: []string{},
 			})
@@ -179,9 +186,14 @@ func Items(snap state.Snapshot, problems []db.Problem, disks []Disk, s Settings,
 			if strings.HasPrefix(strings.TrimSpace(t.Message), "Tracker:") {
 				actions = []string{"remove"}
 			}
+			// A client that gives no message (qBittorrent) has nothing to quote.
+			reason := name + " reports an error"
+			if t.Message != "" {
+				reason = "Has an error: " + strings.TrimSpace(t.Message)
+			}
 			items = append(items, Item{
 				Kind: KindError, Hash: t.Hash, Name: t.Name,
-				Reason:  "Has an error: " + strings.TrimSpace(t.Message),
+				Reason:  reason,
 				Since:   t.Added,
 				Actions: actions,
 			})
