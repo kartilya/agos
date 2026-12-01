@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
-func errored(hash, name string) rt.Torrent {
-	return tor(hash, name, func(t *rt.Torrent) {
-		t.Status = rt.StatusError
+func errored(hash, name string) client.Torrent {
+	return tor(hash, name, func(t *client.Torrent) {
+		t.Status = client.StatusError
 		t.Message = "Tracker: [Failure reason \"Unregistered torrent\"]"
 	})
 }
@@ -51,7 +51,7 @@ func TestAnErroredOrUnfinishedPackDoesNotCover(t *testing.T) {
 	snap := snapOf(
 		errored("E", lost),
 		errored("P1", "Harbour.Lights.S02.1080p.WEB-DL-GRP"),
-		tor("P2", "Harbour.Lights.S02.2160p.WEB-DL-GRP", func(t *rt.Torrent) { t.Complete, t.Done, t.Status = false, 40, rt.StatusDownloading }),
+		tor("P2", "Harbour.Lights.S02.2160p.WEB-DL-GRP", func(t *client.Torrent) { t.Complete, t.Done, t.Status = false, 40, client.StatusDownloading }),
 	)
 	packs := &fakePacks{eps: map[string]map[[2]int]bool{"P1": {{2, 5}: true}, "P2": {{2, 5}: true}}}
 	c, ok := coverOf(t, Items(snap, nil, nil, withPacks(packs), nil, now), "E")
@@ -132,7 +132,7 @@ func TestOnlyASingleEpisodeErrorGetsACover(t *testing.T) {
 func TestAnExcludedTorrentStillCovers(t *testing.T) {
 	s := withPacks(holdsLost)
 	s.ExcludeLabel = "Keep"
-	snap := snapOf(errored("E", lost), tor("P", "Harbour.Lights.S02.1080p.WEB-DL-GRP", func(t *rt.Torrent) { t.Label = "Keep" }))
+	snap := snapOf(errored("E", lost), tor("P", "Harbour.Lights.S02.1080p.WEB-DL-GRP", func(t *client.Torrent) { t.Label = "Keep" }))
 	c, ok := coverOf(t, Items(snap, nil, nil, s, nil, now), "E")
 	if !ok || c.Kind != "pack" || c.Hash != "P" {
 		t.Errorf("cover = %+v", c)
@@ -160,8 +160,8 @@ func TestCoverJSON(t *testing.T) {
 }
 
 // scaleSnap is n healthy torrents of many shows, plus errors errored episodes.
-func scaleSnap(n, errors int) []rt.Torrent {
-	ts := make([]rt.Torrent, 0, n+errors)
+func scaleSnap(n, errors int) []client.Torrent {
+	ts := make([]client.Torrent, 0, n+errors)
 	for i := 0; i < n; i++ {
 		ts = append(ts, tor(fmt.Sprintf("h%06d", i), fmt.Sprintf("Show.Number.%d.S%02dE%02d.1080p.WEB-DL-GRP", i/40, i%40/10+1, i%10+1), nil))
 	}
@@ -211,10 +211,10 @@ func BenchmarkItemsNoErrors(b *testing.B) {
 // it does not cover.
 func TestAHashingOrMovingTorrentDoesNotCover(t *testing.T) {
 	both := &fakePacks{eps: map[string]map[[2]int]bool{"P": {{2, 5}: true}}}
-	for name, mod := range map[string]func(*rt.Torrent){
-		"hashing":  func(t *rt.Torrent) { t.Hashing, t.Status = true, rt.StatusChecking },
-		"checking": func(t *rt.Torrent) { t.Status = rt.StatusChecking },
-		"moving":   func(t *rt.Torrent) { t.Status = rt.StatusMoving },
+	for name, mod := range map[string]func(*client.Torrent){
+		"hashing":  func(t *client.Torrent) { t.Hashing, t.Status = true, client.StatusChecking },
+		"checking": func(t *client.Torrent) { t.Status = client.StatusChecking },
+		"moving":   func(t *client.Torrent) { t.Status = client.StatusMoving },
 	} {
 		snap := snapOf(errored("E", lost),
 			tor("P", "Harbour.Lights.S02.1080p.WEB-DL-GRP", mod),

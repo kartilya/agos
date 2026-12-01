@@ -19,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/scgi"
 )
@@ -207,7 +208,7 @@ func (b *box) str(t testing.TB, method string, args ...any) string {
 }
 
 // find returns the torrent with the hash from List.
-func (b *box) find(t testing.TB, hash string) (rt.Torrent, bool) {
+func (b *box) find(t testing.TB, hash string) (client.Torrent, bool) {
 	t.Helper()
 	list, err := b.c.List(context.Background())
 	if err != nil {
@@ -218,14 +219,14 @@ func (b *box) find(t testing.TB, hash string) (rt.Torrent, bool) {
 			return x, true
 		}
 	}
-	return rt.Torrent{}, false
+	return client.Torrent{}, false
 }
 
 // waitFor polls List until the torrent satisfies ok.
-func (b *box) waitFor(t testing.TB, hash, what string, ok func(rt.Torrent) bool) rt.Torrent {
+func (b *box) waitFor(t testing.TB, hash, what string, ok func(client.Torrent) bool) client.Torrent {
 	t.Helper()
 	deadline := time.Now().Add(90 * time.Second)
-	var last rt.Torrent
+	var last client.Torrent
 	for time.Now().Before(deadline) {
 		if x, found := b.find(t, hash); found {
 			last = x

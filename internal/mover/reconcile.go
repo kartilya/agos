@@ -6,6 +6,7 @@ import (
 	"path"
 	"strings"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/rt"
 )
 
@@ -125,7 +126,7 @@ func (m *Mover) reconcile(ctx context.Context, r recon) (verdict, error) {
 	if err != nil {
 		return ask("which folder rtorrent has the torrent in", err)
 	}
-	at := rt.DataPathFrom(dir, name, r.multi)
+	at := client.DataPathFrom(dir, name, r.multi)
 	pointsSrc, pointsFinal := at == r.src, at == final
 
 	v.bothThere = srcThere && finalThere

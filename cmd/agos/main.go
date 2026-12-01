@@ -27,6 +27,7 @@ import (
 	"getagos.app/agos/internal/api"
 	"getagos.app/agos/internal/attention"
 	"getagos.app/agos/internal/auth"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/feeds"
 	"getagos.app/agos/internal/follow"
@@ -215,13 +216,13 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = rtTimeout
 	}
-	client := rt.New(&scgi.Transport{Network: cfg.Network, Address: cfg.Address, Timeout: cfg.Timeout})
-	store := state.New(client, database, time.Now)
+	rtc := rt.New(&scgi.Transport{Network: cfg.Network, Address: cfg.Address, Timeout: cfg.Timeout})
+	store := state.New(rtc, database, time.Now)
 	q := queue.New(queue.RealClock{})
 	// A torrent a removal took out is stale in the list until the next poll.
 	q.OnDone(api.MarkRemovedStale(store))
-	mv := mover.New(client, store, q, database)
-	add := adder.New(adder.Config{RT: client, Queue: q, DB: database, Store: store, Logger: logger})
+	mv := mover.New(rtc, store, q, database)
+	add := adder.New(adder.Config{RT: rtc, Queue: q, DB: database, Store: store, Logger: logger})
 	store.OnFinished(mv.HandleFinished)
 
 	// The workers outlive the HTTP server, so a request in flight when the
@@ -238,7 +239,7 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	// starts, but never hold the interface back for a hung one: a refused
 	// connection ends the wait at once.
 	firstTry := make(chan struct{})
-	spawn(func() { protectDefaultDir(workCtx, client, protectRetry, func() { close(firstTry) }) })
+	spawn(func() { protectDefaultDir(workCtx, rtc, protectRetry, func() { close(firstTry) }) })
 	select {
 	case <-firstTry:
 	case <-time.After(protectWait):
@@ -246,7 +247,7 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	case <-ctx.Done():
 	}
 	spawn(func() { store.Run(workCtx, cfg.Poll) })
-	spawn(func() { store.RunTrackers(workCtx, client, cfg.Poll) })
+	spawn(func() { store.RunTrackers(workCtx, rtc, cfg.Poll) })
 	spawn(func() { q.Run(workCtx) })
 	// The mover's start-up sweep needs the torrent list, so it waits for the
 	// first good poll.
@@ -254,11 +255,11 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 
 	// Disk space is read in the background, so no request waits on rtorrent
 	// for it. The folders are the download folder and where the mover files to.
-	disks := attention.NewChecker(client, func(ctx context.Context) []string {
+	disks := attention.NewChecker(rtc, func(ctx context.Context) []string {
 		var ps []string
 		if dir := mv.DownloadDir(); dir != "" {
 			ps = append(ps, dir)
-		} else if d, err := client.DefaultDir(ctx); err == nil && d != "" {
+		} else if d, err := rtc.DefaultDir(ctx); err == nil && d != "" {
 			ps = append(ps, d)
 		}
 		cur := mv.Settings()
@@ -286,7 +287,7 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	// A season pack's file list is read in the background, only for a pack
 	// that could cover an error card, so building attention never waits on
 	// rtorrent. The card is sent again at the next look once it is known.
-	packs := attention.NewPackCache(attention.RTPaths(client), time.Now)
+	packs := attention.NewPackCache(attention.RTPaths(rtc), time.Now)
 	spawn(func() { packs.Run(workCtx) })
 
 	// The follow engine ticks when the poller stored new items and every minute.
@@ -297,11 +298,11 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	spawn(func() { feedPoller.Run(workCtx) })
 
 	// rtorrent forgets its speed limits when it restarts; this sets them again.
-	keeper := &limits.Keeper{RT: client, Store: database, Log: logger}
+	keeper := &limits.Keeper{RT: rtc, Store: database, Log: logger}
 	spawn(func() { keeper.Run(workCtx, limitsEvery, limitsTimeout) })
 
 	// A hash check rtorrent queued and never ran is put back in the queue.
-	unsticker := &unstick.Watcher{RT: client, List: func() []rt.Torrent { return store.Snapshot().Torrents }, Log: logger}
+	unsticker := &unstick.Watcher{RT: rtc, List: func() []client.Torrent { return store.Snapshot().Torrents }, Log: logger}
 	spawn(func() { unsticker.Run(workCtx, unstick.Every) })
 
 	// The shadow record is written on one background goroutine. One poll can
@@ -310,7 +311,7 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	shadowKick := make(chan struct{}, 1)
 	store.OnPolled(func(int, func(string) bool) { shadow.Poll(shadowKick) })
 	spawn(func() {
-		tracker.Run(workCtx, shadowKick, func() ([]rt.Torrent, string) {
+		tracker.Run(workCtx, shadowKick, func() ([]client.Torrent, string) {
 			return store.Snapshot().Torrents, api.HoldLabel(database)
 		})
 	})
@@ -319,7 +320,7 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	defer endConns()
 	srv := &http.Server{
 		Handler: api.New(api.Deps{
-			Adder: add, Poller: feedPoller, Kick: kickFollow, Store: store, Queue: q, RT: client, Mover: mv, DB: database, Auth: auth.New(database, time.Now),
+			Adder: add, Poller: feedPoller, Kick: kickFollow, Store: store, Queue: q, RT: rtc, Mover: mv, DB: database, Auth: auth.New(database, time.Now),
 			Static: static, Clock: time.Now, Logger: logger, Disks: disks, Packs: packs, Stuck: unsticker,
 			RTAddress: cfg.Network + ":" + cfg.Address, Base: cfg.Base,
 		}),

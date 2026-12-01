@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/rules"
 )
 
@@ -54,7 +54,7 @@ func (r *rig) ruleAt(created int64) db.Saved {
 
 func ptr(s string) *string { return &s }
 
-func (r *rig) observe(hold string, ts ...rt.Torrent) { r.tr.Observe(ts, hold) }
+func (r *rig) observe(hold string, ts ...client.Torrent) { r.tr.Observe(ts, hold) }
 
 func (r *rig) report() Report {
 	picks, err := r.d.RulePicks(r.saved[0].ID)
@@ -64,9 +64,9 @@ func (r *rig) report() Report {
 	return Summarise(picks, r.saved[0].Created, r.now)
 }
 
-func tv(hash, label string, finishedAgo int64) rt.Torrent {
-	return rt.Torrent{Hash: hash, Name: hash, Label: label, Size: 10, Complete: true,
-		Status: rt.StatusSeeding, Finished: t0 - finishedAgo}
+func tv(hash, label string, finishedAgo int64) client.Torrent {
+	return client.Torrent{Hash: hash, Name: hash, Label: label, Size: 10, Complete: true,
+		Status: client.StatusSeeding, Finished: t0 - finishedAgo}
 }
 
 const day = 86400
@@ -174,7 +174,7 @@ func TestTorrentThatComesBack(t *testing.T) {
 func TestAnEmptyListIsNotARemovalOfEverything(t *testing.T) {
 	r := newRig(t)
 	r.rule()
-	var list []rt.Torrent
+	var list []client.Torrent
 	for i := 0; i < 30; i++ {
 		list = append(list, tv(fmt.Sprint("h", i), "TV", 1*day))
 	}
@@ -257,7 +257,7 @@ func TestPollKeepsOneAndRunStops(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
-		r.tr.Run(ctx, trigger, func() ([]rt.Torrent, string) {
+		r.tr.Run(ctx, trigger, func() ([]client.Torrent, string) {
 			mu.Lock()
 			calls++
 			n := calls

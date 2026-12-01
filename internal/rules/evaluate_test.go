@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 func strp(s string) *string { return &s }
@@ -35,7 +35,7 @@ func TestDescribe(t *testing.T) {
 }
 
 func TestEvaluate(t *testing.T) {
-	list := []rt.Torrent{
+	list := []client.Torrent{
 		{Hash: "b", Label: "TV", Size: 10},
 		{Hash: "a", Label: "TV", Size: 5},
 		{Hash: "c", Label: "Movies", Size: 100},
@@ -47,7 +47,7 @@ func TestEvaluate(t *testing.T) {
 }
 
 func TestEvaluateHold(t *testing.T) {
-	list := []rt.Torrent{{Hash: "a", Label: "Keep"}, {Hash: "b", Label: "TV"}}
+	list := []client.Torrent{{Hash: "a", Label: "Keep"}, {Hash: "b", Label: "TV"}}
 	s := Sentence{State: StateAny}
 	if r := Evaluate(s, list, 0, "keep"); r.Count != 1 || r.Hashes[0] != "b" {
 		t.Errorf("hold: %+v", r)
@@ -60,11 +60,11 @@ func TestEvaluateHold(t *testing.T) {
 func TestSameKind(t *testing.T) {
 	s := Sentence{Label: strp("TV"), State: StateFinished, Age: &Age{Clock: "finished", Op: "more", N: 3, Unit: "weeks"}}
 	now := int64(1_000_000_000)
-	tv := rt.Torrent{Label: "TV", Complete: true, Finished: now - 86400}
+	tv := client.Torrent{Label: "TV", Complete: true, Finished: now - 86400}
 	if Match(s, tv, now) || !SameKind(s, tv) {
 		t.Error("TV finished yesterday should be same kind but not a match")
 	}
-	if SameKind(s, rt.Torrent{Label: "Movies", Complete: true, Finished: now - 86400}) {
+	if SameKind(s, client.Torrent{Label: "Movies", Complete: true, Finished: now - 86400}) {
 		t.Error("Movies torrent is not the same kind")
 	}
 }
@@ -72,7 +72,7 @@ func TestSameKind(t *testing.T) {
 func TestEvaluateHoldLabelOwnLabel(t *testing.T) {
 	// A sentence whose own label is the hold label matches nothing: Evaluate
 	// skips held torrents before it looks at the sentence.
-	list := []rt.Torrent{{Hash: "a", Label: "Keep"}, {Hash: "b", Label: "keep"}, {Hash: "c", Label: "TV"}}
+	list := []client.Torrent{{Hash: "a", Label: "Keep"}, {Hash: "b", Label: "keep"}, {Hash: "c", Label: "TV"}}
 	r := Evaluate(Sentence{Label: strp("Keep"), State: StateAny}, list, 0, "KEEP")
 	if r.Count != 0 || len(r.Hashes) != 0 || r.Size != 0 {
 		t.Errorf("got %+v", r)

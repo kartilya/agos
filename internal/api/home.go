@@ -11,9 +11,9 @@ import (
 
 	"getagos.app/agos/internal/attention"
 	"getagos.app/agos/internal/auth"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/release"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/rules"
 	"getagos.app/agos/internal/state"
 	"getagos.app/agos/internal/unstick"
@@ -87,7 +87,7 @@ func (s *server) stuckItems(snap state.Snapshot, exclude string) []attention.Ite
 	if len(stuck) == 0 {
 		return nil
 	}
-	byHash := make(map[string]rt.Torrent, len(snap.Torrents))
+	byHash := make(map[string]client.Torrent, len(snap.Torrents))
 	for _, t := range snap.Torrents {
 		byHash[t.Hash] = t
 	}
@@ -277,7 +277,7 @@ func (s *server) home(w http.ResponseWriter, r *http.Request, _ auth.User) {
 	h.Attention, h.Disks = s.attentionAndDisks(snap)
 	h.Arriving = []string{}
 	for _, t := range snap.Torrents {
-		if t.Status == rt.StatusDownloading {
+		if t.Status == client.StatusDownloading {
 			h.Arriving = append(h.Arriving, t.Hash)
 		}
 	}

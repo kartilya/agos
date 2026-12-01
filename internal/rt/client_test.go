@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/rt/fake"
 	"getagos.app/agos/internal/scgi"
 )
@@ -38,18 +39,18 @@ func TestListMapsEveryField(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("got %d torrents", len(got))
 	}
-	want := Torrent{
+	want := client.Torrent{
 		Hash: "ABC123", Name: "Show.S01", Label: "TV",
 		Dir: "/data/Media/TV/Show.S01", BasePath: "/data/Media/TV/Show.S01/Show.S01E01.mkv",
 		Message: "Tracker: [Failure reason \"Unregistered\"]",
 		Size:    5000, Done: 2500, UpTotal: 900, UpRate: 11, DownRate: 22,
 		Ratio: 1.88, Added: 1700000000, Finished: 1700001000, Peers: 7, Seeds: 4,
-		Multi: true, AppAdded: true, Status: StatusError,
+		Multi: true, AppAdded: true, Status: client.StatusError,
 	}
 	if !reflect.DeepEqual(got[0], want) {
 		t.Errorf("got  %+v\nwant %+v", got[0], want)
 	}
-	if got[1].AppAdded || got[1].Added != 0 || got[1].Status != StatusStopped || !got[1].Complete {
+	if got[1].AppAdded || got[1].Added != 0 || got[1].Status != client.StatusStopped || !got[1].Complete {
 		t.Errorf("second torrent: %+v", got[1])
 	}
 }
@@ -66,8 +67,8 @@ func TestListMapsEachFlagColumn(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tt := range got {
-		flags := Torrent{Multi: tt.Multi, Complete: tt.Complete, Active: tt.Active, Hashing: tt.Hashing}
-		var want Torrent
+		flags := client.Torrent{Multi: tt.Multi, Complete: tt.Complete, Active: tt.Active, Hashing: tt.Hashing}
+		var want client.Torrent
 		switch tt.Hash {
 		case "M":
 			want.Multi = true
@@ -105,7 +106,7 @@ func TestListFallsBackWhenMulticall2Missing(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(got) != 1 || got[0].Status != StatusSeeding {
+		if len(got) != 1 || got[0].Status != client.StatusSeeding {
 			t.Fatalf("got %+v", got)
 		}
 	}

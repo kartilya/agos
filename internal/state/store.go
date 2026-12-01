@@ -9,13 +9,13 @@ import (
 	"sync"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
-	"getagos.app/agos/internal/rt"
 )
 
 // Lister is what the poller asks for the torrent list; *rt.Client satisfies it.
 type Lister interface {
-	List(ctx context.Context) ([]rt.Torrent, error)
+	List(ctx context.Context) ([]client.Torrent, error)
 }
 
 // Totals summarise the torrent list. A torrent that is checking or moving
@@ -42,11 +42,11 @@ const rateKeep = 30 * time.Minute
 
 // Snapshot is the whole state at revision Rev.
 type Snapshot struct {
-	Rev      int64        `json:"rev"`
-	Torrents []rt.Torrent `json:"torrents"`
-	RtOK     bool         `json:"rtOK"`
-	LastOKAt int64        `json:"lastOKAt"`
-	Totals   Totals       `json:"totals"`
+	Rev      int64            `json:"rev"`
+	Torrents []client.Torrent `json:"torrents"`
+	RtOK     bool             `json:"rtOK"`
+	LastOKAt int64            `json:"lastOKAt"`
+	Totals   Totals           `json:"totals"`
 	// Stale holds the torrents an action changed after their list was asked
 	// for (Store.Touch): what Torrents says about them may be out of date.
 	// It is nil when there are none.
@@ -55,12 +55,12 @@ type Snapshot struct {
 
 // Event is one change. Rev rises by exactly one per event.
 type Event struct {
-	Rev      int64        `json:"rev"`
-	Upsert   []rt.Torrent `json:"upsert"`
-	Remove   []string     `json:"remove"`
-	RtOK     bool         `json:"rtOK"`
-	LastOKAt int64        `json:"lastOKAt"`
-	Totals   Totals       `json:"totals"`
+	Rev      int64            `json:"rev"`
+	Upsert   []client.Torrent `json:"upsert"`
+	Remove   []string         `json:"remove"`
+	RtOK     bool             `json:"rtOK"`
+	LastOKAt int64            `json:"lastOKAt"`
+	Totals   Totals           `json:"totals"`
 }
 
 const subscriberBuffer = 16
@@ -72,7 +72,7 @@ type Store struct {
 	clock  func() time.Time
 
 	mu       sync.RWMutex
-	torrents map[string]rt.Torrent // as rtorrent reports them; no moving override
+	torrents map[string]client.Torrent // as rtorrent reports them; no moving override
 	moving   map[string]bool
 	tracker  map[string]string // hash -> tracker host, once asked for ("" = none)
 	relearn  map[string]bool   // trackers changed: ask again
@@ -89,7 +89,7 @@ type Store struct {
 	subs        map[int]chan Event
 	nextSubID   int
 	rates       []RateSample // oldest first, the last rateKeep
-	finished    []func(rt.Torrent)
+	finished    []func(client.Torrent)
 	polled      []func(int, func(string) bool)
 
 	// Poller state, guarded by pollMu.
@@ -111,7 +111,7 @@ func New(lister Lister, d *db.DB, clock func() time.Time) *Store {
 		lister:         lister,
 		db:             d,
 		clock:          clock,
-		torrents:       map[string]rt.Torrent{},
+		torrents:       map[string]client.Torrent{},
 		moving:         map[string]bool{},
 		tracker:        map[string]string{},
 		relearn:        map[string]bool{},
@@ -149,7 +149,7 @@ func (s *Store) OnPolled(fn func(n int, has func(hash string) bool)) {
 // OnFinished registers a callback for each torrent that finishes. Callbacks
 // run in registration order on the poller's goroutine, after the store's lock
 // is released.
-func (s *Store) OnFinished(fn func(rt.Torrent)) {
+func (s *Store) OnFinished(fn func(client.Torrent)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.finished = append(s.finished, fn)
@@ -157,12 +157,12 @@ func (s *Store) OnFinished(fn func(rt.Torrent)) {
 
 // effective applies the moving override, the tracker's name and the last
 // active time. Callers hold s.mu.
-func (s *Store) effective(t rt.Torrent) rt.Torrent {
+func (s *Store) effective(t client.Torrent) client.Torrent {
 	t.Tracker = s.tracker[t.Hash]
 	// It was moving data at least as late as it finished.
 	t.LastActive = max(s.lastActive[t.Hash], t.Finished)
 	if s.moving[t.Hash] {
-		t.Status = rt.StatusMoving
+		t.Status = client.StatusMoving
 	}
 	return t
 }
@@ -173,16 +173,16 @@ func (s *Store) totals() Totals {
 	for h, t := range s.torrents {
 		st := t.Status
 		if s.moving[h] {
-			st = rt.StatusMoving
+			st = client.StatusMoving
 		}
 		switch st {
-		case rt.StatusDownloading:
+		case client.StatusDownloading:
 			tot.Downloading++
-		case rt.StatusSeeding:
+		case client.StatusSeeding:
 			tot.Seeding++
-		case rt.StatusStopped:
+		case client.StatusStopped:
 			tot.Stopped++
-		case rt.StatusError:
+		case client.StatusError:
 			tot.Errors++
 		}
 		tot.UpRate += t.UpRate
@@ -213,7 +213,7 @@ func (s *Store) Rates() []RateSample {
 
 // emit publishes an event at the next revision. A subscriber whose buffer is
 // full is closed and dropped. Callers hold s.mu for writing.
-func (s *Store) emit(upsert []rt.Torrent, remove []string) {
+func (s *Store) emit(upsert []client.Torrent, remove []string) {
 	s.rev++
 	ev := Event{
 		Rev: s.rev, Upsert: upsert, Remove: remove,
@@ -233,7 +233,7 @@ func (s *Store) emit(upsert []rt.Torrent, remove []string) {
 func (s *Store) Snapshot() Snapshot {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	list := make([]rt.Torrent, 0, len(s.torrents))
+	list := make([]client.Torrent, 0, len(s.torrents))
 	for _, t := range s.torrents {
 		list = append(list, s.effective(t))
 	}
@@ -254,12 +254,12 @@ func (s *Store) Snapshot() Snapshot {
 }
 
 // Get returns one torrent.
-func (s *Store) Get(hash string) (rt.Torrent, bool) {
+func (s *Store) Get(hash string) (client.Torrent, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	t, ok := s.torrents[hash]
 	if !ok {
-		return rt.Torrent{}, false
+		return client.Torrent{}, false
 	}
 	return s.effective(t), true
 }
@@ -281,7 +281,7 @@ func (s *Store) SetMoving(hash string, on bool) {
 		delete(s.moving, hash)
 	}
 	if t, ok := s.torrents[hash]; ok {
-		s.emit([]rt.Torrent{s.effective(t)}, nil)
+		s.emit([]client.Torrent{s.effective(t)}, nil)
 	}
 }
 

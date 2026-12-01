@@ -266,28 +266,6 @@ func (c *Client) TreeStats(ctx context.Context, p string) (files int, bytes int6
 	return files, bytes, nil
 }
 
-// SharedFolder reports whether any torrent other than hash keeps files at,
-// inside or around the path. A torrent whose data location cannot be worked
-// out counts as sharing: the check fails closed. The test is on whole path components: /d/Show 2
-// is not inside /d/Show. Removing data and moving data both refuse a folder
-// another torrent depends on.
-func SharedFolder(files, hash string, all []Torrent) bool {
-	files = path.Clean(files)
-	for _, o := range all {
-		if o.Hash == hash {
-			continue
-		}
-		p := o.DataPath()
-		if p == "" {
-			return true // can't see where it keeps its files: refuse rather than guess
-		}
-		if p == files || strings.HasPrefix(p, files+"/") || strings.HasPrefix(files, p+"/") {
-			return true
-		}
-	}
-	return false
-}
-
 // Protect adds paths that RemoveTree will never delete, nor any directory
 // above them. It may be called more than once; the paths accumulate.
 func (c *Client) Protect(paths ...string) {

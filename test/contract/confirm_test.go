@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/rt"
 )
 
@@ -102,7 +103,7 @@ func TestConfirmLoaded(t *testing.T) {
 		if _, err := b.callErr("load.raw_start", "", file, "d.custom1.set=TV Shows", "d.custom.set=agos,1"); err != nil {
 			t.Fatal(err)
 		}
-		b.waitFor(t, hash, "the torrent", func(rt.Torrent) bool { return true })
+		b.waitFor(t, hash, "the torrent", func(client.Torrent) bool { return true })
 		time.Sleep(300 * time.Millisecond)
 		if x, _ := b.find(t, hash); x.AppAdded || x.Label != "" {
 			t.Fatalf("not the broken state: %+v", x)

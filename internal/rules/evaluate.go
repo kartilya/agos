@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 // Describe is the sentence in words, without a count.
@@ -87,7 +87,7 @@ type Result struct {
 // Evaluate returns the torrents that match s at now. hold is the hold label
 // ("" = none): a torrent whose label equals it, ignoring case, is never in a
 // Result.
-func Evaluate(s Sentence, torrents []rt.Torrent, now int64, hold string) Result {
+func Evaluate(s Sentence, torrents []client.Torrent, now int64, hold string) Result {
 	res := Result{Hashes: []string{}}
 	for _, t := range torrents {
 		if hold != "" && strings.EqualFold(t.Label, hold) {
@@ -106,7 +106,7 @@ func Evaluate(s Sentence, torrents []rt.Torrent, now int64, hold string) Result 
 
 // SameKind reports whether t matches s with its age and ratio conditions left
 // out (label, state and name only).
-func SameKind(s Sentence, t rt.Torrent) bool {
+func SameKind(s Sentence, t client.Torrent) bool {
 	s.Age, s.Ratio = nil, nil
 	return Match(s, t, 0)
 }

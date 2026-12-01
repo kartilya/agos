@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/rt"
 )
 
@@ -22,7 +23,7 @@ type spec struct {
 
 // plan checks a move of t into dest, against the torrents in all. It reads
 // nothing from rtorrent.
-func (m *Mover) plan(t rt.Torrent, dest string, all []rt.Torrent) (spec, error) {
+func (m *Mover) plan(t client.Torrent, dest string, all []client.Torrent) (spec, error) {
 	if !t.Complete || t.Hashing {
 		return spec{}, fail("Wait until the torrent has finished before moving it.")
 	}
@@ -30,9 +31,9 @@ func (m *Mover) plan(t rt.Torrent, dest string, all []rt.Torrent) (spec, error) 
 	// torrent, in the folder it was saved in.
 	src, err := t.OwnDataPath()
 	switch {
-	case errors.Is(err, rt.ErrNoDataPath):
+	case errors.Is(err, client.ErrNoDataPath):
 		return spec{}, fail("rtorrent doesn't say where the files are, so Agos won't move them.")
-	case errors.Is(err, rt.ErrNotNamed):
+	case errors.Is(err, client.ErrNotNamed):
 		// d.directory.set puts the torrent at <directory>/<d.name>.
 		return spec{}, fail("This torrent's folder was renamed, so Agos can't move it safely.")
 	case err != nil:
@@ -46,7 +47,7 @@ func (m *Mover) plan(t rt.Torrent, dest string, all []rt.Torrent) (spec, error) 
 		return spec{}, errAlreadyThere
 	case contains(sp.src, dest):
 		return spec{}, fail("A torrent can't be moved into its own folder.")
-	case rt.SharedFolder(sp.src, t.Hash, all):
+	case client.SharedFolder(sp.src, t.Hash, all):
 		return spec{}, fail("%s", sharedMessage)
 	}
 	return sp, nil
@@ -69,7 +70,7 @@ type job struct {
 	auto bool // queued by the mover itself, not asked for by a person
 
 	planned bool
-	t       rt.Torrent
+	t       client.Torrent
 	sp      spec
 	cross   bool
 	active  bool // the torrent was running when the move began
@@ -358,7 +359,7 @@ func (j *job) step(ctx context.Context) error {
 		j.checked = true
 	}
 	// Another torrent may have arrived in this folder since the request.
-	if !j.rowSaved && !j.dirSet && !j.renameTried && !j.stopTried && rt.SharedFolder(j.sp.src, j.hash, m.st.Snapshot().Torrents) {
+	if !j.rowSaved && !j.dirSet && !j.renameTried && !j.stopTried && client.SharedFolder(j.sp.src, j.hash, m.st.Snapshot().Torrents) {
 		return fail("%s", sharedMessage)
 	}
 	if !j.rowSaved {

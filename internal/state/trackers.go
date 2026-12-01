@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 // TrackerLister names the tracker of each torrent it is asked about;
@@ -85,7 +85,7 @@ func (s *Store) unknownTrackers(n int) []string {
 func (s *Store) setTrackers(asked []string, hosts map[string]string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	var upsert []rt.Torrent
+	var upsert []client.Torrent
 	for _, h := range asked {
 		delete(s.relearn, h)
 		t, ok := s.torrents[h]

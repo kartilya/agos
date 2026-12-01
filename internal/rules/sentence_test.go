@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 func TestMatchCases(t *testing.T) {
@@ -15,11 +15,11 @@ func TestMatchCases(t *testing.T) {
 		t.Fatal(err)
 	}
 	var cases []struct {
-		Name     string     `json:"name"`
-		Sentence Sentence   `json:"sentence"`
-		Torrent  rt.Torrent `json:"torrent"`
-		Now      int64      `json:"now"`
-		Want     bool       `json:"want"`
+		Name     string         `json:"name"`
+		Sentence Sentence       `json:"sentence"`
+		Torrent  client.Torrent `json:"torrent"`
+		Now      int64          `json:"now"`
+		Want     bool           `json:"want"`
 	}
 	if err := json.Unmarshal(raw, &cases); err != nil {
 		t.Fatal(err)

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/rt"
 )
 
@@ -35,20 +36,20 @@ func (f *fakeRT) Start(_ context.Context, h string) error {
 
 type bench struct {
 	rt   *fakeRT
-	list []rt.Torrent
+	list []client.Torrent
 	now  time.Time
 	w    *Watcher
 }
 
 func newBench() *bench {
 	b := &bench{rt: &fakeRT{states: map[string]rt.CheckState{}}, now: time.Unix(1_000_000, 0)}
-	b.w = &Watcher{RT: b.rt, List: func() []rt.Torrent { return b.list }, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Now: func() time.Time { return b.now }}
+	b.w = &Watcher{RT: b.rt, List: func() []client.Torrent { return b.list }, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Now: func() time.Time { return b.now }}
 	return b
 }
 
 // queue puts a torrent in the list with a check in the given state.
 func (b *bench) queue(h string, s rt.CheckState) {
-	b.list = append(b.list, rt.Torrent{Hash: h, Name: h, Hashing: true})
+	b.list = append(b.list, client.Torrent{Hash: h, Name: h, Hashing: true})
 	b.rt.states[h] = s
 }
 
@@ -137,7 +138,7 @@ func TestNothingIsRestartedWhenAStateCannotBeRead(t *testing.T) {
 func TestATorrentBeingMovedIsLeftAlone(t *testing.T) {
 	b := newBench()
 	b.queue("A", rt.CheckState{Queued: true, Started: true})
-	b.list[0].Status = rt.StatusMoving
+	b.list[0].Status = client.StatusMoving
 	b.pass(10 * time.Minute)
 	if len(b.rt.restarted) != 0 {
 		t.Fatalf("restarted %v during a move", b.rt.restarted)

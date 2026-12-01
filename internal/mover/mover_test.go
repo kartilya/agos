@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/queue"
 	"getagos.app/agos/internal/rt"
@@ -307,7 +308,7 @@ func TestFinishedSingleFileMovesToItsLabelFolder(t *testing.T) {
 	if len(r.problems()) != 0 {
 		t.Errorf("problems: %+v", r.problems())
 	}
-	if got, _ := r.st.Get("H1"); got.Status == rt.StatusMoving {
+	if got, _ := r.st.Get("H1"); got.Status == client.StatusMoving {
 		t.Error("still marked moving")
 	}
 }
@@ -429,7 +430,7 @@ func TestNothingMovesWhileDisabled(t *testing.T) {
 	}
 }
 
-func mustGet(t *testing.T, r *rig, h string) rt.Torrent {
+func mustGet(t *testing.T, r *rig, h string) client.Torrent {
 	t.Helper()
 	x, ok := r.st.Get(h)
 	if !ok {
@@ -676,7 +677,7 @@ func TestCrossDeviceMoveStopsCopiesRenamesRemovesAndRestarts(t *testing.T) {
 	// While the copy runs: the torrent is stopped, marked moving, and a row
 	// says how to undo the stop if Agos dies now.
 	waitFor(t, func() bool { return !r.tor("H1").Active })
-	if got, _ := r.st.Get("H1"); got.Status != rt.StatusMoving {
+	if got, _ := r.st.Get("H1"); got.Status != client.StatusMoving {
 		t.Errorf("status = %s", got.Status)
 	}
 	if !r.m.Moving("H1") {
@@ -721,7 +722,7 @@ func TestCrossDeviceMoveStopsCopiesRenamesRemovesAndRestarts(t *testing.T) {
 	if r.calls("d.check_hash") != 0 {
 		t.Error("recheck sent")
 	}
-	if got, _ := r.st.Get("H1"); got.Status == rt.StatusMoving {
+	if got, _ := r.st.Get("H1"); got.Status == client.StatusMoving {
 		t.Error("still moving")
 	}
 	if a := r.activity("moved"); len(a) != 1 {
@@ -775,7 +776,7 @@ func assertSourceIntactAndRunning(t *testing.T, r *rig, srcFile, wantDir string)
 	if p := r.problems(); len(p) != 1 || p[0].Kind != "move_failed" {
 		t.Errorf("problems = %+v", p)
 	}
-	if got, _ := r.st.Get("H1"); got.Status == rt.StatusMoving {
+	if got, _ := r.st.Get("H1"); got.Status == client.StatusMoving {
 		t.Error("still moving")
 	}
 }
@@ -940,7 +941,7 @@ func TestATorrentThatVanishesMidMoveLeavesNoMarkAndNoMess(t *testing.T) {
 	}
 	r.fake.Add(fake.T{Hash: "H1", Name: "a.mkv", Directory: dl, BasePath: dl + "/a.mkv", Complete: true, Custom: map[string]string{}})
 	r.poll()
-	if got, _ := r.st.Get("H1"); got.Status == rt.StatusMoving {
+	if got, _ := r.st.Get("H1"); got.Status == client.StatusMoving {
 		t.Error("a mark outlived the torrent")
 	}
 	if _, ok, _ := r.db.Get("moving:H1"); ok {

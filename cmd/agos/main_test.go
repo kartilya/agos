@@ -226,7 +226,7 @@ func startRun(t *testing.T, cfg Config) (base string, stop func() error) {
 func TestRunServesTheInterfaceWhileRtorrentIsDown(t *testing.T) {
 	base, stop := startRun(t, Config{Network: "unix", Address: filepath.Join(t.TempDir(), "none.sock")})
 	for _, p := range []string{"/healthz", "/api/me", "/"} {
-		res, err := client.Get(base + p)
+		res, err := httpClient.Get(base + p)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -255,7 +255,7 @@ func TestRunWithAFakeRtorrentProtectsTheDefaultDirAndShutsDownCleanly(t *testing
 		if cookie != nil {
 			req.AddCookie(cookie)
 		}
-		res, err := client.Do(req)
+		res, err := httpClient.Do(req)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -284,9 +284,9 @@ func TestRunWithAFakeRtorrentProtectsTheDefaultDirAndShutsDownCleanly(t *testing
 	}
 }
 
-// client opens a connection per request: an idle keep-alive connection, or one
+// httpClient opens a connection per request: an idle keep-alive connection, or one
 // the transport dialled and never used, would make Shutdown wait its five seconds.
-var client = &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+var httpClient = &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
 
 type fakeSweeper struct{ ok chan bool }
 

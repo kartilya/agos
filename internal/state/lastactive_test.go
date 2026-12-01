@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 func lastActive(s *Store, hash string) int64 {
@@ -65,7 +65,7 @@ func TestLastActiveIsKeptAcrossRestarts(t *testing.T) {
 
 	a.UpRate, b.UpRate = 0, 0
 	again := New(r.l, r.d, r.clock.now)
-	r.l.push([]rt.Torrent{a, b})
+	r.l.push([]client.Torrent{a, b})
 	again.Poll(context.Background())
 	if got := lastActive(again, "A"); got != start {
 		t.Fatalf("after a restart A active at %d, want %d", got, start)
@@ -73,7 +73,7 @@ func TestLastActiveIsKeptAcrossRestarts(t *testing.T) {
 
 	// B is removed; the next save drops it.
 	r.clock.t = r.clock.t.Add(persistEvery)
-	r.l.push([]rt.Torrent{a})
+	r.l.push([]client.Torrent{a})
 	again.Poll(context.Background())
 	kept, err := r.d.LastActive()
 	if err != nil {

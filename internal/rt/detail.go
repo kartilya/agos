@@ -6,40 +6,9 @@ import (
 	"net/url"
 	"path"
 	"strings"
+
+	"getagos.app/agos/internal/client"
 )
-
-// File is one file of a torrent.
-type File struct {
-	Path     string `json:"path"`
-	Size     int64  `json:"size"`
-	Done     int64  `json:"done"`
-	Priority int    `json:"priority"`
-}
-
-// Peer is one connected peer. Progress is a percentage.
-type Peer struct {
-	Address  string `json:"address"`
-	Client   string `json:"client"`
-	DownRate int64  `json:"downRate"`
-	UpRate   int64  `json:"upRate"`
-	Progress int    `json:"progress"`
-	// Encrypted says the connection is encrypted; Incoming that the peer
-	// connected to us (so the port is reachable from outside).
-	Encrypted bool `json:"encrypted"`
-	Incoming  bool `json:"incoming"`
-}
-
-// Tracker is one tracker of a torrent. rtorrent keeps no message per
-// tracker, so Message is the torrent's own message, set on the enabled
-// tracker contacted most recently.
-type Tracker struct {
-	URL          string `json:"url"`
-	Enabled      bool   `json:"enabled"`
-	Seeders      int    `json:"seeders"`
-	Leechers     int    `json:"leechers"`
-	LastAnnounce int64  `json:"lastAnnounce"`
-	Message      string `json:"message"`
-}
 
 // multicall runs f.multicall, p.multicall or t.multicall for one torrent and
 // checks each row has one column per field.
@@ -69,15 +38,15 @@ func (c *Client) multicall(ctx context.Context, method, hash string, fields []st
 
 // Files lists a torrent's files. rtorrent has no completed-bytes command, so
 // Done is the file's size scaled by its completed share of chunks.
-func (c *Client) Files(ctx context.Context, hash string) ([]File, error) {
+func (c *Client) Files(ctx context.Context, hash string) ([]client.File, error) {
 	rows, err := c.multicall(ctx, "f.multicall", hash,
 		[]string{"f.path=", "f.size_bytes=", "f.completed_chunks=", "f.size_chunks=", "f.priority="})
 	if err != nil {
 		return nil, err
 	}
-	out := make([]File, 0, len(rows))
+	out := make([]client.File, 0, len(rows))
 	for _, r := range rows {
-		var f File
+		var f client.File
 		f.Path, f.Size = r.str(), r.int()
 		done, chunks := r.int(), r.int()
 		f.Priority = int(r.int())
@@ -97,16 +66,16 @@ func (c *Client) Files(ctx context.Context, hash string) ([]File, error) {
 }
 
 // Peers lists a torrent's connected peers.
-func (c *Client) Peers(ctx context.Context, hash string) ([]Peer, error) {
+func (c *Client) Peers(ctx context.Context, hash string) ([]client.Peer, error) {
 	rows, err := c.multicall(ctx, "p.multicall", hash,
 		[]string{"p.address=", "p.client_version=", "p.down_rate=", "p.up_rate=", "p.completed_percent=",
 			"p.is_encrypted=", "p.is_incoming="})
 	if err != nil {
 		return nil, err
 	}
-	out := make([]Peer, 0, len(rows))
+	out := make([]client.Peer, 0, len(rows))
 	for _, r := range rows {
-		var p Peer
+		var p client.Peer
 		p.Address, p.Client = r.str(), r.str()
 		p.DownRate, p.UpRate = r.int(), r.int()
 		p.Progress = int(r.int())
@@ -120,15 +89,15 @@ func (c *Client) Peers(ctx context.Context, hash string) ([]Peer, error) {
 }
 
 // Trackers lists a torrent's trackers.
-func (c *Client) Trackers(ctx context.Context, hash string) ([]Tracker, error) {
+func (c *Client) Trackers(ctx context.Context, hash string) ([]client.Tracker, error) {
 	rows, err := c.multicall(ctx, "t.multicall", hash,
 		[]string{"t.url=", "t.is_enabled=", "t.scrape_complete=", "t.scrape_incomplete=", "t.activity_time_last="})
 	if err != nil {
 		return nil, err
 	}
-	out := make([]Tracker, 0, len(rows))
+	out := make([]client.Tracker, 0, len(rows))
 	for _, r := range rows {
-		var t Tracker
+		var t client.Tracker
 		t.URL, t.Enabled = r.str(), r.flag()
 		t.Seeders, t.Leechers = int(r.int()), int(r.int())
 		t.LastAnnounce = r.int()
@@ -157,23 +126,11 @@ func (c *Client) Trackers(ctx context.Context, hash string) ([]Tracker, error) {
 	return out, nil
 }
 
-// Info is what rtorrent knows about a torrent beyond its row in the list.
-type Info struct {
-	// Comment is the comment in the .torrent file, as ruTorrent recorded it
-	// when it added the torrent; "" for a torrent added any other way.
-	Comment string `json:"comment"`
-	Private bool   `json:"private"`
-	// Created is when the .torrent file was made; 0 if it does not say.
-	Created int64 `json:"created"`
-	// Downloaded counts every byte received, so it can pass the size.
-	Downloaded int64 `json:"downloaded"`
-}
-
 // ruTorrent stores the comment in d.custom2 behind this marker, URL-encoded.
 const commentMarker = "VRS24mrker"
 
 // Info reads a torrent's comment, private flag, creation date and download total.
-func (c *Client) Info(ctx context.Context, hash string) (Info, error) {
+func (c *Client) Info(ctx context.Context, hash string) (client.Info, error) {
 	methods := []string{"d.custom2", "d.is_private", "d.creation_date", "d.down.total"}
 	calls := make([]any, len(methods))
 	for i, m := range methods {
@@ -181,26 +138,26 @@ func (c *Client) Info(ctx context.Context, hash string) (Info, error) {
 	}
 	res, err := c.tr.Call(ctx, "system.multicall", calls)
 	if err != nil {
-		return Info{}, err
+		return client.Info{}, err
 	}
 	answers, ok := res.([]any)
 	if !ok || len(answers) != len(methods) {
-		return Info{}, fmt.Errorf("rt: system.multicall returned %T for %d calls", res, len(methods))
+		return client.Info{}, fmt.Errorf("rt: system.multicall returned %T for %d calls", res, len(methods))
 	}
 	cols := make([]any, len(answers))
 	for i, a := range answers {
 		wrapped, ok := a.([]any) // a fault is a struct
 		if !ok || len(wrapped) != 1 {
-			return Info{}, fmt.Errorf("rt: %s was refused", methods[i])
+			return client.Info{}, fmt.Errorf("rt: %s was refused", methods[i])
 		}
 		cols[i] = wrapped[0]
 	}
 	r := &rowReader{cols: cols}
-	var in Info
+	var in client.Info
 	raw := r.str()
 	in.Private, in.Created, in.Downloaded = r.flag(), r.int(), r.int()
 	if r.err != nil {
-		return Info{}, r.err
+		return client.Info{}, r.err
 	}
 	if enc, ok := strings.CutPrefix(raw, commentMarker); ok {
 		if text, err := url.PathUnescape(enc); err == nil {
@@ -277,13 +234,6 @@ func (c *Client) AddTracker(ctx context.Context, hash string, group int, url str
 	}
 	return c.saveSession(ctx, hash)
 }
-
-// File priorities, as rtorrent numbers them.
-const (
-	PrioritySkip   = 0
-	PriorityNormal = 1
-	PriorityHigh   = 2
-)
 
 // SetFilePriorities gives the files at these places in the list Files returns
 // one priority, then has rtorrent act on it.

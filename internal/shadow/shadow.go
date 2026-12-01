@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/rules"
 )
 
@@ -36,7 +36,7 @@ type Tracker struct {
 	clock func() time.Time
 
 	mu   sync.Mutex
-	last map[string]rt.Torrent // nil until the first list
+	last map[string]client.Torrent // nil until the first list
 }
 
 func New(d *db.DB, clock func() time.Time) *Tracker { return &Tracker{db: d, clock: clock} }
@@ -51,17 +51,17 @@ func New(d *db.DB, clock func() time.Time) *Tracker { return &Tracker{db: d, clo
 // sudden large drop, is rtorrent not ready and is ignored; so is a failure to
 // read the rules, and the last list stays the baseline. It never changes a
 // torrent.
-func (t *Tracker) Observe(torrents []rt.Torrent, hold string) {
+func (t *Tracker) Observe(torrents []client.Torrent, hold string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if len(torrents) == 0 {
 		return
 	}
-	cur := make(map[string]rt.Torrent, len(torrents))
+	cur := make(map[string]client.Torrent, len(torrents))
 	for _, x := range torrents {
 		cur[x.Hash] = x
 	}
-	var left []rt.Torrent // in the last list, not in this one
+	var left []client.Torrent // in the last list, not in this one
 	for h, x := range t.last {
 		if _, ok := cur[h]; !ok {
 			left = append(left, x)
@@ -97,8 +97,8 @@ func (t *Tracker) Observe(torrents []rt.Torrent, hold string) {
 	t.last = cur
 }
 
-func (t *Tracker) observeRule(tx db.ShadowTx, row db.Saved, sen rules.Sentence, torrents []rt.Torrent,
-	cur map[string]rt.Torrent, left []rt.Torrent, now int64, hold string) error {
+func (t *Tracker) observeRule(tx db.ShadowTx, row db.Saved, sen rules.Sentence, torrents []client.Torrent,
+	cur map[string]client.Torrent, left []client.Torrent, now int64, hold string) error {
 	// A torrent that was gone and is back.
 	gone, err := tx.GoneRows(row.ID)
 	if err != nil {
@@ -148,7 +148,7 @@ func (t *Tracker) observeRule(tx db.ShadowTx, row db.Saved, sen rules.Sentence, 
 	return nil
 }
 
-func held(hold string, x rt.Torrent) bool { return hold != "" && strings.EqualFold(x.Label, hold) }
+func held(hold string, x client.Torrent) bool { return hold != "" && strings.EqualFold(x.Label, hold) }
 
 // Poll asks Run for one more look. The channel holds one: while a look is being
 // recorded, one more poll waits in it and any others are dropped. Run takes the
@@ -163,7 +163,7 @@ func Poll(trigger chan<- struct{}) {
 
 // Run feeds the tracker from trigger until ctx ends. snapshot returns the
 // current list and the hold label.
-func (t *Tracker) Run(ctx context.Context, trigger <-chan struct{}, snapshot func() ([]rt.Torrent, string)) {
+func (t *Tracker) Run(ctx context.Context, trigger <-chan struct{}, snapshot func() ([]client.Torrent, string)) {
 	for {
 		select {
 		case <-ctx.Done():

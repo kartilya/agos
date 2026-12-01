@@ -8,6 +8,7 @@ import (
 	"path"
 
 	"getagos.app/agos/internal/auth"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/mover"
 	"getagos.app/agos/internal/queue"
@@ -70,7 +71,7 @@ func (s *server) actions(w http.ResponseWriter, r *http.Request, _ auth.User) {
 
 	// One look at every torrent serves the whole batch; asking per hash would
 	// sort the list thousands of times.
-	var all []rt.Torrent
+	var all []client.Torrent
 	if req.Kind == "remove" && req.WithData {
 		all = s.deps.Store.Snapshot().Torrents
 	}
@@ -199,7 +200,7 @@ func (s *server) moverError(w http.ResponseWriter, err error) {
 	}
 }
 
-func (s *server) action(req actionRequest, t rt.Torrent, all []rt.Torrent) (queue.Action, error) {
+func (s *server) action(req actionRequest, t client.Torrent, all []client.Torrent) (queue.Action, error) {
 	a := queue.Action{Kind: req.Kind, Hash: t.Hash}
 	c := s.deps.RT
 	switch req.Kind {
@@ -240,7 +241,7 @@ func (s *server) action(req actionRequest, t rt.Torrent, all []rt.Torrent) (queu
 
 // record writes an activity row. It runs after the work succeeded, so a
 // failure to write it is logged, not turned into a failed action.
-func (s *server) record(kind string, t rt.Torrent, detail string) {
+func (s *server) record(kind string, t client.Torrent, detail string) {
 	_, err := s.deps.DB.AddActivity(db.Activity{At: s.deps.Clock().Unix(), Kind: kind, Hash: t.Hash, Name: t.Name, Detail: detail})
 	if err != nil {
 		s.log().Error("writing activity", "kind", kind, "hash", t.Hash, "err", err)
@@ -291,8 +292,8 @@ func (e *keptError) Unwrap() error { return e.err }
 func (e *keptError) GiveUpMessage() string { return e.msg }
 
 // removeAction is removeActionAmong with the torrents as they are now.
-func (s *server) removeAction(t rt.Torrent, withData bool) (queue.Action, error) {
-	var all []rt.Torrent
+func (s *server) removeAction(t client.Torrent, withData bool) (queue.Action, error) {
+	var all []client.Torrent
 	if withData {
 		all = s.deps.Store.Snapshot().Torrents
 	}
@@ -317,7 +318,7 @@ func (s *server) removeAction(t rt.Torrent, withData bool) (queue.Action, error)
 //
 // by is added to the activity detail, such as `, by the rule "Old TV"`; ""
 // for a removal the person asked for directly.
-func (s *server) removeActionAmong(t rt.Torrent, withData bool, all []rt.Torrent, by string) (queue.Action, error) {
+func (s *server) removeActionAmong(t client.Torrent, withData bool, all []client.Torrent, by string) (queue.Action, error) {
 	var files string
 	if withData {
 		var err error
@@ -379,9 +380,9 @@ func faultText(err error) string {
 }
 
 // sharesFolder reports whether any torrent other than hash keeps files at,
-// inside or around the path (see rt.SharedFolder).
-func sharesFolder(files, hash string, all []rt.Torrent) bool {
-	return rt.SharedFolder(files, hash, all)
+// inside or around the path (see client.SharedFolder).
+func sharesFolder(files, hash string, all []client.Torrent) bool {
+	return client.SharedFolder(files, hash, all)
 }
 
 // checkDataPath returns the cleaned path to delete for a torrent, or says why
@@ -389,7 +390,7 @@ func sharesFolder(files, hash string, all []rt.Torrent) bool {
 // path must be absolute, must not be a protected path, must lie strictly
 // inside the folder the torrent was saved in, and must not be shared with any
 // other torrent.
-func (s *server) checkDataPath(t rt.Torrent, all []rt.Torrent) (string, error) {
+func (s *server) checkDataPath(t client.Torrent, all []client.Torrent) (string, error) {
 	refuse := func(why string) (string, error) {
 		return "", fmt.Errorf("Agos won't delete the files of %s: %s.", quote(t.Name), why)
 	}
@@ -410,7 +411,7 @@ func (s *server) checkDataPath(t rt.Torrent, all []rt.Torrent) (string, error) {
 	// folder it was saved in. Otherwise it may be a folder of other files.
 	files, err := t.OwnDataPath()
 	switch {
-	case errors.Is(err, rt.ErrNotNamed):
+	case errors.Is(err, client.ErrNotNamed):
 		p := path.Clean(t.DataPath())
 		return "", fmt.Errorf("Agos won't delete the files of %s: rtorrent says they are %s, which isn't named after the torrent, so it may hold other files. Nothing was removed; the files are still at %s.", quote(t.Name), p, p)
 	case err != nil:
@@ -436,7 +437,7 @@ func (s *server) checkDataPath(t rt.Torrent, all []rt.Torrent) (string, error) {
 // the path the request accepted against the path now. Any difference, or a
 // path no longer safe, stops the removal with the torrent kept and nothing
 // deleted. A torrent no longer listed is left to the stop, which tells.
-func (s *server) recheckDataPath(ctx context.Context, t rt.Torrent, accepted string) error {
+func (s *server) recheckDataPath(ctx context.Context, t client.Torrent, accepted string) error {
 	s.deps.Store.Poll(ctx)
 	if err := ctx.Err(); err != nil {
 		return err

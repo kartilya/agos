@@ -3,7 +3,7 @@ package state
 import (
 	"testing"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 // An empty first list (rtorrent still loading its session) is not the first
@@ -15,7 +15,7 @@ func TestAnEmptyFirstListDoesNotSpendTheStartupWindow(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got []string
-	r.s.OnFinished(func(tt rt.Torrent) { got = append(got, tt.Hash) })
+	r.s.OnFinished(func(tt client.Torrent) { got = append(got, tt.Hash) })
 	r.poll()
 	if v := r.d.GetDefault("state.lastPollAt", ""); v != "5000" {
 		t.Fatalf("an empty first list moved the stored time to %s", v)

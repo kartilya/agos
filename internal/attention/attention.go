@@ -11,8 +11,8 @@ import (
 	"sort"
 	"strings"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/state"
 )
 
@@ -171,7 +171,7 @@ func Items(snap state.Snapshot, problems []db.Problem, disks []Disk, s Settings,
 		if s.ExcludeLabel != "" && t.Label == s.ExcludeLabel {
 			continue
 		}
-		if t.Status == rt.StatusError {
+		if t.Status == client.StatusError {
 			// A hash check reads every byte from disk. It can settle a doubt about
 			// the files, but not a tracker that refuses the torrent, so it is not
 			// offered there.
@@ -217,11 +217,11 @@ func Items(snap state.Snapshot, problems []db.Problem, disks []Disk, s Settings,
 	return items
 }
 
-func unfiled(t rt.Torrent, dir string, s Settings) bool {
+func unfiled(t client.Torrent, dir string, s Settings) bool {
 	if !s.MoverEnabled || dir == "" || !t.Complete || t.Hashing || strings.TrimSpace(t.Label) != "" {
 		return false
 	}
-	if t.Status == rt.StatusMoving || t.Status == rt.StatusChecking {
+	if t.Status == client.StatusMoving || t.Status == client.StatusChecking {
 		return false
 	}
 	return path.Clean(t.ParentDir()) == dir

@@ -12,10 +12,10 @@ import (
 
 	"getagos.app/agos/internal/attention"
 	"getagos.app/agos/internal/auth"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/mover"
 	"getagos.app/agos/internal/queue"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/rules"
 	"getagos.app/agos/internal/shadow"
 	"getagos.app/agos/internal/state"
@@ -86,7 +86,7 @@ func (s *server) ruleSet(sen rules.Sentence, action string, snap state.Snapshot,
 	}
 	list := snap.Torrents
 	if len(busy) > 0 {
-		list = make([]rt.Torrent, 0, len(snap.Torrents))
+		list = make([]client.Torrent, 0, len(snap.Torrents))
 		for _, t := range snap.Torrents {
 			if busy[t.Hash] {
 				excluded++

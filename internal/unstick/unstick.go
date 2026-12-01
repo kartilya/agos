@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/rt"
 )
 
@@ -53,7 +54,7 @@ type Stuck struct {
 // Watcher finds stuck checks and restarts them.
 type Watcher struct {
 	RT   RT
-	List func() []rt.Torrent
+	List func() []client.Torrent
 	Log  *slog.Logger
 	Now  func() time.Time
 
@@ -151,7 +152,7 @@ func (w *Watcher) Tick(ctx context.Context) {
 	hashing := map[string]bool{}
 	for _, t := range list {
 		names[t.Hash] = t.Name
-		if t.Hashing && t.Status != rt.StatusMoving {
+		if t.Hashing && t.Status != client.StatusMoving {
 			hashing[t.Hash] = true
 		}
 	}

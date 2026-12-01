@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 // States a torrent can be in.
@@ -125,7 +125,7 @@ func unitSeconds(unit string) (int64, bool) {
 
 // Match reports whether torrent t satisfies every condition of s at time now
 // (Unix seconds).
-func Match(s Sentence, t rt.Torrent, now int64) bool {
+func Match(s Sentence, t client.Torrent, now int64) bool {
 	if s.Label != nil && !strings.EqualFold(*s.Label, t.Label) {
 		return false
 	}
@@ -155,25 +155,25 @@ func Match(s Sentence, t rt.Torrent, now int64) bool {
 	return true
 }
 
-func stateMatches(state string, t rt.Torrent) bool {
+func stateMatches(state string, t client.Torrent) bool {
 	switch state {
 	case StateAny:
 		return true
 	case StateFinished:
 		return t.Complete && !t.Hashing
 	case StateSeeding:
-		return t.Status == rt.StatusSeeding
+		return t.Status == client.StatusSeeding
 	case StateStopped:
-		return t.Status == rt.StatusStopped
+		return t.Status == client.StatusStopped
 	case StateArriving:
-		return t.Status == rt.StatusDownloading || t.Status == rt.StatusChecking
+		return t.Status == client.StatusDownloading || t.Status == client.StatusChecking
 	case StateProblem:
-		return t.Status == rt.StatusError
+		return t.Status == client.StatusError
 	}
 	return false
 }
 
-func ageMatches(a Age, t rt.Torrent, now int64) bool {
+func ageMatches(a Age, t client.Torrent, now int64) bool {
 	var ts int64
 	switch a.Clock {
 	case "finished":

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 type fakeTrackers struct {
@@ -112,7 +112,7 @@ func TestTrackersAreAskedAgainAfterAFailure(t *testing.T) {
 func TestTrackersAreAskedInBatches(t *testing.T) {
 	r := newRig(t)
 	src := &fakeTrackers{hosts: map[string]string{}}
-	var list []rt.Torrent
+	var list []client.Torrent
 	for i := range trackerBatch + 5 {
 		h := "H" + string(rune('A'+i/26)) + string(rune('A'+i%26))
 		src.hosts[h] = "one.example"

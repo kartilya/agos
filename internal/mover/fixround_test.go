@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/rt/fake"
 	"getagos.app/agos/internal/scgi"
 )
@@ -479,4 +479,4 @@ func TestSweepRecoversASameDiskMoveCutAfterTheRename(t *testing.T) {
 	}
 }
 
-var _ = rt.StatusMoving
+var _ = client.StatusMoving

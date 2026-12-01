@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/state"
 )
 
@@ -17,16 +17,16 @@ func base() Settings {
 
 func healthy() state.Snapshot { return state.Snapshot{RtOK: true, LastOKAt: now} }
 
-func tor(hash, name string, mod func(*rt.Torrent)) rt.Torrent {
-	t := rt.Torrent{Hash: hash, Name: name, Dir: "/data/dl", Size: 100, Done: 100, Complete: true, Active: true,
-		Status: rt.StatusSeeding, Added: now - 1000, Finished: now - 500, Label: "TV"}
+func tor(hash, name string, mod func(*client.Torrent)) client.Torrent {
+	t := client.Torrent{Hash: hash, Name: name, Dir: "/data/dl", Size: 100, Done: 100, Complete: true, Active: true,
+		Status: client.StatusSeeding, Added: now - 1000, Finished: now - 500, Label: "TV"}
 	if mod != nil {
 		mod(&t)
 	}
 	return t
 }
 
-func snapOf(ts ...rt.Torrent) state.Snapshot {
+func snapOf(ts ...client.Torrent) state.Snapshot {
 	s := healthy()
 	s.Torrents = ts
 	return s
@@ -43,25 +43,25 @@ func kinds(items []Item) []string {
 func TestItemsTorrentAndUnfiledConditions(t *testing.T) {
 	cases := []struct {
 		name string
-		t    rt.Torrent
+		t    client.Torrent
 		mod  func(*Settings)
 		want []string
 	}{
-		{"errored torrent", tor("E", "bad", func(t *rt.Torrent) { t.Status = rt.StatusError; t.Message = "Tracker: [Failure]" }), nil, []string{"torrent_error:E"}},
-		{"merely stopped", tor("S", "stopped", func(t *rt.Torrent) { t.Status = rt.StatusStopped; t.Active = false }), nil, nil},
-		{"downloading", tor("D", "dl", func(t *rt.Torrent) { t.Status = rt.StatusDownloading; t.Complete = false; t.Label = "" }), nil, nil},
-		{"unfiled", tor("U", "new", func(t *rt.Torrent) { t.Label = "" }), nil, []string{"unfiled:U"}},
-		{"unfiled but mover off", tor("U", "new", func(t *rt.Torrent) { t.Label = "" }), func(s *Settings) { s.MoverEnabled = false }, nil},
-		{"unfiled outside the download folder", tor("U", "new", func(t *rt.Torrent) { t.Label = ""; t.Dir = "/media/TV" }), nil, nil},
-		{"unfiled, folder unknown", tor("U", "new", func(t *rt.Torrent) { t.Label = "" }), func(s *Settings) { s.DownloadDir = "" }, nil},
-		{"unfiled multi-file torrent", tor("U", "pack", func(t *rt.Torrent) { t.Label = ""; t.Multi = true; t.Dir = "/data/dl/pack" }), nil, []string{"unfiled:U"}},
-		{"unfiled but incomplete", tor("U", "new", func(t *rt.Torrent) { t.Label = ""; t.Complete = false; t.Status = rt.StatusDownloading }), nil, nil},
-		{"unfiled but checking", tor("U", "new", func(t *rt.Torrent) { t.Label = ""; t.Status = rt.StatusChecking; t.Hashing = true }), nil, nil},
-		{"unfiled but moving", tor("U", "new", func(t *rt.Torrent) { t.Label = ""; t.Status = rt.StatusMoving }), nil, nil},
+		{"errored torrent", tor("E", "bad", func(t *client.Torrent) { t.Status = client.StatusError; t.Message = "Tracker: [Failure]" }), nil, []string{"torrent_error:E"}},
+		{"merely stopped", tor("S", "stopped", func(t *client.Torrent) { t.Status = client.StatusStopped; t.Active = false }), nil, nil},
+		{"downloading", tor("D", "dl", func(t *client.Torrent) { t.Status = client.StatusDownloading; t.Complete = false; t.Label = "" }), nil, nil},
+		{"unfiled", tor("U", "new", func(t *client.Torrent) { t.Label = "" }), nil, []string{"unfiled:U"}},
+		{"unfiled but mover off", tor("U", "new", func(t *client.Torrent) { t.Label = "" }), func(s *Settings) { s.MoverEnabled = false }, nil},
+		{"unfiled outside the download folder", tor("U", "new", func(t *client.Torrent) { t.Label = ""; t.Dir = "/media/TV" }), nil, nil},
+		{"unfiled, folder unknown", tor("U", "new", func(t *client.Torrent) { t.Label = "" }), func(s *Settings) { s.DownloadDir = "" }, nil},
+		{"unfiled multi-file torrent", tor("U", "pack", func(t *client.Torrent) { t.Label = ""; t.Multi = true; t.Dir = "/data/dl/pack" }), nil, []string{"unfiled:U"}},
+		{"unfiled but incomplete", tor("U", "new", func(t *client.Torrent) { t.Label = ""; t.Complete = false; t.Status = client.StatusDownloading }), nil, nil},
+		{"unfiled but checking", tor("U", "new", func(t *client.Torrent) { t.Label = ""; t.Status = client.StatusChecking; t.Hashing = true }), nil, nil},
+		{"unfiled but moving", tor("U", "new", func(t *client.Torrent) { t.Label = ""; t.Status = client.StatusMoving }), nil, nil},
 		{"labelled", tor("L", "ok", nil), nil, nil},
-		{"excluded label hides an error", tor("E", "bad", func(t *rt.Torrent) { t.Status = rt.StatusError; t.Label = "Keep" }), func(s *Settings) { s.ExcludeLabel = "Keep" }, nil},
-		{"other label does not", tor("E", "bad", func(t *rt.Torrent) { t.Status = rt.StatusError; t.Label = "TV" }), func(s *Settings) { s.ExcludeLabel = "Keep" }, []string{"torrent_error:E"}},
-		{"empty exclude label matches nothing", tor("U", "new", func(t *rt.Torrent) { t.Label = "" }), func(s *Settings) { s.ExcludeLabel = "" }, []string{"unfiled:U"}},
+		{"excluded label hides an error", tor("E", "bad", func(t *client.Torrent) { t.Status = client.StatusError; t.Label = "Keep" }), func(s *Settings) { s.ExcludeLabel = "Keep" }, nil},
+		{"other label does not", tor("E", "bad", func(t *client.Torrent) { t.Status = client.StatusError; t.Label = "TV" }), func(s *Settings) { s.ExcludeLabel = "Keep" }, []string{"torrent_error:E"}},
+		{"empty exclude label matches nothing", tor("U", "new", func(t *client.Torrent) { t.Label = "" }), func(s *Settings) { s.ExcludeLabel = "" }, []string{"unfiled:U"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -82,8 +82,8 @@ func TestItemsTorrentAndUnfiledConditions(t *testing.T) {
 
 func TestItemActionsAndReasons(t *testing.T) {
 	snap := snapOf(
-		tor("E", "bad.mkv", func(t *rt.Torrent) { t.Status = rt.StatusError; t.Message = "Unregistered torrent" }),
-		tor("U", "new.mkv", func(t *rt.Torrent) { t.Label = "" }),
+		tor("E", "bad.mkv", func(t *client.Torrent) { t.Status = client.StatusError; t.Message = "Unregistered torrent" }),
+		tor("U", "new.mkv", func(t *client.Torrent) { t.Label = "" }),
 	)
 	problems := []db.Problem{{Kind: "move_failed", Hash: "M", Name: "moved.mkv", Reason: "The folder is full.", Since: now - 60}}
 	items := Items(snap, problems, nil, base(), nil, now)
@@ -220,10 +220,10 @@ func TestDiskView(t *testing.T) {
 
 func TestOrderAndDeterminism(t *testing.T) {
 	snap := snapOf(
-		tor("U2", "zeta", func(t *rt.Torrent) { t.Label = ""; t.Finished = now - 100 }),
-		tor("U1", "beta", func(t *rt.Torrent) { t.Label = ""; t.Finished = now - 100 }),
-		tor("U0", "old", func(t *rt.Torrent) { t.Label = ""; t.Finished = now - 900 }),
-		tor("E1", "err", func(t *rt.Torrent) { t.Status = rt.StatusError; t.Message = "x" }),
+		tor("U2", "zeta", func(t *client.Torrent) { t.Label = ""; t.Finished = now - 100 }),
+		tor("U1", "beta", func(t *client.Torrent) { t.Label = ""; t.Finished = now - 100 }),
+		tor("U0", "old", func(t *client.Torrent) { t.Label = ""; t.Finished = now - 900 }),
+		tor("E1", "err", func(t *client.Torrent) { t.Status = client.StatusError; t.Message = "x" }),
 	)
 	snap.RtOK, snap.LastOKAt = false, now-100
 	problems := []db.Problem{{Kind: "move_failed", Hash: "M", Name: "m", Reason: "r", Since: now - 5}}
@@ -231,7 +231,7 @@ func TestOrderAndDeterminism(t *testing.T) {
 	want := []string{"rtorrent_unreachable:", "disk_low:", "move_failed:M", "torrent_error:E1", "unfiled:U0", "unfiled:U1", "unfiled:U2"}
 	for i := 0; i < 5; i++ {
 		// Shuffle the input order; the output must not move.
-		ts := append([]rt.Torrent{}, snap.Torrents...)
+		ts := append([]client.Torrent{}, snap.Torrents...)
 		for j := range ts {
 			k := (j + i) % len(ts)
 			ts[j], ts[k] = ts[k], ts[j]
@@ -258,12 +258,12 @@ func TestItemsHasNoNilSlices(t *testing.T) {
 // and that read is slow, so only removing is offered.
 func TestTrackerErrorDoesNotOfferAHashCheck(t *testing.T) {
 	snap := snapOf(
-		tor("T", "gone.mkv", func(t *rt.Torrent) {
-			t.Status = rt.StatusError
+		tor("T", "gone.mkv", func(t *client.Torrent) {
+			t.Status = client.StatusError
 			t.Message = `Tracker: [Failure reason "Unregistered torrent"]`
 		}),
-		tor("F", "broken.mkv", func(t *rt.Torrent) {
-			t.Status = rt.StatusError
+		tor("F", "broken.mkv", func(t *client.Torrent) {
+			t.Status = client.StatusError
 			t.Message = "File chunk write error: No space left on device"
 		}),
 	)
@@ -280,7 +280,7 @@ func TestTrackerErrorDoesNotOfferAHashCheck(t *testing.T) {
 }
 
 func TestRuleItemsMergeAndSortBeforeTorrentProblems(t *testing.T) {
-	snap := snapOf(tor("U1", "new", func(t *rt.Torrent) { t.Label = ""; t.Finished = now - 10 }))
+	snap := snapOf(tor("U1", "new", func(t *client.Torrent) { t.Label = ""; t.Finished = now - 10 }))
 	without := Items(snap, nil, nil, base(), nil, now)
 	if got := kinds(without); !reflect.DeepEqual(got, []string{"unfiled:U1"}) {
 		t.Fatalf("without rules: %v", got)

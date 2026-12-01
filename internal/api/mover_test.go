@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/queue"
-	"getagos.app/agos/internal/rt"
 )
 
 // settle waits until the queue has nothing pending, then refreshes the store.
@@ -177,7 +177,7 @@ func TestRemovingATorrentClearsItsMovingMark(t *testing.T) {
 	if _, ups := e.postAction(map[string]any{"kind": "remove", "hashes": []string{"H1"}}); len(ups) != 1 || ups[0].State != queue.StateDone {
 		t.Fatalf("%+v", ups)
 	}
-	if got, ok := e.store.Get("H1"); ok && got.Status == rt.StatusMoving {
+	if got, ok := e.store.Get("H1"); ok && got.Status == client.StatusMoving {
 		t.Error("the mark survived the removal")
 	}
 }
