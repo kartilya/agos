@@ -27,6 +27,9 @@ func (f *Fault) Error() string {
 	return fmt.Sprintf("xmlrpc fault %d: %s", f.Code, f.Message)
 }
 
+// UserText is the server's own sentence, which is what a person is shown.
+func (f *Fault) UserText() string { return f.Message }
+
 // EncodeCall builds a methodCall document. Supported argument types are
 // string, int, int64, bool, []byte (base64) and []any.
 func EncodeCall(method string, args ...any) ([]byte, error) {

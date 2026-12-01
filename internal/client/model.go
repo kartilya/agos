@@ -229,3 +229,15 @@ func SharedFolder(files, hash string, all []Torrent) bool {
 	}
 	return false
 }
+
+// CheckState is where a torrent's hash check stands.
+type CheckState struct {
+	// Queued: the client means to check it.
+	Queued bool
+	// Running: the check is reading the data now.
+	Running bool
+	// Hashed is how many pieces the check has read so far.
+	Hashed int64
+	// Started: the torrent is meant to be running.
+	Started bool
+}

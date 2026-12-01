@@ -17,7 +17,7 @@ func (c *Client) multicall(ctx context.Context, method, hash string, fields []st
 	for _, f := range fields {
 		args = append(args, f)
 	}
-	res, err := c.tr.Call(ctx, method, args...)
+	res, err := c.call(ctx, method, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +109,7 @@ func (c *Client) Trackers(ctx context.Context, hash string) ([]client.Tracker, e
 	if len(out) == 0 {
 		return out, nil
 	}
-	res, err := c.tr.Call(ctx, "d.message", hash)
+	res, err := c.call(ctx, "d.message", hash)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +136,7 @@ func (c *Client) Info(ctx context.Context, hash string) (client.Info, error) {
 	for i, m := range methods {
 		calls[i] = map[string]any{"methodName": m, "params": []any{hash}}
 	}
-	res, err := c.tr.Call(ctx, "system.multicall", calls)
+	res, err := c.call(ctx, "system.multicall", calls)
 	if err != nil {
 		return client.Info{}, err
 	}
@@ -170,7 +170,7 @@ func (c *Client) Info(ctx context.Context, hash string) (client.Info, error) {
 // TorrentFile is the path of the .torrent file rtorrent keeps for a torrent,
 // on rtorrent's machine.
 func (c *Client) TorrentFile(ctx context.Context, hash string) (string, error) {
-	res, err := c.tr.Call(ctx, "d.loaded_file", hash)
+	res, err := c.call(ctx, "d.loaded_file", hash)
 	if err != nil {
 		return "", err
 	}
@@ -180,7 +180,7 @@ func (c *Client) TorrentFile(ctx context.Context, hash string) (string, error) {
 	// A torrent loaded from data (load.raw, as Agos and ruTorrent add them)
 	// has no loaded file until rtorrent restarts, but rtorrent keeps its
 	// .torrent in the session folder under the hash all the same.
-	res, err = c.tr.Call(ctx, "session.path")
+	res, err = c.call(ctx, "session.path")
 	if err != nil {
 		return "", err
 	}
@@ -200,7 +200,7 @@ func item(hash, kind string, index int) string {
 // saveSession saves one torrent's session after a change, so the change
 // survives rtorrent restarting.
 func (c *Client) saveSession(ctx context.Context, hash string) error {
-	if _, err := c.tr.Call(ctx, "d.save_full_session", hash); err != nil {
+	if _, err := c.call(ctx, "d.save_full_session", hash); err != nil {
 		return fmt.Errorf("%w: %v", ErrSessionSave, err)
 	}
 	return nil
@@ -209,7 +209,7 @@ func (c *Client) saveSession(ctx context.Context, hash string) error {
 // Announce asks a torrent's trackers again now. rtorrent does nothing for a
 // torrent that is stopped.
 func (c *Client) Announce(ctx context.Context, hash string) error {
-	_, err := c.tr.Call(ctx, "d.tracker_announce", hash)
+	_, err := c.call(ctx, "d.tracker_announce", hash)
 	return err
 }
 
@@ -220,7 +220,7 @@ func (c *Client) SetTrackerEnabled(ctx context.Context, hash string, index int, 
 	if on {
 		v = 1
 	}
-	if _, err := c.tr.Call(ctx, "t.is_enabled.set", item(hash, "t", index), v); err != nil {
+	if _, err := c.call(ctx, "t.is_enabled.set", item(hash, "t", index), v); err != nil {
 		return err
 	}
 	return c.saveSession(ctx, hash)
@@ -229,7 +229,7 @@ func (c *Client) SetTrackerEnabled(ctx context.Context, hash string, index int, 
 // AddTracker adds a tracker to a torrent in the given group (tier). rtorrent
 // has no command that removes one.
 func (c *Client) AddTracker(ctx context.Context, hash string, group int, url string) error {
-	if _, err := c.tr.Call(ctx, "d.tracker.insert", hash, int64(group), url); err != nil {
+	if _, err := c.call(ctx, "d.tracker.insert", hash, int64(group), url); err != nil {
 		return err
 	}
 	return c.saveSession(ctx, hash)
@@ -239,7 +239,7 @@ func (c *Client) AddTracker(ctx context.Context, hash string, group int, url str
 // one priority, then has rtorrent act on it.
 func (c *Client) SetFilePriorities(ctx context.Context, hash string, indexes []int, priority int) error {
 	for _, i := range indexes {
-		if _, err := c.tr.Call(ctx, "f.priority.set", item(hash, "f", i), int64(priority)); err != nil {
+		if _, err := c.call(ctx, "f.priority.set", item(hash, "f", i), int64(priority)); err != nil {
 			return err
 		}
 	}
@@ -249,7 +249,7 @@ func (c *Client) SetFilePriorities(ctx context.Context, hash string, indexes []i
 // SetAllFilePriorities gives every file of a torrent one priority in a single
 // call, however many files it has.
 func (c *Client) SetAllFilePriorities(ctx context.Context, hash string, priority int) error {
-	if _, err := c.tr.Call(ctx, "f.multicall", hash, "", fmt.Sprintf("f.priority.set=%d", priority)); err != nil {
+	if _, err := c.call(ctx, "f.multicall", hash, "", fmt.Sprintf("f.priority.set=%d", priority)); err != nil {
 		return err
 	}
 	return c.applyPriorities(ctx, hash)
@@ -258,7 +258,7 @@ func (c *Client) SetAllFilePriorities(ctx context.Context, hash string, priority
 // applyPriorities makes rtorrent work out again which pieces it wants; until
 // then a changed priority is only a number.
 func (c *Client) applyPriorities(ctx context.Context, hash string) error {
-	if _, err := c.tr.Call(ctx, "d.update_priorities", hash); err != nil {
+	if _, err := c.call(ctx, "d.update_priorities", hash); err != nil {
 		return err
 	}
 	return c.saveSession(ctx, hash)
@@ -276,7 +276,7 @@ func (c *Client) TrackerHosts(ctx context.Context, hashes []string) (map[string]
 	for i, h := range hashes {
 		calls[i] = map[string]any{"methodName": "t.multicall", "params": []any{h, "", "t.url=", "t.is_enabled="}}
 	}
-	res, err := c.tr.Call(ctx, "system.multicall", calls)
+	res, err := c.call(ctx, "system.multicall", calls)
 	if err != nil {
 		return nil, err
 	}

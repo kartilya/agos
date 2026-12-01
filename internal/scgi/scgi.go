@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/xmlrpc"
 )
 
@@ -22,7 +23,17 @@ import (
 // it hung up without a complete reply. In every case the call may or may not
 // have been run, and asking again later is the right response; a caller that
 // retries must therefore make sure that running a call twice does no harm.
-var ErrTimeout = errors.New("scgi: timed out")
+//
+// It also matches client.ErrUnavailable, the neutral error callers retry on,
+// so every place that returns or wraps it (here, in rt, or in a caller that
+// reports it) is retried exactly as before.
+var ErrTimeout error = &timeoutError{}
+
+type timeoutError struct{}
+
+func (*timeoutError) Error() string { return "scgi: timed out" }
+
+func (*timeoutError) Is(target error) bool { return target == client.ErrUnavailable }
 
 const defaultTimeout = 10 * time.Second
 

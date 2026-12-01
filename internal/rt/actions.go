@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/xmlrpc"
 )
 
@@ -28,17 +29,17 @@ var (
 
 // Start starts a torrent.
 func (c *Client) Start(ctx context.Context, hash string) error {
-	_, err := c.tr.Call(ctx, "d.start", hash)
+	_, err := c.call(ctx, "d.start", hash)
 	return err
 }
 
 // Stop stops a torrent and closes its files. If the stop fails the torrent is
 // left as it was.
 func (c *Client) Stop(ctx context.Context, hash string) error {
-	if _, err := c.tr.Call(ctx, "d.stop", hash); err != nil {
+	if _, err := c.call(ctx, "d.stop", hash); err != nil {
 		return err
 	}
-	_, err := c.tr.Call(ctx, "d.close", hash)
+	_, err := c.call(ctx, "d.close", hash)
 	return err
 }
 
@@ -46,7 +47,7 @@ func (c *Client) Stop(ctx context.Context, hash string) error {
 // multi-file torrent, its own folder). Unlike d.base_path it is known for a
 // closed download too.
 func (c *Client) Directory(ctx context.Context, hash string) (string, error) {
-	res, err := c.tr.Call(ctx, "d.directory", hash)
+	res, err := c.call(ctx, "d.directory", hash)
 	if err != nil {
 		return "", err
 	}
@@ -59,20 +60,20 @@ func (c *Client) Directory(ctx context.Context, hash string) (string, error) {
 
 // Recheck makes rtorrent hash-check a torrent's data.
 func (c *Client) Recheck(ctx context.Context, hash string) error {
-	_, err := c.tr.Call(ctx, "d.check_hash", hash)
+	_, err := c.call(ctx, "d.check_hash", hash)
 	return err
 }
 
 // SetLabel sets a torrent's label. The label is a real parameter, so any text
 // is allowed here, unlike LoadRaw and LoadMagnet.
 func (c *Client) SetLabel(ctx context.Context, hash, label string) error {
-	_, err := c.tr.Call(ctx, "d.custom1.set", hash, label)
+	_, err := c.call(ctx, "d.custom1.set", hash, label)
 	return err
 }
 
 // Erase removes a torrent from rtorrent. It never touches the data.
 func (c *Client) Erase(ctx context.Context, hash string) error {
-	_, err := c.tr.Call(ctx, "d.erase", hash)
+	_, err := c.call(ctx, "d.erase", hash)
 	return err
 }
 
@@ -80,10 +81,10 @@ func (c *Client) Erase(ctx context.Context, hash string) error {
 // the save fails the directory has changed; the error then wraps
 // ErrSessionSave.
 func (c *Client) SetDirectory(ctx context.Context, hash, dir string) error {
-	if _, err := c.tr.Call(ctx, "d.directory.set", hash, dir); err != nil {
+	if _, err := c.call(ctx, "d.directory.set", hash, dir); err != nil {
 		return err
 	}
-	if _, err := c.tr.Call(ctx, "d.save_full_session", hash); err != nil {
+	if _, err := c.call(ctx, "d.save_full_session", hash); err != nil {
 		return fmt.Errorf("%w: %v", ErrSessionSave, err)
 	}
 	return nil
@@ -142,7 +143,7 @@ func (c *Client) LoadRaw(ctx context.Context, data []byte, start bool, label str
 	if start {
 		method = "load.raw_start"
 	}
-	_, err = c.tr.Call(ctx, method, append([]any{"", data}, extras...)...)
+	_, err = c.call(ctx, method, append([]any{"", data}, extras...)...)
 	return err
 }
 
@@ -160,7 +161,7 @@ func (c *Client) LoadMagnet(ctx context.Context, uri string, start bool, label s
 	if start {
 		method = "load.start"
 	}
-	_, err = c.tr.Call(ctx, method, append([]any{"", uri}, extras...)...)
+	_, err = c.call(ctx, method, append([]any{"", uri}, extras...)...)
 	return err
 }
 
@@ -180,7 +181,7 @@ func IsNoSuchTorrent(err error) bool {
 // with this hash and whether it carries Agos's mark (agos = 1). A torrent that
 // is there without the mark was not added by Agos.
 func (c *Client) Held(ctx context.Context, hash string) (present, marked bool, err error) {
-	res, err := c.tr.Call(ctx, "d.custom", hash, "agos")
+	res, err := c.call(ctx, "d.custom", hash, "agos")
 	if err != nil {
 		if IsNoSuchTorrent(err) {
 			return false, false, nil
@@ -200,7 +201,7 @@ func (c *Client) Held(ctx context.Context, hash string) (present, marked bool, e
 // torrent this process loaded (see Held for the read-only look). A timeout is
 // passed on so the caller can retry.
 func (c *Client) ConfirmLoaded(ctx context.Context, hash, label string) (bool, error) {
-	res, err := c.tr.Call(ctx, "d.custom", hash, "agos")
+	res, err := c.call(ctx, "d.custom", hash, "agos")
 	if err != nil {
 		if IsNoSuchTorrent(err) {
 			return false, nil
@@ -208,15 +209,15 @@ func (c *Client) ConfirmLoaded(ctx context.Context, hash, label string) (bool, e
 		return false, err
 	}
 	if mark, _ := res.(string); mark != "1" {
-		if _, err := c.tr.Call(ctx, "d.custom.set", hash, "agos", "1"); err != nil {
+		if _, err := c.call(ctx, "d.custom.set", hash, "agos", "1"); err != nil {
 			return true, err
 		}
-		if _, err := c.tr.Call(ctx, "d.custom.set", hash, "addtime", strconv.FormatInt(c.now().Unix(), 10)); err != nil {
+		if _, err := c.call(ctx, "d.custom.set", hash, "addtime", strconv.FormatInt(c.now().Unix(), 10)); err != nil {
 			return true, err
 		}
 	}
 	if label != "" {
-		got, err := c.tr.Call(ctx, "d.custom1", hash)
+		got, err := c.call(ctx, "d.custom1", hash)
 		if err != nil {
 			return true, err
 		}
@@ -231,7 +232,7 @@ func (c *Client) ConfirmLoaded(ctx context.Context, hash, label string) (bool, e
 
 // XMLRPCLimit is rtorrent's limit on the size of one request, in bytes.
 func (c *Client) XMLRPCLimit(ctx context.Context) (int64, error) {
-	res, err := c.tr.Call(ctx, "network.xmlrpc.size_limit")
+	res, err := c.call(ctx, "network.xmlrpc.size_limit")
 	if err != nil {
 		return 0, err
 	}
@@ -244,13 +245,13 @@ func (c *Client) XMLRPCLimit(ctx context.Context) (int64, error) {
 
 // SetXMLRPCLimit changes the request size limit.
 func (c *Client) SetXMLRPCLimit(ctx context.Context, n int64) error {
-	_, err := c.tr.Call(ctx, "network.xmlrpc.size_limit.set", "", n)
+	_, err := c.call(ctx, "network.xmlrpc.size_limit.set", "", n)
 	return err
 }
 
 // DefaultDir is the directory rtorrent downloads into by default.
 func (c *Client) DefaultDir(ctx context.Context) (string, error) {
-	res, err := c.tr.Call(ctx, "directory.default")
+	res, err := c.call(ctx, "directory.default")
 	if err != nil {
 		return "", err
 	}
@@ -264,7 +265,7 @@ func (c *Client) DefaultDir(ctx context.Context) (string, error) {
 // PID is rtorrent's process id. It changes when rtorrent restarts, which is
 // when rtorrent forgets what was only set while it ran.
 func (c *Client) PID(ctx context.Context) (int64, error) {
-	res, err := c.tr.Call(ctx, "system.pid")
+	res, err := c.call(ctx, "system.pid")
 	if err != nil {
 		return 0, err
 	}
@@ -283,7 +284,7 @@ func (c *Client) SpeedLimits(ctx context.Context) (down, up int64, err error) {
 			return 0
 		}
 		var res any
-		if res, err = c.tr.Call(ctx, method); err != nil {
+		if res, err = c.call(ctx, method); err != nil {
 			return 0
 		}
 		n, ok := res.(int64)
@@ -300,27 +301,15 @@ func (c *Client) SpeedLimits(ctx context.Context) (down, up int64, err error) {
 // SetSpeedLimits sets both limits, in KiB a second; 0 is no limit. rtorrent
 // forgets them when it restarts, unless its config file sets them too.
 func (c *Client) SetSpeedLimits(ctx context.Context, downKB, upKB int64) error {
-	if _, err := c.tr.Call(ctx, "throttle.global_down.max_rate.set_kb", "", downKB); err != nil {
+	if _, err := c.call(ctx, "throttle.global_down.max_rate.set_kb", "", downKB); err != nil {
 		return err
 	}
-	_, err := c.tr.Call(ctx, "throttle.global_up.max_rate.set_kb", "", upKB)
+	_, err := c.call(ctx, "throttle.global_up.max_rate.set_kb", "", upKB)
 	return err
 }
 
-// CheckState is where a torrent's hash check stands.
-type CheckState struct {
-	// Queued: rtorrent means to check it (d.hashing is not 0).
-	Queued bool
-	// Running: the check is reading the data now.
-	Running bool
-	// Hashed is how many pieces the check has read so far.
-	Hashed int64
-	// Started: the torrent is meant to be running (d.state is 1).
-	Started bool
-}
-
 func (c *Client) intOf(ctx context.Context, method, hash string) (int64, error) {
-	res, err := c.tr.Call(ctx, method, hash)
+	res, err := c.call(ctx, method, hash)
 	if err != nil {
 		return 0, err
 	}
@@ -332,8 +321,8 @@ func (c *Client) intOf(ctx context.Context, method, hash string) (int64, error) 
 }
 
 // CheckState reads where a torrent's hash check stands. It changes nothing.
-func (c *Client) CheckState(ctx context.Context, hash string) (CheckState, error) {
-	var s CheckState
+func (c *Client) CheckState(ctx context.Context, hash string) (client.CheckState, error) {
+	var s client.CheckState
 	for _, f := range []struct {
 		method string
 		set    func(int64)
@@ -345,7 +334,7 @@ func (c *Client) CheckState(ctx context.Context, hash string) (CheckState, error
 	} {
 		n, err := c.intOf(ctx, f.method, hash)
 		if err != nil {
-			return CheckState{}, err
+			return client.CheckState{}, err
 		}
 		f.set(n)
 	}

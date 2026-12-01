@@ -16,12 +16,11 @@ import (
 	"time"
 
 	"getagos.app/agos/internal/client"
-	"getagos.app/agos/internal/rt"
 )
 
 // RT is the part of the rtorrent client the watcher uses.
 type RT interface {
-	CheckState(ctx context.Context, hash string) (rt.CheckState, error)
+	CheckState(ctx context.Context, hash string) (client.CheckState, error)
 	RestartCheck(ctx context.Context, hash string) error
 	Start(ctx context.Context, hash string) error
 }
@@ -173,7 +172,7 @@ func (w *Watcher) Tick(ctx context.Context) {
 		w.Log.Info("unstick: started a torrent after its restarted check", "name", names[h])
 	}
 
-	states := make(map[string]rt.CheckState, len(hashing))
+	states := make(map[string]client.CheckState, len(hashing))
 	running := false
 	for h := range hashing {
 		s, err := w.RT.CheckState(ctx, h)
@@ -253,7 +252,7 @@ func (w *Watcher) Tick(ctx context.Context) {
 }
 
 // again takes one stuck check out of rtorrent's queue and puts it back.
-func (w *Watcher) again(ctx context.Context, h string, s rt.CheckState, name string) {
+func (w *Watcher) again(ctx context.Context, h string, s client.CheckState, name string) {
 	w.tries[h]++
 	if err := w.RT.RestartCheck(ctx, h); err != nil {
 		w.Log.Warn("unstick: could not restart a stuck check", "name", name, "error", err)

@@ -23,7 +23,7 @@ func (c *Client) throw(ctx context.Context, method string, argv ...string) error
 	for _, a := range argv {
 		args = append(args, a)
 	}
-	_, err := c.tr.Call(ctx, method, args...)
+	_, err := c.call(ctx, method, args...)
 	return err
 }
 
@@ -32,7 +32,7 @@ func (c *Client) capture(ctx context.Context, method string, argv ...string) (st
 	for _, a := range argv {
 		args = append(args, a)
 	}
-	res, err := c.tr.Call(ctx, method, args...)
+	res, err := c.call(ctx, method, args...)
 	if err != nil {
 		return "", err
 	}

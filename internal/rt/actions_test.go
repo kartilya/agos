@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/rt/fake"
 )
 
@@ -244,7 +245,7 @@ func TestCheckStateReadsAQueuedCheckAndRestartCheckPutsItBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (CheckState{Queued: true, Started: true}); got != want {
+	if want := (client.CheckState{Queued: true, Started: true}); got != want {
 		t.Errorf("state = %+v, want %+v", got, want)
 	}
 	before := len(srv.Calls())

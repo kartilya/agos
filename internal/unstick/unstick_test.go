@@ -9,19 +9,18 @@ import (
 	"time"
 
 	"getagos.app/agos/internal/client"
-	"getagos.app/agos/internal/rt"
 )
 
 type fakeRT struct {
-	states    map[string]rt.CheckState
+	states    map[string]client.CheckState
 	restarted []string
 	started   []string
 	failRead  bool
 }
 
-func (f *fakeRT) CheckState(_ context.Context, h string) (rt.CheckState, error) {
+func (f *fakeRT) CheckState(_ context.Context, h string) (client.CheckState, error) {
 	if f.failRead {
-		return rt.CheckState{}, errors.New("no answer")
+		return client.CheckState{}, errors.New("no answer")
 	}
 	return f.states[h], nil
 }
@@ -42,13 +41,13 @@ type bench struct {
 }
 
 func newBench() *bench {
-	b := &bench{rt: &fakeRT{states: map[string]rt.CheckState{}}, now: time.Unix(1_000_000, 0)}
+	b := &bench{rt: &fakeRT{states: map[string]client.CheckState{}}, now: time.Unix(1_000_000, 0)}
 	b.w = &Watcher{RT: b.rt, List: func() []client.Torrent { return b.list }, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Now: func() time.Time { return b.now }}
 	return b
 }
 
 // queue puts a torrent in the list with a check in the given state.
-func (b *bench) queue(h string, s rt.CheckState) {
+func (b *bench) queue(h string, s client.CheckState) {
 	b.list = append(b.list, client.Torrent{Hash: h, Name: h, Hashing: true})
 	b.rt.states[h] = s
 }
@@ -62,7 +61,7 @@ func (b *bench) pass(d time.Duration) {
 
 func TestACheckQueuedAndNeverRunIsRestartedThenStarted(t *testing.T) {
 	b := newBench()
-	b.queue("A", rt.CheckState{Queued: true, Started: true})
+	b.queue("A", client.CheckState{Queued: true, Started: true})
 	b.pass(Wait - Every)
 	if len(b.rt.restarted) != 0 {
 		t.Fatalf("restarted before the wait was over: %v", b.rt.restarted)
@@ -84,7 +83,7 @@ func TestACheckQueuedAndNeverRunIsRestartedThenStarted(t *testing.T) {
 
 func TestATorrentThatWasStoppedIsNotStartedAfterItsCheck(t *testing.T) {
 	b := newBench()
-	b.queue("A", rt.CheckState{Queued: true, Started: false})
+	b.queue("A", client.CheckState{Queued: true, Started: false})
 	b.pass(Wait)
 	b.list[0].Hashing = false
 	b.w.Tick(context.Background())
@@ -95,8 +94,8 @@ func TestATorrentThatWasStoppedIsNotStartedAfterItsCheck(t *testing.T) {
 
 func TestAQueuedCheckWaitsWhileAnotherIsRunning(t *testing.T) {
 	b := newBench()
-	b.queue("A", rt.CheckState{Queued: true, Started: true})
-	b.queue("B", rt.CheckState{Queued: true, Running: true, Hashed: 10, Started: true})
+	b.queue("A", client.CheckState{Queued: true, Started: true})
+	b.queue("B", client.CheckState{Queued: true, Running: true, Hashed: 10, Started: true})
 	b.pass(30 * time.Minute)
 	if len(b.rt.restarted) != 0 {
 		t.Fatalf("restarted %v while another check was running", b.rt.restarted)
@@ -105,9 +104,9 @@ func TestAQueuedCheckWaitsWhileAnotherIsRunning(t *testing.T) {
 
 func TestACheckThatMovesIsNotStuck(t *testing.T) {
 	b := newBench()
-	b.queue("A", rt.CheckState{Queued: true, Started: true})
+	b.queue("A", client.CheckState{Queued: true, Started: true})
 	for i := range 10 {
-		b.rt.states["A"] = rt.CheckState{Queued: true, Started: true, Hashed: int64(i)}
+		b.rt.states["A"] = client.CheckState{Queued: true, Started: true, Hashed: int64(i)}
 		b.w.Tick(context.Background())
 		b.now = b.now.Add(Wait)
 	}
@@ -118,7 +117,7 @@ func TestACheckThatMovesIsNotStuck(t *testing.T) {
 
 func TestItGivesUpAfterMaxTries(t *testing.T) {
 	b := newBench()
-	b.queue("A", rt.CheckState{Queued: true, Started: true})
+	b.queue("A", client.CheckState{Queued: true, Started: true})
 	b.pass(2 * time.Hour)
 	if len(b.rt.restarted) != MaxTries {
 		t.Fatalf("restarted %d times, want %d", len(b.rt.restarted), MaxTries)
@@ -127,7 +126,7 @@ func TestItGivesUpAfterMaxTries(t *testing.T) {
 
 func TestNothingIsRestartedWhenAStateCannotBeRead(t *testing.T) {
 	b := newBench()
-	b.queue("A", rt.CheckState{Queued: true, Started: true})
+	b.queue("A", client.CheckState{Queued: true, Started: true})
 	b.rt.failRead = true
 	b.pass(10 * time.Minute)
 	if len(b.rt.restarted) != 0 {
@@ -137,7 +136,7 @@ func TestNothingIsRestartedWhenAStateCannotBeRead(t *testing.T) {
 
 func TestATorrentBeingMovedIsLeftAlone(t *testing.T) {
 	b := newBench()
-	b.queue("A", rt.CheckState{Queued: true, Started: true})
+	b.queue("A", client.CheckState{Queued: true, Started: true})
 	b.list[0].Status = client.StatusMoving
 	b.pass(10 * time.Minute)
 	if len(b.rt.restarted) != 0 {
@@ -147,7 +146,7 @@ func TestATorrentBeingMovedIsLeftAlone(t *testing.T) {
 
 func TestACheckItGaveUpOnIsListedUntilItRuns(t *testing.T) {
 	b := newBench()
-	b.queue("A", rt.CheckState{Queued: true, Started: true})
+	b.queue("A", client.CheckState{Queued: true, Started: true})
 	b.pass(2 * Wait)
 	if got := b.w.GivenUp(); len(got) != 0 {
 		t.Fatalf("listed %v while it still had tries left", got)
@@ -162,7 +161,7 @@ func TestACheckItGaveUpOnIsListedUntilItRuns(t *testing.T) {
 	if again := b.w.GivenUp(); len(again) != 1 || again[0].Since != since {
 		t.Fatalf("given up = %v, want the same entry with its first time %d", again, since)
 	}
-	b.rt.states["A"] = rt.CheckState{Queued: true, Running: true, Started: true}
+	b.rt.states["A"] = client.CheckState{Queued: true, Running: true, Started: true}
 	b.pass(time.Minute)
 	if got := b.w.GivenUp(); len(got) != 0 {
 		t.Fatalf("still listed %v though its check is running", got)
@@ -171,7 +170,7 @@ func TestACheckItGaveUpOnIsListedUntilItRuns(t *testing.T) {
 
 func TestRetryRestartsAGivenUpCheckAtOnceWithFreshTries(t *testing.T) {
 	b := newBench()
-	b.queue("A", rt.CheckState{Queued: true, Started: true})
+	b.queue("A", client.CheckState{Queued: true, Started: true})
 	b.pass(2 * time.Hour)
 	if b.w.Retry("B") {
 		t.Fatal("Retry said yes for a torrent it never gave up on")
@@ -197,7 +196,7 @@ func TestRetryRestartsAGivenUpCheckAtOnceWithFreshTries(t *testing.T) {
 
 func TestRetryWakesRun(t *testing.T) {
 	b := newBench()
-	b.queue("A", rt.CheckState{Queued: true, Started: true})
+	b.queue("A", client.CheckState{Queued: true, Started: true})
 	b.pass(2 * time.Hour)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})

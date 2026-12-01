@@ -13,8 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"getagos.app/agos/internal/scgi"
-	"getagos.app/agos/internal/xmlrpc"
+	"getagos.app/agos/internal/client"
 )
 
 // Action states.
@@ -285,7 +284,7 @@ func (q *Queue) process(ctx context.Context, it *item) bool {
 			return false
 		}
 		switch {
-		case !errors.Is(err, scgi.ErrTimeout):
+		case !errors.Is(err, client.ErrUnavailable):
 			q.set(it, StateFailed, errorText(err))
 			return true
 		case q.clock.Now().Sub(it.first) >= retryLimit:
@@ -320,9 +319,9 @@ func safeDo(ctx context.Context, do func(context.Context) error) (err error) {
 }
 
 func errorText(err error) string {
-	var f *xmlrpc.Fault
-	if errors.As(err, &f) {
-		return f.Message
+	var u client.UserText
+	if errors.As(err, &u) {
+		return u.UserText()
 	}
 	return err.Error()
 }

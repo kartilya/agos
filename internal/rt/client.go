@@ -70,7 +70,7 @@ func (c *Client) resolveListMethod(ctx context.Context) (string, error) {
 	if c.resolved {
 		return c.listMethod, nil
 	}
-	res, err := c.tr.Call(ctx, "system.listMethods")
+	res, err := c.call(ctx, "system.listMethods")
 	if err != nil {
 		return "", err
 	}
@@ -91,7 +91,7 @@ func (c *Client) List(ctx context.Context) ([]client.Torrent, error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := c.tr.Call(ctx, method, listArgs(method)...)
+	res, err := c.call(ctx, method, listArgs(method)...)
 	if err != nil {
 		return nil, err
 	}
