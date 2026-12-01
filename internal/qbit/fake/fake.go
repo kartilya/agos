@@ -6,12 +6,15 @@ package fake
 
 import (
 	"crypto/rand"
+	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -44,8 +47,37 @@ type Torrent struct {
 // Call is one request the server saw. Path is the full request path,
 // including any base path the client was given.
 type Call struct {
-	Path string
-	Form url.Values
+	Path  string
+	Form  url.Values
+	Files map[string][]byte // uploaded parts of a multipart request, by field name
+}
+
+// File is one entry of torrents/files.
+type File struct {
+	Index    int     `json:"index"`
+	Name     string  `json:"name"`
+	Size     int64   `json:"size"`
+	Progress float64 `json:"progress"`
+	Priority int     `json:"priority"`
+}
+
+// Peer is one entry of sync/torrentPeers.
+type Peer struct {
+	Client   string  `json:"client"`
+	DlSpeed  int64   `json:"dl_speed"`
+	UpSpeed  int64   `json:"up_speed"`
+	Progress float64 `json:"progress"`
+	Flags    string  `json:"flags"`
+}
+
+// Tracker is one entry of torrents/trackers.
+type Tracker struct {
+	URL       string `json:"url"`
+	Status    int    `json:"status"`
+	NumPeers  int    `json:"num_peers"`
+	NumSeeds  int    `json:"num_seeds"`
+	NumLeechs int    `json:"num_leeches"`
+	Msg       string `json:"msg"`
 }
 
 // Server is a fake qBittorrent Web UI.
@@ -64,6 +96,17 @@ type Server struct {
 	loginBody string
 	calls     []Call
 	torrents  map[string]Torrent
+
+	categories map[string]bool
+	files      map[string][]File
+	peers      map[string]map[string]Peer
+	trackers   map[string][]Tracker
+	props      map[string]map[string]any
+	exports    map[string][]byte
+	fails      map[string]int
+	prefs      map[string]any
+	downLimit  int64
+	upLimit    int64
 }
 
 // New starts a server that reports apiVersion ("2.8.3", "2.11.2") as its Web
@@ -74,6 +117,14 @@ func New(apiVersion string) *Server {
 		sessions: map[string]bool{},
 		drops:    map[string]int{},
 		torrents: map[string]Torrent{},
+
+		categories: map[string]bool{},
+		files:      map[string][]File{},
+		peers:      map[string]map[string]Peer{},
+		trackers:   map[string][]Tracker{},
+		props:      map[string]map[string]any{},
+		exports:    map[string][]byte{},
+		fails:      map[string]int{},
 	}
 	s.ts = httptest.NewServer(http.HandlerFunc(s.serve))
 	return s
@@ -153,7 +204,24 @@ func (s *Server) Torrent(hash string) (Torrent, bool) {
 }
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
-	_ = r.ParseForm()
+	var files map[string][]byte
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
+		_ = r.ParseMultipartForm(64 << 20)
+		files = map[string][]byte{}
+		if r.MultipartForm != nil {
+			for name, hs := range r.MultipartForm.File {
+				for _, h := range hs {
+					if f, err := h.Open(); err == nil {
+						b, _ := io.ReadAll(f)
+						f.Close()
+						files[name] = b
+					}
+				}
+			}
+		}
+	} else {
+		_ = r.ParseForm()
+	}
 	form := r.Form
 	api := r.URL.Path
 	if i := strings.Index(api, "/api/v2/"); i >= 0 {
@@ -161,7 +229,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.mu.Lock()
-	s.calls = append(s.calls, Call{Path: r.URL.Path, Form: form})
+	s.calls = append(s.calls, Call{Path: r.URL.Path, Form: form, Files: files})
 	slow := s.slow
 	drop := false
 	for p, n := range s.drops {
@@ -202,13 +270,22 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
+	s.mu.Lock()
+	failStatus := s.fails[api]
+	s.mu.Unlock()
+	if failStatus != 0 {
+		http.Error(w, "failed on request", failStatus)
+		return
+	}
 	switch api {
 	case "app/webapiVersion":
 		_, _ = w.Write([]byte(s.version))
 	case "torrents/info":
 		s.info(w, form)
 	default:
-		http.NotFound(w, r)
+		if !s.action(w, api, form, files) {
+			http.NotFound(w, r)
+		}
 	}
 }
 
@@ -263,4 +340,274 @@ func (s *Server) authorised(r *http.Request) bool {
 	}
 	c, err := r.Cookie("SID")
 	return err == nil && s.sessions[c.Value]
+}
+
+// Fail makes every request to this API path (for example "torrents/addTags")
+// answer with status.
+func (s *Server) Fail(path string, status int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.fails[path] = status
+}
+
+// SetFiles, SetPeers, SetTrackers, SetProperties and SetExport fill what the
+// detail calls answer for a torrent.
+func (s *Server) SetFiles(hash string, f []File) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.files[strings.ToLower(hash)] = f
+}
+
+// SetPeers sets the peers, keyed "address:port".
+func (s *Server) SetPeers(hash string, p map[string]Peer) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.peers[strings.ToLower(hash)] = p
+}
+
+// SetTrackers sets the rows of torrents/trackers, DHT rows included.
+func (s *Server) SetTrackers(hash string, t []Tracker) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.trackers[strings.ToLower(hash)] = t
+}
+
+// SetProperties sets the JSON object torrents/properties answers.
+func (s *Server) SetProperties(hash string, p map[string]any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.props[strings.ToLower(hash)] = p
+}
+
+// SetExport sets the .torrent bytes torrents/export answers.
+func (s *Server) SetExport(hash string, b []byte) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.exports[strings.ToLower(hash)] = b
+}
+
+// SetLimits sets the global limits, in bytes a second.
+func (s *Server) SetLimits(down, up int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.downLimit, s.upLimit = down, up
+}
+
+// Limits is the global limits, in bytes a second.
+func (s *Server) Limits() (down, up int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.downLimit, s.upLimit
+}
+
+// Files is the torrent's files as the server holds them now.
+func (s *Server) Files(hash string) []File {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]File(nil), s.files[strings.ToLower(hash)]...)
+}
+
+// Trackers is the torrent's tracker rows as the server holds them now.
+func (s *Server) Trackers(hash string) []Tracker {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]Tracker(nil), s.trackers[strings.ToLower(hash)]...)
+}
+
+// Category reports whether the category exists.
+func (s *Server) Category(name string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.categories[name]
+}
+
+func hashesOf(form url.Values) []string {
+	var out []string
+	for _, h := range strings.Split(form.Get("hashes"), "|") {
+		if h != "" {
+			out = append(out, strings.ToLower(h))
+		}
+	}
+	return out
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+// action serves everything but the version and the list. It reports false for
+// a path it does not know.
+func (s *Server) action(w http.ResponseWriter, api string, form url.Values, files map[string][]byte) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	hash := strings.ToLower(form.Get("hash"))
+	_, known := s.torrents[hash]
+	state := func(st string) {
+		for _, h := range hashesOf(form) {
+			if t, ok := s.torrents[h]; ok {
+				t.State = st
+				s.torrents[h] = t
+			}
+		}
+	}
+	switch api {
+	case "torrents/stop", "torrents/pause":
+		state("stoppedDL")
+	case "torrents/start", "torrents/resume":
+		state("downloading")
+	case "torrents/recheck":
+		state("checkingDL")
+	case "torrents/reannounce":
+	case "torrents/delete":
+		for _, h := range hashesOf(form) {
+			delete(s.torrents, h)
+		}
+	case "torrents/createCategory":
+		name := form.Get("category")
+		if name == "" {
+			http.Error(w, "Bad Request", http.StatusBadRequest)
+		} else if s.categories[name] {
+			http.Error(w, "Conflict", http.StatusConflict)
+		} else {
+			s.categories[name] = true
+		}
+	case "torrents/setCategory":
+		name := form.Get("category")
+		if name != "" && !s.categories[name] {
+			http.Error(w, "Conflict", http.StatusConflict)
+			return true
+		}
+		for _, h := range hashesOf(form) {
+			if t, ok := s.torrents[h]; ok {
+				t.Category = name
+				s.torrents[h] = t
+			}
+		}
+	case "torrents/addTags":
+		for _, h := range hashesOf(form) {
+			if t, ok := s.torrents[h]; ok {
+				if t.Tags != "" {
+					t.Tags += ", "
+				}
+				t.Tags += form.Get("tags")
+				s.torrents[h] = t
+			}
+		}
+	case "torrents/files":
+		if !known {
+			http.Error(w, "Not Found", http.StatusNotFound)
+			return true
+		}
+		writeJSON(w, append([]File{}, s.files[hash]...))
+	case "torrents/filePrio":
+		if !known {
+			http.Error(w, "Not Found", http.StatusNotFound)
+			return true
+		}
+		prio, _ := strconv.Atoi(form.Get("priority"))
+		fs := s.files[hash]
+		for _, id := range strings.Split(form.Get("id"), "|") {
+			if i, err := strconv.Atoi(id); err == nil && i >= 0 && i < len(fs) {
+				fs[i].Priority = prio
+			}
+		}
+	case "sync/torrentPeers":
+		if !known {
+			http.Error(w, "Not Found", http.StatusNotFound)
+			return true
+		}
+		writeJSON(w, map[string]any{"full_update": true, "rid": 1, "peers": s.peers[hash]})
+	case "torrents/trackers":
+		if !known {
+			http.Error(w, "Not Found", http.StatusNotFound)
+			return true
+		}
+		writeJSON(w, append([]Tracker{}, s.trackers[hash]...))
+	case "torrents/addTrackers":
+		if !known {
+			http.Error(w, "Not Found", http.StatusNotFound)
+			return true
+		}
+		for _, u := range strings.Split(form.Get("urls"), "\n") {
+			if u != "" {
+				s.trackers[hash] = append(s.trackers[hash], Tracker{URL: u, Status: 2})
+			}
+		}
+	case "torrents/properties":
+		if !known {
+			http.Error(w, "Not Found", http.StatusNotFound)
+			return true
+		}
+		writeJSON(w, s.props[hash])
+	case "torrents/export":
+		b, ok := s.exports[hash]
+		if !known {
+			http.Error(w, "Not Found", http.StatusNotFound)
+		} else if !ok {
+			http.Error(w, "Conflict", http.StatusConflict)
+		} else {
+			_, _ = w.Write(b)
+		}
+	case "app/preferences":
+		if s.prefs == nil {
+			return false
+		}
+		writeJSON(w, s.prefs)
+	case "transfer/downloadLimit":
+		_, _ = w.Write([]byte(strconv.FormatInt(s.downLimit, 10)))
+	case "transfer/uploadLimit":
+		_, _ = w.Write([]byte(strconv.FormatInt(s.upLimit, 10)))
+	case "transfer/setDownloadLimit":
+		s.downLimit, _ = strconv.ParseInt(form.Get("limit"), 10, 64)
+	case "transfer/setUploadLimit":
+		s.upLimit, _ = strconv.ParseInt(form.Get("limit"), 10, 64)
+	case "torrents/add":
+		s.add(w, form, files)
+	default:
+		return false
+	}
+	return true
+}
+
+// add makes a torrent for each magnet link, and one for an uploaded file. A
+// file's hash is the SHA-1 of its bytes, which is not what a real client
+// computes but is stable.
+func (s *Server) add(w http.ResponseWriter, form url.Values, files map[string][]byte) {
+	var made []Torrent
+	for _, u := range strings.Split(form.Get("urls"), "\n") {
+		if i := strings.Index(strings.ToLower(u), "btih:"); i >= 0 {
+			h := u[i+5:]
+			if j := strings.IndexByte(h, '&'); j >= 0 {
+				h = h[:j]
+			}
+			made = append(made, Torrent{Hash: strings.ToLower(h), Name: strings.ToLower(h)})
+		}
+	}
+	if b, ok := files["torrents"]; ok {
+		sum := sha1.Sum(b)
+		h := hex.EncodeToString(sum[:])
+		made = append(made, Torrent{Hash: h, Name: h})
+	}
+	if len(made) == 0 {
+		_, _ = w.Write([]byte("Fails."))
+		return
+	}
+	for _, t := range made {
+		t.State = "downloading"
+		if form.Get("paused") == "true" || form.Get("stopped") == "true" {
+			t.State = "pausedDL"
+		}
+		t.Category = form.Get("category")
+		s.torrents[t.Hash] = t
+	}
+	_, _ = w.Write([]byte("Ok."))
+}
+
+// SetPreferences sets what app/preferences answers. Until it is called the
+// path answers 404.
+func (s *Server) SetPreferences(p map[string]any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.prefs = p
 }

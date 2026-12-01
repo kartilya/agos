@@ -17,6 +17,7 @@ type row struct {
 	Name         string  `json:"name"`
 	State        string  `json:"state"`
 	Category     string  `json:"category"`
+	Tags         string  `json:"tags"`
 	SavePath     string  `json:"save_path"`
 	Size         int64   `json:"size"`
 	Progress     float64 `json:"progress"`

@@ -3,6 +3,7 @@
 package qbit
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -231,13 +232,21 @@ func (c *Client) post(ctx context.Context, path string, form url.Values) ([]byte
 // call sends a request. A 403 means the session ended: it signs in once and
 // repeats the call once. If that sign-in is refused, the client stays refused.
 func (c *Client) call(ctx context.Context, method, path string, form url.Values) ([]byte, error) {
+	if form == nil {
+		return c.callBody(ctx, method, path, "", nil)
+	}
+	return c.callBody(ctx, method, path, "application/x-www-form-urlencoded", []byte(form.Encode()))
+}
+
+// callBody is call with a body already built, such as a multipart upload.
+func (c *Client) callBody(ctx context.Context, method, path, ctype string, payload []byte) ([]byte, error) {
 	if c.isRefused() {
 		return nil, signInRefused()
 	}
 	c.mu.Lock()
 	gen := c.gen
 	c.mu.Unlock()
-	status, body, err := c.send(ctx, method, path, form)
+	status, body, err := c.sendBody(ctx, method, path, ctype, payload)
 	if err != nil {
 		return nil, err
 	}
@@ -248,7 +257,7 @@ func (c *Client) call(ctx context.Context, method, path string, form url.Values)
 		if err := c.relogin(ctx, gen); err != nil {
 			return nil, err
 		}
-		if status, body, err = c.send(ctx, method, path, form); err != nil {
+		if status, body, err = c.sendBody(ctx, method, path, ctype, payload); err != nil {
 			return nil, err
 		}
 		if status == http.StatusForbidden {
@@ -265,17 +274,24 @@ func (c *Client) call(ctx context.Context, method, path string, form url.Values)
 // send makes one request and maps a transport failure or a 5xx to
 // ErrUnavailable. Any other status is the caller's to read.
 func (c *Client) send(ctx context.Context, method, path string, form url.Values) (int, []byte, error) {
+	if form == nil {
+		return c.sendBody(ctx, method, path, "", nil)
+	}
+	return c.sendBody(ctx, method, path, "application/x-www-form-urlencoded", []byte(form.Encode()))
+}
+
+func (c *Client) sendBody(ctx context.Context, method, path, ctype string, payload []byte) (int, []byte, error) {
 	var body io.Reader
-	if form != nil {
-		body = strings.NewReader(form.Encode())
+	if payload != nil {
+		body = bytes.NewReader(payload)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, c.base+"/api/v2/"+path, body)
 	if err != nil {
 		return 0, nil, err
 	}
 	req.Header.Set("Referer", c.base)
-	if form != nil {
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if payload != nil {
+		req.Header.Set("Content-Type", ctype)
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
@@ -307,15 +323,34 @@ func reason(err error) string {
 	return err.Error()
 }
 
+// httpError is an answer with a status Agos did not expect. The status is kept
+// for callers that treat one code as meaningful (409 on createCategory).
+type httpError struct {
+	status int
+	err    error
+}
+
+func (e *httpError) Error() string { return e.err.Error() }
+func (e *httpError) Unwrap() error { return e.err }
+
+// httpStatus is the status behind err, or 0 if err is not an httpError.
+func httpStatus(err error) int {
+	var h *httpError
+	if errors.As(err, &h) {
+		return h.status
+	}
+	return 0
+}
+
 func statusError(status int, path string) error {
 	p := path
 	if i := strings.IndexByte(p, '?'); i >= 0 {
 		p = p[:i]
 	}
-	if status == http.StatusNotFound && strings.HasPrefix(p, "torrents/") {
-		return fmt.Errorf("%w: qBittorrent has no such torrent", client.ErrNotFound)
+	if status == http.StatusNotFound && (strings.HasPrefix(p, "torrents/") || p == "sync/torrentPeers") {
+		return &httpError{status, fmt.Errorf("%w: qBittorrent has no such torrent", client.ErrNotFound)}
 	}
-	return fmt.Errorf("qbittorrent: %s answered %d", p, status)
+	return &httpError{status, fmt.Errorf("qbittorrent: %s answered %d", p, status)}
 }
 
 func parseVersion(s string) ([3]int, error) {
