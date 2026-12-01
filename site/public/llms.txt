@@ -1,6 +1,6 @@
 # Agos
 
-> Agos is a free, modern web interface for rtorrent, the BitTorrent client. It follows your shows, picks the best copy, files what finishes, and stays quick when rtorrent stalls. One file, for Linux and Mac. Version 0.1.0.
+> Agos is a free, modern web interface for rtorrent, the BitTorrent client. It follows your shows, picks the best copy, files what finishes, and stays quick when rtorrent stalls. One file, for Linux and Mac. Version 0.1.2. Open source (MIT).
 
 ## What it does
 
@@ -14,7 +14,7 @@
 ## Install
 
 ```
-curl -LO https://dl.getagos.app/v0.1.0/agos-linux-amd64 && chmod +x agos-linux-amd64
+curl -LO https://dl.getagos.app/v0.1.2/agos-linux-amd64 && chmod +x agos-linux-amd64
 ./agos-linux-amd64 --rtorrent unix:/path/to/rtorrent.sock
 ```
 
@@ -22,12 +22,13 @@ Then open http://127.0.0.1:8177 and create a login. `--rtorrent` also takes `tcp
 
 ## Downloads
 
-- [Linux, x86-64](https://dl.getagos.app/v0.1.0/agos-linux-amd64): most servers and seedboxes
-- [Linux, ARM64](https://dl.getagos.app/v0.1.0/agos-linux-arm64)
-- [Mac, Apple Silicon](https://dl.getagos.app/v0.1.0/agos-darwin-arm64)
-- [SHA-256 checksums](https://dl.getagos.app/v0.1.0/SHA256SUMS)
-- [Terms](https://dl.getagos.app/v0.1.0/LICENSE.txt)
-- [Licences of the software inside](https://dl.getagos.app/v0.1.0/THIRD-PARTY-NOTICES.txt)
+- [Linux, x86-64](https://dl.getagos.app/v0.1.2/agos-linux-amd64): most servers and seedboxes
+- [Linux, ARM64](https://dl.getagos.app/v0.1.2/agos-linux-arm64)
+- [Mac, Apple Silicon](https://dl.getagos.app/v0.1.2/agos-darwin-arm64)
+- [SHA-256 checksums](https://dl.getagos.app/v0.1.2/SHA256SUMS)
+- [Licence (MIT)](https://dl.getagos.app/v0.1.2/LICENSE.txt)
+- [Source code](https://github.com/kartilya/agos)
+- [Licences of the software inside](https://dl.getagos.app/v0.1.2/THIRD-PARTY-NOTICES.txt)
 
 ## Compared with Flood and ruTorrent (November 2026)
 
@@ -59,7 +60,7 @@ No. Agos works with rtorrent only.
 
 ### Is Agos free? Is it open source?
 
-Agos is free to use. Its source code is not published.
+Yes to both. Agos is free and open source, under the MIT licence. The source code is at https://github.com/kartilya/agos
 
 ### What do I need to run Agos?
 
