@@ -220,6 +220,7 @@ describe('limits and wording', () => {
     expect(countOutcomes([r('added'), r('added'), r('failed', 'x')])).toEqual({ added: 2, already_here: 0, failed: 1 })
     expect(reasonText(r('already_here'))).toBe('Already here')
     expect(reasonText(r('failed', 'Too large for rtorrent'))).toBe('Too big for rtorrent to load')
+    expect(reasonText(r('failed', 'Too large for qBittorrent'))).toBe('Too big for qBittorrent to load')
     expect(reasonText(r('failed', 'Not a torrent file'))).toBe('Not a torrent file')
   })
 })

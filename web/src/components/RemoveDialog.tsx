@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useClient } from '../lib/client'
 import { dataPath } from '../lib/dataPath'
 import { bytes } from '../lib/format'
 import type { Torrent } from '../lib/types'
@@ -75,13 +76,14 @@ const FIRST = 5 // paths shown before "and N more"
 
 /** The exact paths "delete data" removes: each torrent's own file or folder. */
 function Paths({ torrents }: Pick<Props, 'torrents'>) {
+  const { name: clientName } = useClient()
   const [all, setAll] = useState(false)
   const shown = all ? torrents : torrents.slice(0, FIRST)
   return (
     <ul className="dest" aria-label="What will be deleted">
       {shown.map((t) => {
         const p = dataPath(t)
-        return <li key={t.hash}>{p ? <code>{p}</code> : `${t.name}: rtorrent doesn't say where its files are, so they won't be deleted.`}</li>
+        return <li key={t.hash}>{p ? <code>{p}</code> : `${t.name}: ${clientName} doesn't say where its files are, so they won't be deleted.`}</li>
       })}
       {!all && torrents.length > FIRST && (
         <li>

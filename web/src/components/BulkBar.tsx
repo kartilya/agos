@@ -1,5 +1,6 @@
 import { Icon, type IconName } from '../app/icons'
 import type { Kind } from '../lib/actions'
+import { useClient } from '../lib/client'
 import { bytes } from '../lib/format'
 
 export type BulkChoice = Extract<Kind, 'start' | 'stop' | 'recheck'> | 'label' | 'move' | 'remove'
@@ -26,6 +27,9 @@ export function BulkBar({
   onSelectAll: () => void
   onClear: () => void
 }) {
+  const { can } = useClient()
+  // Moving files is the mover's job; a client without one has no such control.
+  const buttons = can.mover ? BUTTONS : BUTTONS.filter((b) => b.id !== 'move')
   return (
     <div className="bulk" role="group" aria-label="Actions for the selected torrents">
       <p className="count" role="status">
@@ -38,7 +42,7 @@ export function BulkBar({
         </button>
       )}
       <div className="acts">
-        {BUTTONS.map((b) => (
+        {buttons.map((b) => (
           <button key={b.id} type="button" className={`btn sm ${b.danger ? 'ghost danger-text' : ''}`} onClick={() => onChoose(b.id)}>
             <Icon name={b.icon} />
             {b.text}

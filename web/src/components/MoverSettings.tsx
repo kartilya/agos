@@ -3,6 +3,7 @@
 // that says how many torrents will move, where, and that it can't be undone.
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ApiError } from '../lib/api'
+import { useClient } from '../lib/client'
 import { bytes } from '../lib/format'
 import { folderProblem, labelsIn } from '../lib/labels'
 import { useTorrents } from '../lib/live'
@@ -30,6 +31,7 @@ type Shown = { count: number; size: number; base: string; overrides: Record<stri
 const shownFrom = (b: MoverBody): Shown => ({ count: b.preview.count, size: b.preview.bytes, base: b.base, overrides: b.overrides ?? {} })
 
 export function MoverSettings() {
+  const { name: clientName } = useClient()
   const toast = useToast()
   const torrents = useTorrents()
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
@@ -211,7 +213,7 @@ export function MoverSettings() {
   return (
     <>
       <Group title="Files" note="Moves your files" tone="risky">
-        <Row icon="folder" id={ids.title} title="Move finished downloads by label" desc="When a torrent finishes, Agos moves its files into a folder named after its label. rtorrent keeps seeding them from there.">
+        <Row icon="folder" id={ids.title} title="Move finished downloads by label" desc={`When a torrent finishes, Agos moves its files into a folder named after its label. ${clientName} keeps seeding them from there.`}>
           <Switch checked={on} labelledBy={ids.title} describedBy={blocked || waitingOnSave ? ids.why : ids.desc} disabled={blocked || waitingOnSave} onChange={(next) => (next ? void askToTurnOn() : void turnOff())} />
         </Row>
         <p id={ids.desc} className="gstate" role="status">
@@ -219,7 +221,7 @@ export function MoverSettings() {
         </p>
         {(blocked || waitingOnSave) && (
           <p id={ids.why} className="hint gwhy">
-            {waitingOnSave ? 'Saving your folder change. You can turn this on once it is saved.' : !body.ready ? 'Agos is still finding out where rtorrent keeps its downloads. Try again in a moment.' : 'Choose the base folder below first.'}
+            {waitingOnSave ? 'Saving your folder change. You can turn this on once it is saved.' : !body.ready ? `Agos is still finding out where ${clientName} keeps its downloads. Try again in a moment.` : 'Choose the base folder below first.'}
           </p>
         )}
 
@@ -393,6 +395,7 @@ function ConfirmOn({ unsaved, first, send, read, onDone, onClose }: { unsaved: b
 
 function Body({ now, unsaved, changed, sending, stalled, error, onConfirm }: { now: Shown; unsaved: boolean; changed: boolean; sending: boolean; stalled: boolean; error: string | null; onConfirm: () => void }) {
   const close = useClose()
+  const { name: clientName } = useClient()
   const [all, setAll] = useState(false)
   const own = Object.entries(now.overrides)
   return (
@@ -427,7 +430,7 @@ function Body({ now, unsaved, changed, sending, stalled, error, onConfirm }: { n
           )}
         </ul>
       )}
-      <p>The files move on the disk. rtorrent keeps seeding them from the new place.</p>
+      <p>The files move on the disk. {clientName} keeps seeding them from the new place.</p>
       {now.count > 0 && <p className="hint">That is {bytes(now.size)} to copy or move. It runs in the background and can take a while.</p>}
       {unsaved && <p className="hint">You have folder changes you haven&apos;t saved. They are not used until you save them.</p>}
       <p className="warn">Agos never overwrites a file, but it can&apos;t put moved files back by itself. To undo it, move the torrents back by hand.</p>

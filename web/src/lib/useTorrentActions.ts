@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useToast } from '../components/Toasts'
 import { api } from './api'
+import { useClient } from './client'
 import { destinationFor, reasonOf, sendAction, undoAll, type ActionOutcome, type Extra, type Kind, type MoverInfo } from './actions'
 import { useLiveValue, useStore } from './live'
 import { startRemoval } from './removal'
@@ -34,6 +35,7 @@ export interface TorrentActions {
 
 export function useTorrentActions(): TorrentActions {
   const toast = useToast()
+  const { can } = useClient()
   const pending = useLiveValue((l) => l.pending)
   const [marks, setMarks] = useState<ReadonlySet<string>>(new Set())
 
@@ -180,7 +182,7 @@ export function useTorrentActions(): TorrentActions {
     async label(text, group, skipped = 0) {
       const hashes = group.map((t) => t.hash)
       const finishedAny = group.some((t) => t.complete)
-      const mover = api<MoverInfo>('/api/mover').catch(() => null)
+      const mover = can.mover ? api<MoverInfo>('/api/mover').catch(() => null) : Promise.resolve(null)
       const res = await run('label', group, { label: text }, skipped)
       if (!res) return
       const tokens = Object.values(res.undoTokens ?? {})

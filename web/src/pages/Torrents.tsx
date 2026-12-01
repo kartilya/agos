@@ -21,6 +21,7 @@ import { bytes } from '../lib/format'
 import { describeSentence, EMPTY as EMPTY_SENTENCE, listSaved, type Saved, type Sentence, type SentenceState } from '../lib/saved'
 import type { SentenceValue } from '../components/SentenceEditor'
 import { shownColumns, useColumns } from '../lib/columns'
+import { useClient } from '../lib/client'
 import { useLayout } from '../lib/layout'
 import { useLive, useTorrents } from '../lib/live'
 import { chooseSeg, goTo, listFocusDone, listFocusWanted } from '../lib/transition'
@@ -183,6 +184,7 @@ export function Torrents() {
   // Forget what is stored but not in view, so it cannot reappear and make the count jump.
   if (sel.size > selected.size) setSel(selected)
 
+  const { can } = useClient()
   const { busy, simple, label, remove: removeTorrents, move: moveTorrents } = useTorrentActions()
 
   const anchor = useRef<string | null>(null)
@@ -528,10 +530,10 @@ export function Torrents() {
     const running = (t: Torrent) => t.active || t.status === 'downloading' || t.status === 'seeding' || t.status === 'checking'
     if (chosen.some((t) => !running(t))) out.push({ id: 'start', text: 'Start', icon: 'play' })
     if (chosen.some(running)) out.push({ id: 'stop', text: 'Stop', icon: 'stop' })
-    out.push({ id: 'label', text: 'Label', icon: 'tag' }, { id: 'move', text: 'Move to…', icon: 'folder' }, { id: 'recheck', text: 'Recheck', icon: 'refresh' })
+    out.push({ id: 'label', text: 'Label', icon: 'tag' }, ...(can.mover ? [{ id: 'move' as const, text: 'Move to…', icon: 'folder' as const }] : []), { id: 'recheck', text: 'Recheck', icon: 'refresh' })
     out.push({ id: 'remove', text: 'Remove', icon: 'trash', danger: true, rule: true })
     return out
-  }, [chosen])
+  }, [chosen, can.mover])
 
   const loaded = live.loaded && (savedId === null || savedAsked)
   // One "select all" box, placed over the boxes it ticks: in the table's header row, or above the cards.

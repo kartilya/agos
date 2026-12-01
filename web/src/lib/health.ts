@@ -4,7 +4,8 @@ import { bytes, rate } from './format'
 import { trackerSentence } from './tracker'
 import type { AttentionItem, DiskView, Torrent } from './types'
 
-export type DiskReading = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; disks: readonly DiskView[] }
+/** `off`: the client has no disk readings, so there is nothing to ask for or show. */
+export type DiskReading = { state: 'off' } | { state: 'loading' } | { state: 'failed' } | { state: 'ready'; disks: readonly DiskView[] }
 
 export interface HealthRow {
   id: 'move' | 'tracker' | 'files' | 'peers' | 'disk'
@@ -39,7 +40,7 @@ export function diskFor(dir: string, disks: readonly DiskView[]): DiskView | und
   return best
 }
 
-function diskRow(t: Torrent, r: DiskReading): HealthRow {
+function diskRow(t: Torrent, r: Exclude<DiskReading, { state: 'off' }>): HealthRow {
   const row = (text: string, warn = false): HealthRow => ({ id: 'disk', label: 'Disk', text, warn })
   if (r.state === 'loading') return row('Reading the disk…')
   if (r.state === 'failed') return row("Couldn't read the disk space")
@@ -78,6 +79,6 @@ export function healthRows(t: Torrent, disk: DiskReading, attention: readonly At
     text: t.hashing || t.status === 'checking' ? 'Being checked' : t.complete ? `All of it is here (${bytes(t.size)})` : `${bytes(t.done)} of ${bytes(t.size)} here`,
   })
   rows.push(peersRow(t))
-  rows.push(diskRow(t, disk))
+  if (disk.state !== 'off') rows.push(diskRow(t, disk))
   return rows
 }

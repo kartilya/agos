@@ -1,7 +1,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ClientProvider } from '../lib/client'
 import { seriousViolations } from '../test/axe'
+import { QBIT } from '../test/fakes'
 import { LeaveGuard } from './LeaveGuard'
 import { limitProblem, SpeedSettings, type Limits } from './SpeedSettings'
 
@@ -97,5 +99,50 @@ describe('speed limits', () => {
     expect(await within(g).findByText(/hasn't answered/)).toBeTruthy()
     await user.click(within(g).getByRole('button', { name: 'Try again' }))
     expect(await field('Download limit, in KiB a second')).toBeTruthy()
+  })
+})
+
+describe('speed limits with rtorrent', () => {
+  it('keeps its restart sentence word for word', async () => {
+    now = { down: 5000, up: 0, kept: { down: 0, up: 0 } }
+    render(
+      <LeaveGuard>
+        <SpeedSettings />
+      </LeaveGuard>,
+    )
+    const g = await group()
+    expect(await within(g).findByText('These cover every torrent together. A whole number of KiB a second; 1,024 is 1 MiB a second. rtorrent forgets them when it restarts, and Agos sets them again within a minute.')).toBeTruthy()
+  })
+})
+
+describe('speed limits with qBittorrent', () => {
+  it('names it in the rows and the notes', async () => {
+    now = { down: 5000, up: 0, kept: { down: 0, up: 0 } }
+    render(
+      <ClientProvider info={QBIT}>
+        <LeaveGuard>
+          <SpeedSettings />
+        </LeaveGuard>
+      </ClientProvider>,
+    )
+    const g = await group()
+    expect(await within(g).findByText('The most qBittorrent receives. 0 means no limit.')).toBeTruthy()
+    expect(within(g).getByText('The most qBittorrent sends. 0 means no limit.')).toBeTruthy()
+    expect(within(g).getByText('These cover every torrent together. A whole number of KiB a second; 1,024 is 1 MiB a second.')).toBeTruthy()
+    expect(within(g).getByText(/qBittorrent now has 5,000 KiB\/s down/)).toBeTruthy()
+    expect(g.textContent).not.toMatch(/rtorrent/)
+  })
+  it('does not say it forgets its limits, or why they differ', async () => {
+    now = { down: 5000, up: 0, kept: { down: 0, up: 0 } }
+    render(
+      <ClientProvider info={QBIT}>
+        <LeaveGuard>
+          <SpeedSettings />
+        </LeaveGuard>
+      </ClientProvider>,
+    )
+    const g = await group()
+    await within(g).findByText(/qBittorrent now has/)
+    expect(g.textContent).not.toMatch(/forget|restart|within a minute/)
   })
 })

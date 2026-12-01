@@ -1,7 +1,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ClientProvider } from '../lib/client'
 import { seriousViolations } from '../test/axe'
+import { QBIT } from '../test/fakes'
 import { DetailTabs } from './DetailTabs'
 import { ToastProvider } from './Toasts'
 
@@ -220,5 +222,28 @@ describe('the Files tab', () => {
     extra = (url, init) => (url.endsWith('/files') && !init?.method ? reply([FA]) : undefined)
     const { panel } = await openFiles()
     expect(within(panel).queryByRole('combobox', { name: 'Every file' })).toBeNull()
+  })
+})
+
+describe('the details with qBittorrent', () => {
+  it('names it, has no In use switch, and shows no date for a tracker that never reports one', async () => {
+    extra = (url, init) => (url.endsWith('/trackers') && !init?.method ? reply([{ ...ONE, lastAnnounce: 0 }]) : undefined)
+    const user = userEvent.setup()
+    render(
+      <ClientProvider info={QBIT}>
+        <ToastProvider>
+          <DetailTabs hash="H1" />
+        </ToastProvider>
+      </ClientProvider>,
+    )
+    expect(screen.getByRole('region', { name: 'Details from qBittorrent' })).toBeTruthy()
+    await user.click(screen.getByRole('tab', { name: 'Trackers' }))
+    const panel = screen.getByRole('tabpanel', { name: 'Trackers' })
+    const table = await within(panel).findByRole('table')
+    expect(within(panel).queryAllByRole('switch')).toHaveLength(0)
+    expect(within(table).queryByRole('columnheader', { name: 'In use' })).toBeNull()
+    const asked = within(table).getAllByRole('cell').find((c) => c.getAttribute('data-label') === 'Last asked')!
+    expect(asked.textContent).toBe('—')
+    expect(table.textContent).not.toMatch(/1970/)
   })
 })

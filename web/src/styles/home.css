@@ -5,6 +5,7 @@
 .lede { color: var(--mut); margin-top: calc(-1 * var(--space-2)); min-height: 1.45em; }
 .grid { display: grid; gap: 14px; }
 .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* The left column's three cards keep their own heights; a long Waiting list on the right
    stretches only the empty last row, so no gap opens between them. */
 /* Both columns end on one line: the last row takes the slack, and the two cards that reach it stretch. */
@@ -159,7 +160,8 @@
 }
 
 @media (max-width: 1100px) {
-  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats, .stats.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats.three > :last-child { grid-column: 1 / -1; }
   .body { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .body > :nth-child(n) { grid-area: auto; }
 }

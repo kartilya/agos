@@ -24,8 +24,12 @@ export interface SettingsBody {
   'disk.minFreePercent': number
   /** No rule ever picks a torrent with this label. */
   holdLabel?: string
-  /** Where rtorrent is reached; read-only, and absent when the program does not know. */
+  /** Where the client is reached; read-only, and absent when the program does not know. */
+  clientAddress?: string
+  /** The same address under its old key; present for rtorrent only. */
   rtorrent?: string
+  /** qBittorrent files new torrents by label on its own; absent when unknown. */
+  autoManagement?: boolean
 }
 
 export const getMover = () => api<MoverBody>('/api/mover')

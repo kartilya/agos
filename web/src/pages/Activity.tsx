@@ -7,6 +7,7 @@ import { useLabelTone, useLive, useTorrent, useTorrents } from '../lib/live'
 import { initial } from '../lib/status'
 import { chooseSeg } from '../lib/transition'
 import { useActivity } from '../lib/useActivity'
+import { useClient } from '../lib/client'
 import { useMinute } from '../lib/useHome'
 import { useTop } from '../lib/windowList'
 import type { ActivityRow } from '../lib/types'
@@ -18,7 +19,8 @@ const OVERSCAN = 8
 const NEAR_END = 20
 
 function Row({ r, index, exists, now, y, measure }: { r: ActivityRow; index: number; exists: boolean | null; now: Date; y: number; measure: (el: HTMLElement | null) => void }) {
-  const t = rowText(r)
+  const { name: clientName } = useClient()
+  const t = rowText(r, clientName)
   const label = t.who
   const live = useTorrent(r.hash ?? '')
   const tone = useLabelTone()

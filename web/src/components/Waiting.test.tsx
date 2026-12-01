@@ -1,11 +1,12 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Router } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ClientProvider } from '../lib/client'
 import { LiveProvider, LiveStore } from '../lib/live'
 import type { AttentionItem } from '../lib/types'
-import { FakeEventSource, snapshot } from '../test/fakes'
+import { FakeEventSource, QBIT, snapshot } from '../test/fakes'
 import { ToastProvider } from './Toasts'
 import { Waiting } from './Waiting'
 
@@ -28,18 +29,19 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
-function mount(items: AttentionItem[] = [grab]) {
-  render(
+function mount(items: AttentionItem[] = [grab], o: { qbit?: boolean; reason?: 'signin_refused' } = {}) {
+  const page = (
     <Router hook={memoryLocation({ path: '/' }).hook}>
       <LiveProvider store={store}>
         <ToastProvider>
           <Waiting />
         </ToastProvider>
       </LiveProvider>
-    </Router>,
+    </Router>
   )
+  render(o.qbit ? <ClientProvider info={QBIT}>{page}</ClientProvider> : page)
   const es = FakeEventSource.all[0]
-  act(() => es.emit('snapshot', snapshot([])))
+  act(() => es.emit('snapshot', snapshot([], { reason: o.reason })))
   act(() => es.emit('attention', items))
 }
 
@@ -114,5 +116,26 @@ describe('an error card and what covers it', () => {
   it('adds nothing when the name is not one episode', () => {
     mountErr()
     expect(screen.queryByText(/season pack|another copy|other copy/)).toBeNull()
+  })
+})
+
+describe('with qBittorrent', () => {
+  const since = Math.floor(Date.now() / 1000) - 60
+  it("names it on an error card with no message and on a card for a torrent it no longer has", () => {
+    mount([{ kind: 'torrent_error', hash: 'e1', name: 'Gone.S01', reason: 'Has an error:', since, actions: ['remove'] }], { qbit: true })
+    expect(screen.getByText('qBittorrent reports a problem with it.')).toBeTruthy()
+    expect(screen.getByText('It is no longer in qBittorrent.')).toBeTruthy()
+  })
+  it("says the copy of the episode is not in qBittorrent", () => {
+    mount([{ kind: 'torrent_error', hash: 'e1', name: 'Gone.S01E01', reason: 'x', since, actions: [], cover: { kind: 'none', hash: '', name: '', more: 0 } }], { qbit: true })
+    expect(screen.getByText('No season pack or other copy of this episode in qBittorrent.')).toBeTruthy()
+  })
+  it("names it when it isn't answering, unless it refused the sign-in (the banner says that)", () => {
+    const down: AttentionItem = { kind: 'rtorrent_unreachable', hash: '', name: '', reason: "qBittorrent hasn't answered for 5 min.", since, actions: null }
+    mount([down], { qbit: true })
+    expect(screen.getByText("qBittorrent isn't answering")).toBeTruthy()
+    cleanup()
+    mount([down], { qbit: true, reason: 'signin_refused' })
+    expect(screen.queryByText("qBittorrent isn't answering")).toBeNull()
   })
 })

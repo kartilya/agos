@@ -1,6 +1,7 @@
-// The two speed limits rtorrent has for everything it receives and sends.
+// The two speed limits the client has for everything it receives and sends.
 import { useEffect, useId, useState } from 'react'
 import { api, ApiError, json } from '../lib/api'
+import { useClient } from '../lib/client'
 import { Group, Row, SaveField } from './SettingsParts'
 
 /** internal/api/limits.go: limitsBody. KiB a second; 0 is no limit. */
@@ -24,6 +25,7 @@ export function limitProblem(v: string): string | null {
 }
 
 export function SpeedSettings() {
+  const { name: clientName, kind } = useClient()
   const [limits, setLimits] = useState<Limits | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [tries, setTries] = useState(0)
@@ -81,13 +83,14 @@ export function SpeedSettings() {
   }
   // rtorrent forgets its limits when it restarts, and the server sets them
   // again within a minute. Until then, or when they were changed somewhere
-  // else, say that it has something else and offer the ones set here back.
+  // else (the only way for another client), say what it has now and offer the
+  // ones set here back, without claiming why.
   const kept = limits.kept
   const forgot = kept !== null && (kept.down !== limits.down || kept.up !== limits.up)
 
   return (
     <Group title="Speed limits">
-      <Row icon="arrowDown" title="Download limit" desc="The most rtorrent receives. 0 means no limit." id={ids.down} stack>
+      <Row icon="arrowDown" title="Download limit" desc={`The most ${clientName} receives. 0 means no limit.`} id={ids.down} stack>
         <SaveField
           id="limit-down"
           label="Download limit, in KiB a second"
@@ -106,7 +109,7 @@ export function SpeedSettings() {
           }}
         />
       </Row>
-      <Row icon="arrowUp" title="Upload limit" desc="The most rtorrent sends. 0 means no limit." id={ids.up} stack>
+      <Row icon="arrowUp" title="Upload limit" desc={`The most ${clientName} sends. 0 means no limit.`} id={ids.up} stack>
         <SaveField
           id="limit-up"
           label="Upload limit, in KiB a second"
@@ -126,12 +129,12 @@ export function SpeedSettings() {
         />
       </Row>
       <p id={ids.hint} className="gwhy hint">
-        These cover every torrent together. A whole number of KiB a second; 1,024 is 1 MiB a second. rtorrent forgets them when it restarts, and Agos sets them again within a minute.
+        These cover every torrent together. A whole number of KiB a second; 1,024 is 1 MiB a second.{kind === 'rtorrent' && ` ${clientName} forgets them when it restarts, and Agos sets them again within a minute.`}
       </p>
       {forgot && (
         <div className="inline-fail" role="status">
           <p>
-            rtorrent now has {words(limits.down)} down and {words(limits.up)} up. The limits set here were {words(kept.down)} down and {words(kept.up)} up.
+            {clientName} now has {words(limits.down)} down and {words(limits.up)} up. The limits set here were {words(kept.down)} down and {words(kept.up)} up.
           </p>
           <button
             type="button"

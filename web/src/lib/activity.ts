@@ -42,13 +42,14 @@ export interface RowText {
   bad: boolean
 }
 
-export function rowText(r: Pick<ActivityRow, 'kind' | 'name' | 'detail'>): RowText {
+/** The kinds rtorrent_up and rtorrent_down keep those names for every client; `client` is what the person reads. */
+export function rowText(r: Pick<ActivityRow, 'kind' | 'name' | 'detail'>, client = 'rtorrent'): RowText {
   const d = r.detail.trim()
   switch (r.kind) {
     case 'rtorrent_up':
-      return { who: 'rtorrent', said: 'is answering again', more: null, bad: false }
+      return { who: client, said: 'is answering again', more: null, bad: false }
     case 'rtorrent_down':
-      return { who: 'rtorrent', said: "stopped answering. Agos kept the last list it had", more: null, bad: true }
+      return { who: client, said: "stopped answering. Agos kept the last list it had", more: null, bad: true }
     case 'move_failed':
       // The mover's reasons are written for people; the story sentence would run it into the line.
       return { who: r.name || 'A torrent', said: "couldn't be moved", more: d || null, bad: true }

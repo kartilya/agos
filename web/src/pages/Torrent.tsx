@@ -23,6 +23,7 @@ import { initial } from '../lib/status'
 import { TILE_HIGHLIGHT, tileGradient } from '../lib/tile'
 import { goTo, requestListFocus, TILE } from '../lib/transition'
 import { withBase } from '../lib/base'
+import { useClient } from '../lib/client'
 import type { DiskView, Torrent as T } from '../lib/types'
 import { useTorrentActions } from '../lib/useTorrentActions'
 
@@ -30,8 +31,10 @@ const DISK_EVERY = 60_000
 
 /** Disk readings from /api/home (memory only on the server), now and every minute. */
 function useDisks(): DiskReading {
+  const { can } = useClient()
   const [reading, setReading] = useState<DiskReading>({ state: 'loading' })
   useEffect(() => {
+    if (!can.disks) return
     let current = true
     const read = () =>
       api<{ disks: DiskView[] | null }>('/api/home').then(
@@ -45,9 +48,10 @@ function useDisks(): DiskReading {
       current = false
       clearInterval(id)
     }
-  }, [])
-  return reading
+  }, [can.disks])
+  return can.disks ? reading : OFF
 }
+const OFF: DiskReading = { state: 'off' }
 
 /** Back to the list, with focus put on the list's tab stop once it is drawn. */
 function useLeave() {

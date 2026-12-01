@@ -5,12 +5,13 @@ import { memoryLocation } from 'wouter/memory-location'
 import { DEFAULT_VIEW, keepView, recallView, VIEW_KEY } from '../lib/view'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../components/Toasts'
+import { ClientProvider } from '../lib/client'
 import { LAYOUT_KEY } from '../lib/layout'
 import { LiveProvider, LiveStore } from '../lib/live'
 import { probe } from '../lib/probe'
 import type { Torrent } from '../lib/types'
 import { seriousViolations } from '../test/axe'
-import { FakeEventSource, patch, snapshot, torrent } from '../test/fakes'
+import { FakeEventSource, patch, QBIT, snapshot, torrent } from '../test/fakes'
 import { Torrents } from './Torrents'
 
 const fetchMock = vi.fn()
@@ -39,16 +40,17 @@ afterEach(() => {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-function mount(list?: Torrent[], extra: Parameters<typeof snapshot>[1] = {}) {
-  const view = render(
+function mount(list?: Torrent[], extra: Parameters<typeof snapshot>[1] = {}, qbit = false) {
+  const page = (
     <Router hook={location.hook}>
       <LiveProvider store={store}>
         <ToastProvider>
           <Torrents />
         </ToastProvider>
       </LiveProvider>
-    </Router>,
+    </Router>
   )
+  const view = render(qbit ? <ClientProvider info={QBIT}>{page}</ClientProvider> : page)
   es = FakeEventSource.all[0]
   if (list) send(snapshot(list, extra))
   return view
@@ -767,6 +769,16 @@ describe('fix round 1: honest results, moving torrents, focus, Undo shortcut', (
     await act(async () => {})
     act(() => es.emit('action', { id: '1', kind: 'start', hash: 'h0', label: 'Start', state: 'failed', error: 'no', attempts: 1, at: 2 }))
     expect(within(row('h0')).queryByText('Working')).toBeNull()
+  })
+})
+
+describe('with qBittorrent', () => {
+  it('has no Move to… on the bulk bar, and keeps the rest', async () => {
+    mount(many(2), {}, true)
+    await userEvent.click(within(row('h0')).getByRole('checkbox'))
+    expect(within(bulk()).queryByRole('button', { name: 'Move to…' })).toBeNull()
+    expect(within(bulk()).getByRole('button', { name: 'Recheck' })).toBeTruthy()
+    expect(within(bulk()).getByRole('button', { name: 'Label' })).toBeTruthy()
   })
 })
 

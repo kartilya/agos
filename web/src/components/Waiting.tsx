@@ -3,8 +3,9 @@ import { Link } from 'wouter'
 import { Icon } from '../app/icons'
 import { useFlip } from '../lib/flip'
 import { ago, bytes, torrents as torrentsText } from '../lib/format'
+import { useClient } from '../lib/client'
 import { labelsIn } from '../lib/labels'
-import { useLabelTone, useLiveValue, useTorrent, useTorrents } from '../lib/live'
+import { needsYou, useLabelTone, useLiveValue, useTorrent, useTorrents } from '../lib/live'
 import { snoozeRule } from '../lib/saved'
 import { dismissGrab } from '../lib/shows'
 import { initial } from '../lib/status'
@@ -33,12 +34,12 @@ type Dialog =
   | { kind: 'rule'; item: AttentionItem }
 
 /** What a card says: a title and a plain sentence, whatever the server's wording. */
-export function describe(item: AttentionItem, torrent?: Torrent): { title: string; line: string } {
+export function describe(item: AttentionItem, torrent?: Torrent, client = 'rtorrent'): { title: string; line: string } {
   const name = item.name || torrent?.name || 'A torrent'
   switch (item.kind) {
     case 'torrent_error': {
       const raw = (torrent?.message || item.reason.replace(/^Has an error:\s*/, '')).trim()
-      const line = raw ? trackerSentence(raw).text : 'rtorrent reports a problem with it.'
+      const line = raw ? trackerSentence(raw).text : `${client} reports a problem with it.`
       return { title: `${name} has a problem`, line }
     }
     case 'check_stuck':
@@ -50,7 +51,7 @@ export function describe(item: AttentionItem, torrent?: Torrent): { title: strin
     case 'unfiled':
       return { title: `${name} has no label yet`, line: 'A label tells Agos which folder to file it in.' }
     case 'rtorrent_unreachable':
-      return { title: "rtorrent isn't answering", line: item.reason }
+      return { title: `${client} isn't answering`, line: item.reason }
     case 'disk_low':
       return { title: 'A disk is nearly full', line: item.reason }
     default:
@@ -60,7 +61,8 @@ export function describe(item: AttentionItem, torrent?: Torrent): { title: strin
 
 /** One line on an error card: whether the library already holds this episode by another torrent. Nothing for a name that is not one episode. */
 function CoverLine({ cover }: { cover: NonNullable<AttentionItem['cover']> }) {
-  if (cover.kind === 'none') return <span className="cover">No season pack or other copy of this episode in rtorrent.</span>
+  const { name } = useClient()
+  if (cover.kind === 'none') return <span className="cover">No season pack or other copy of this episode in {name}.</span>
   return (
     <span className="cover">
       {cover.kind === 'pack' ? 'You have the season pack: ' : 'You have another copy of this episode: '}
@@ -135,7 +137,8 @@ type GrabInfo = NonNullable<AttentionItem['grab']>
 
 /** A follow's grab that failed for good: open the follow, or let it go. */
 function GrabCard({ id, item, grab, dismiss }: { id: string; item: AttentionItem; grab: GrabInfo; dismiss: (item: AttentionItem, grab: GrabInfo) => void }) {
-  const { title, line } = describe(item)
+  const { name: clientName } = useClient()
+  const { title, line } = describe(item, undefined, clientName)
   return (
     <li className="wait grab" data-card={id}>
       <div className="t">
@@ -165,13 +168,15 @@ function GrabCard({ id, item, grab, dismiss }: { id: string; item: AttentionItem
 function Card({ id, item, actions, open }: { id: string; item: AttentionItem; actions: TorrentActions; open: (d: Dialog) => void }) {
   const t = useTorrent(item.hash)
   const tone = useLabelTone()
-  const { title, line } = describe(item, t)
+  const { name: clientName, can } = useClient()
+  const { title, line } = describe(item, t, clientName)
   const names = item.actions ?? []
   const label = item.name || t?.name || ''
-  const has = (a: string) => !!t && names.includes(a)
+  // Moving, and trying a failed move again, are the mover's: a client without one has neither.
+  const has = (a: string) => !!t && names.includes(a) && (can.mover || (a !== 'moveTo' && a !== 'retry'))
   // The one filled button on the card is the first of its actions that is safe to put forward. Removing is
   // never that: a card whose only action is Remove has no filled button.
-  const primary = names.find((a) => a === 'recheck' || a === 'retry' || a === 'label' || a === 'moveTo')
+  const primary = names.find((a) => has(a) && (a === 'recheck' || a === 'retry' || a === 'label' || a === 'moveTo'))
   const busy = !!t && actions.busy.has(t.hash)
   return (
     <li className="wait" data-card={id} aria-busy={busy || undefined}>
@@ -195,7 +200,7 @@ function Card({ id, item, actions, open }: { id: string; item: AttentionItem; ac
       <span className="sr-only" role="status">
         {busy ? 'Working on it' : ''}
       </span>
-      {item.hash && !t && names.length > 0 && <p className="hint gone">It is no longer in rtorrent.</p>}
+      {item.hash && !t && names.length > 0 && <p className="hint gone">It is no longer in {clientName}.</p>}
       {t && names.length > 0 && (
         <div className="a" role="group" aria-label={`Actions for ${label}`}>
           {has('label') && <UnfiledButtons t={t} actions={actions} onMore={() => open({ kind: 'label', t })} strong={primary === 'label'} busy={busy} />}
@@ -252,6 +257,7 @@ function RemoveAll({ hashes, open }: { hashes: ReadonlySet<string>; open: (d: Di
 export function Waiting() {
   const loaded = useLiveValue((l) => l.loaded)
   const attention = useLiveValue((l) => l.attention)
+  const reason = useLiveValue((l) => l.reason)
   const actions = useTorrentActions()
   const [dialog, setDialog] = useState<Dialog>(null)
   const [all, setAll] = useState(false)
@@ -280,10 +286,10 @@ export function Waiting() {
   // A rule item with no rule has nothing to draw; it is never shown as a torrent card. Nor is a grab item with no grab.
   const visible = useMemo(
     () =>
-      attention.filter((a) =>
+      needsYou(attention, reason).filter((a) =>
         a.kind === 'rule' ? !!a.rule && !snoozed.has(snoozeKey(a.rule)) : a.kind === 'grab' ? !!a.grab && !dismissed.has(a.grab.id) : true,
       ),
-    [attention, snoozed, dismissed],
+    [attention, snoozed, dismissed, reason],
   )
   const shown = all ? visible : visible.slice(0, SHOWN)
   const close = () => setDialog(null)

@@ -4,11 +4,12 @@ import { Router } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Routes } from '../app/routes'
+import { ClientProvider } from '../lib/client'
 import { LiveProvider, LiveStore } from '../lib/live'
 import { probe } from '../lib/probe'
 import type { Torrent as T } from '../lib/types'
 import { seriousViolations } from '../test/axe'
-import { FakeEventSource, patch, snapshot, torrent } from '../test/fakes'
+import { FakeEventSource, patch, QBIT, snapshot, torrent } from '../test/fakes'
 
 const fetchMock = vi.fn()
 let store: LiveStore
@@ -56,15 +57,16 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
-function mount(hash: string, list?: T[]) {
+function mount(hash: string, list?: T[], qbit = false) {
   location = memoryLocation({ path: `/torrents/${hash}`, record: true })
-  const view = render(
+  const page = (
     <Router hook={location.hook}>
       <LiveProvider store={store}>
         <Routes />
       </LiveProvider>
-    </Router>,
+    </Router>
   )
+  const view = render(qbit ? <ClientProvider info={QBIT}>{page}</ClientProvider> : page)
   es = FakeEventSource.all[0]
   if (list) send(snapshot(list))
   return view
@@ -696,5 +698,34 @@ describe('accessibility (axe, serious and critical)', () => {
     await userEvent.click(within(head('Client')).getByRole('button'))
     expect(order()).toEqual(['10.0.0.1', '10.0.0.2', '10.0.0.3'])
     expect(head('Sending').getAttribute('aria-sort')).toBeNull()
+  })
+})
+
+describe('a torrent with qBittorrent', () => {
+  it("says it was added to qBittorrent, and offers neither the .torrent file nor its comment", async () => {
+    serve({ activity: () => reply({ items: [], next: 0 }) })
+    mount('h1', [healthy()], true)
+    expect(await screen.findByText('Added to qBittorrent')).toBeTruthy()
+    await userEvent.click(screen.getByRole('tab', { name: 'About' }))
+    const panel = screen.getByRole('tabpanel', { name: 'About' })
+    await within(panel).findByText('Info hash')
+    expect(within(panel).queryByRole('button', { name: 'Download .torrent' })).toBeNull()
+    expect(within(panel).queryByText('Comment', { selector: 'dt' })).toBeNull()
+    expect(within(panel).getByRole('button', { name: 'Copy magnet link' })).toBeTruthy()
+  })
+  it('offers no Move to…', async () => {
+    serve({ activity: () => reply({ items: [], next: 0 }) })
+    mount('h1', [healthy()], true)
+    await screen.findByText('Added to qBittorrent')
+    expect(within(group()).queryByRole('button', { name: 'Move to…' })).toBeNull()
+    expect(within(group()).getByRole('button', { name: 'Recheck' })).toBeTruthy()
+  })
+  it('asks for no disk readings and shows no Disk row', async () => {
+    serve({ activity: () => reply({ items: [], next: 0 }) })
+    mount('h1', [healthy()], true)
+    await screen.findByText('Added to qBittorrent')
+    expect(calls('/api/home')).toHaveLength(0)
+    expect(within(health()).queryByText('Disk', { selector: 'b' })).toBeNull()
+    expect(within(health()).getByText('Tracker', { selector: 'b' })).toBeTruthy()
   })
 })

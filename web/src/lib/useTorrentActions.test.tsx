@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../components/Toasts'
-import { FakeEventSource, snapshot, torrent } from '../test/fakes'
+import { FakeEventSource, QBIT, snapshot, torrent } from '../test/fakes'
+import { ClientProvider } from './client'
 import { LiveProvider, LiveStore } from './live'
 import { useTorrentActions } from './useTorrentActions'
 
@@ -69,4 +70,26 @@ it('a second request for the same action on the same torrent, while the first is
   await act(async () => button.click())
   expect(fetchMock.mock.calls.filter((c) => c[0] === '/api/actions')).toHaveLength(2)
   store.disconnect()
+})
+
+it('labelling asks for the mover only when the client has one', async () => {
+  vi.useRealTimers()
+  const store = new LiveStore({ eventSource: FakeEventSource as unknown as typeof EventSource, probe: async () => true })
+  function Label() {
+    const a = useTorrentActions()
+    return <button onClick={() => void a.label('TV', [torrent('h', { complete: true })])}>label</button>
+  }
+  render(
+    <ClientProvider info={QBIT}>
+      <LiveProvider store={store}>
+        <ToastProvider>
+          <Label />
+        </ToastProvider>
+      </LiveProvider>
+    </ClientProvider>,
+  )
+  act(() => FakeEventSource.all[0].emit('snapshot', snapshot([torrent('h')])))
+  await act(async () => screen.getByText('label').click())
+  expect(fetchMock.mock.calls.some((c) => c[0] === '/api/actions')).toBe(true)
+  expect(fetchMock.mock.calls.some((c) => c[0] === '/api/mover')).toBe(false)
 })

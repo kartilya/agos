@@ -4,6 +4,8 @@ import { Router } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../components/Toasts'
+import { ClientProvider } from '../lib/client'
+import { QBIT } from '../test/fakes'
 import { newSpec, type Show } from '../lib/shows'
 import { resetShows, showsLine } from '../lib/useShows'
 import { seriousViolations } from '../test/axe'
@@ -57,14 +59,15 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
-function mount() {
-  return render(
+function mount(qbit = false) {
+  const page = (
     <Router hook={memoryLocation({ path: '/following' }).hook}>
       <ToastProvider>
         <Shows />
       </ToastProvider>
-    </Router>,
+    </Router>
   )
+  return render(qbit ? <ClientProvider info={QBIT}>{page}</ClientProvider> : page)
 }
 const names = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
 
@@ -188,6 +191,14 @@ describe('Shows', () => {
     expect(await screen.findByText("You aren't following anything yet")).toBeTruthy()
     expect(screen.getByRole('link', { name: /Follow something/ }).getAttribute('href')).toBe('/following/new')
     expect(screen.getByRole('link', { name: 'Bring them over from ruTorrent' }).getAttribute('href')).toBe('/settings')
+  })
+
+  it('does not offer the ruTorrent import when the client cannot take it', async () => {
+    list = []
+    mount(true)
+    expect(await screen.findByText("You aren't following anything yet")).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Bring them over from ruTorrent' })).toBeNull()
+    expect(screen.getByRole('link', { name: /Follow something/ })).toBeTruthy()
   })
 
   it('has no serious accessibility violations', async () => {

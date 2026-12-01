@@ -4,12 +4,13 @@ import { Router } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../components/Toasts'
+import { ClientProvider } from '../lib/client'
 import { startOfDay } from '../lib/home'
 import { LiveProvider, LiveStore } from '../lib/live'
 import { probe } from '../lib/probe'
 import type { ActivityRow, AttentionItem, Torrent } from '../lib/types'
 import { seriousViolations } from '../test/axe'
-import { FakeEventSource, patch, snapshot, torrent } from '../test/fakes'
+import { FakeEventSource, patch, QBIT, snapshot, torrent } from '../test/fakes'
 import { Home } from './Home'
 
 const fetchMock = vi.fn()
@@ -63,21 +64,22 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
-function mount(list: Torrent[] | null = [], attention: AttentionItem[] = []) {
+function mount(list: Torrent[] | null = [], attention: AttentionItem[] = [], qbit = false, reason?: 'signin_refused') {
   const loc = memoryLocation({ path: '/', record: true })
-  const view = render(
+  const page = (
     <Router hook={loc.hook}>
       <LiveProvider store={store}>
         <ToastProvider>
           <Home />
         </ToastProvider>
       </LiveProvider>
-    </Router>,
+    </Router>
   )
+  const view = render(qbit ? <ClientProvider info={QBIT}>{page}</ClientProvider> : page)
   es = FakeEventSource.all[0]
   if (list) {
     const totals = { count: list.length, downloading: list.filter((t) => t.status === 'downloading').length, seeding: 0, stopped: 0, errors: 0, upRate: 0, downRate: list.reduce((n, t) => n + (t.status === 'downloading' ? t.downRate : 0), 0) }
-    act(() => es.emit('snapshot', snapshot(list, { totals })))
+    act(() => es.emit('snapshot', snapshot(list, { totals, reason })))
     act(() => es.emit('attention', attention))
   }
   return { view, loc }
@@ -639,5 +641,43 @@ describe('a rule waiting for you', () => {
       item({ kind: 'torrent_error', hash: B, name: 'Two', actions: ['remove'] }),
     ])
     expect(await screen.findByText('2 can only be removed')).toBeTruthy()
+  })
+})
+
+describe('with qBittorrent', () => {
+  const down = item({ kind: 'rtorrent_unreachable', hash: '', name: '', actions: null, reason: "qBittorrent hasn't answered." })
+  it("does not count the not-answering item while the sign-in is refused, in the stat or the heading", async () => {
+    serve()
+    mount([], [down], true, 'signin_refused')
+    const stat = await screen.findByRole('group', { name: 'Waiting for you' })
+    expect(within(stat).getByText('Nothing needs you.')).toBeTruthy()
+    expect(within(stat).getByText('0')).toBeTruthy()
+  })
+  it('counts it when the sign-in was not refused', async () => {
+    serve()
+    mount([], [down], true)
+    const stat = await screen.findByRole('group', { name: 'Waiting for you' })
+    expect(within(stat).getByText('1')).toBeTruthy()
+  })
+  it('offers neither Move to… nor Try again on a failed move', async () => {
+    serve()
+    mount([torrent(A, { name: 'Moved.mkv', complete: true, status: 'seeding' })], [item({ kind: 'move_failed', name: 'Moved.mkv', actions: ['retry', 'moveTo', 'remove'], reason: 'The folder is full.' })], true)
+    const card = (await screen.findByText(/Moved.mkv/)).closest('li')!
+    expect(within(card).queryByRole('button', { name: 'Move to…' })).toBeNull()
+    expect(within(card).queryByRole('button', { name: 'Try again' })).toBeNull()
+    expect(within(card).getByRole('button', { name: 'Remove' })).toBeTruthy()
+  })
+  it('has no Disk card, and the other three stay', async () => {
+    serve()
+    mount([], [], true)
+    await screen.findByRole('group', { name: 'Added today' })
+    expect(screen.queryByRole('group', { name: 'Disk' })).toBeNull()
+    expect(screen.getByRole('group', { name: 'Arriving now' })).toBeTruthy()
+    expect(document.querySelector('.stats.three')).toBeTruthy()
+  })
+  it("doesn't mention a disk when the numbers can't load", async () => {
+    serve({ home: () => reply({ error: 'x' }, 500) })
+    mount([], [], true)
+    expect(await screen.findByText("Couldn't load today's numbers, the week. What is arriving and what needs you below is still live.")).toBeTruthy()
   })
 })

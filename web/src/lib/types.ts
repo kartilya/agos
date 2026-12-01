@@ -1,4 +1,5 @@
 // Shapes the server sends. Each mirrors one Go type; change them together.
+import type { ClientInfo } from './client'
 
 /** internal/rt/torrent.go: Status */
 export type Status = 'downloading' | 'seeding' | 'stopped' | 'checking' | 'error' | 'moving'
@@ -81,6 +82,8 @@ export interface SnapshotMessage {
   lastOKAt: number
   totals: Totals
   pending: Action[]
+  /** Why the client is not answering, when it is not a plain failure. */
+  reason?: 'signin_refused'
 }
 
 /** internal/state/store.go: Event (event "patch") */
@@ -91,12 +94,15 @@ export interface PatchMessage {
   rtOK: boolean
   lastOKAt: number
   totals: Totals
+  reason?: 'signin_refused'
 }
 
 /** internal/api/login.go: me. user is null when nobody is signed in. */
 export interface Me {
   setupNeeded: boolean
   user: string | null
+  /** Present before sign-in too; missing from an older server, which is rtorrent. */
+  client?: ClientInfo
 }
 
 /** internal/db/queries.go: Activity. Detail depends on Kind; see lib/story.ts. */

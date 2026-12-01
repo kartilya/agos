@@ -8,7 +8,8 @@ import { LiveProvider, LiveStore } from '../lib/live'
 import { looksLikeRelease, newSpec, wordsOf, type Feed, type Preview, type PreviewRow, type Show } from '../lib/shows'
 import { resetShows } from '../lib/useShows'
 import { seriousViolations } from '../test/axe'
-import { FakeEventSource, snapshot, torrent } from '../test/fakes'
+import { ClientProvider } from '../lib/client'
+import { FakeEventSource, QBIT, snapshot, torrent } from '../test/fakes'
 import { releaseName, ShowForm } from './ShowForm'
 
 const fetchMock = vi.fn()
@@ -97,17 +98,18 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
-function mount(id: number | null = null) {
+function mount(id: number | null = null, client?: typeof QBIT) {
   location = memoryLocation({ path: id === null ? '/following/new' : `/following/${id}`, record: true })
-  const view = render(
+  const page = (
     <Router hook={location.hook}>
       <LiveProvider store={store}>
         <ToastProvider>
           <ShowForm id={id} />
         </ToastProvider>
       </LiveProvider>
-    </Router>,
+    </Router>
   )
+  const view = render(client ? <ClientProvider info={client}>{page}</ClientProvider> : page)
   act(() => FakeEventSource.all[0].emit('snapshot', snapshot([torrent('a', { label: 'TV' }), torrent('b', { label: 'Movies' })])))
   return view
 }
@@ -158,6 +160,18 @@ describe('the Name field', () => {
     await user.type(field(), "Grey's Anatomy & Co.")
     await waitFor(() => expect(lastPreview()?.spec.match).toEqual({ mode: 'starts', words: ['greys', 'anatomy', 'and', 'co'] }))
     expect(screen.getByText(/Whole words only: "moonshiner" won't match Moonshiners\./)).toBeTruthy()
+  })
+
+  it('names rtorrent in the label hint', async () => {
+    mount()
+    await ready()
+    expect(screen.getByText('The label torrents from this follow get in rtorrent.')).toBeTruthy()
+  })
+
+  it('names qBittorrent in the label hint', async () => {
+    mount(null, QBIT)
+    await ready()
+    expect(screen.getByText('The label torrents from this follow get in qBittorrent.')).toBeTruthy()
   })
 
   it('normalises what is typed the way the server does', () => {

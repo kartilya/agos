@@ -1,3 +1,4 @@
+import type { ClientInfo } from '../lib/client'
 import type { PatchMessage, SnapshotMessage, Torrent } from '../lib/types'
 
 // Stand-ins for the browser's EventSource and for what the server sends.
@@ -38,3 +39,10 @@ export const snapshot = (torrents: Torrent[], o: Partial<SnapshotMessage> = {}):
 export const patch = (rev: number, o: Partial<PatchMessage> = {}): PatchMessage => ({
   rev, upsert: [], remove: [], rtOK: true, lastOKAt: 1000, totals, ...o,
 })
+
+/** qBittorrent as /api/me describes it: no mover, no import, no disks, no tracker switch, no .torrent link. */
+export const QBIT: ClientInfo = {
+  kind: 'qbittorrent',
+  name: 'qBittorrent',
+  can: { mover: false, unstick: false, rutorrentImport: false, disks: false, trackerToggle: false, torrentFile: false, comment: false },
+}

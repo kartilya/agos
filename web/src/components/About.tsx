@@ -2,6 +2,7 @@
 // with the two things people take away from it: its hash and its .torrent file.
 import { useState } from 'react'
 import { ApiError } from '../lib/api'
+import { useClient } from '../lib/client'
 import { fileName, saveFile } from '../lib/download'
 import { ago, bytes, dateTime } from '../lib/format'
 import { useTorrent } from '../lib/live'
@@ -13,6 +14,7 @@ const LINK = /^https?:\/\/\S+$/
 
 export function About({ hash, info }: { hash: string; info: TorrentInfo }) {
   const t = useTorrent(hash)
+  const { can } = useClient()
   const toast = useToast()
   const [saving, setSaving] = useState(false)
   if (!t) return null
@@ -52,7 +54,7 @@ export function About({ hash, info }: { hash: string; info: TorrentInfo }) {
         <dd>{dateTime(info.created)}</dd>
         <dt>Private</dt>
         <dd>{info.private ? 'Yes: peers come only from its tracker' : 'No'}</dd>
-        {info.comment && (
+        {can.comment && info.comment && (
           <>
             <dt>Comment</dt>
             <dd>
@@ -68,9 +70,11 @@ export function About({ hash, info }: { hash: string; info: TorrentInfo }) {
         )}
       </dl>
       <div className="aboutacts">
-        <button type="button" className="btn sm" onClick={() => void save()} aria-busy={saving || undefined}>
-          Download .torrent
-        </button>
+        {can.torrentFile && (
+          <button type="button" className="btn sm" onClick={() => void save()} aria-busy={saving || undefined}>
+            Download .torrent
+          </button>
+        )}
         {!info.private && (
           <CopyButton text={`magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(t.name)}`} label="Copy magnet link">
             Copy magnet link

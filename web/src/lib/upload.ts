@@ -229,9 +229,10 @@ export function buildForm(o: { files: readonly File[]; links: readonly string[];
 export function reasonText(r: AddResult): string {
   if (r.outcome === 'added') return 'Added'
   if (r.outcome === 'already_here') return 'Already here'
+  // The server names the client it was meant for: "Too large for rtorrent".
+  const big = /^Too large for (.+)$/.exec(r.reason)
+  if (big) return `Too big for ${big[1]} to load`
   switch (r.reason) {
-    case 'Too large for rtorrent':
-      return "Too big for rtorrent to load"
     case '':
       return "Couldn't be added"
     default:

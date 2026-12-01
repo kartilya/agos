@@ -74,3 +74,10 @@ describe('stamp', () => {
     expect(stamp(new Date(2026, 10, 24, 9, 5).getTime() / 1000, now)).toBe('Nov 24, 9:05 AM')
   })
 })
+
+describe('the client rows for another client', () => {
+  it('say its name; the kinds keep their identifiers', () => {
+    expect(rowText(r(1, { kind: 'rtorrent_up', name: '', detail: '' }), 'qBittorrent').who).toBe('qBittorrent')
+    expect(rowText(r(2, { kind: 'rtorrent_down', name: '', detail: '' }), 'qBittorrent').who).toBe('qBittorrent')
+  })
+})

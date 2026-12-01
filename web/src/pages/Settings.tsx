@@ -12,6 +12,7 @@ import { useToast } from '../components/Toasts'
 import { ApiError, signedOut } from '../lib/api'
 import { canHandleMagnets, handleMagnets, install, useCanInstall } from '../lib/install'
 import { labelProblem } from '../lib/labels'
+import { useClient } from '../lib/client'
 import { useLive, useTorrents } from '../lib/live'
 import {
   changePassword,
@@ -34,6 +35,7 @@ export function Settings() {
   const [body, setBody] = useState<SettingsBody | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [tries, setTries] = useState(0)
+  const { can } = useClient()
   const [feedsVersion, setFeedsVersion] = useState(0) // the import adds feeds: the Feeds group asks again
   useEffect(() => {
     let current = true
@@ -53,13 +55,13 @@ export function Settings() {
   return (
     <LeaveGuard>
       <div className="settings">
-        <MoverSettings />
+        {can.mover && <MoverSettings />}
         <SavedSettings />
         <WaitingGroup body={body} failed={failed} onSaved={setBody} onRetry={load} />
         <FeedSettings reload={feedsVersion} />
-        <ImportSettings onImported={() => setFeedsVersion((v) => v + 1)} />
+        {can.rutorrentImport && <ImportSettings onImported={() => setFeedsVersion((v) => v + 1)} />}
         <SpeedSettings />
-        <ConnectionGroup address={body?.rtorrent} />
+        <ConnectionGroup address={body?.clientAddress ?? body?.rtorrent} autoManagement={body?.autoManagement} />
         <DeviceGroup />
         <AccountGroup />
       </div>
@@ -75,6 +77,7 @@ function WaitingGroup({ body, failed, onSaved, onRetry }: { body: SettingsBody |
   const [saved, setSaved] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
+  const { can } = useClient()
   const hint = useId()
   const ids = { label: useId(), pct: useId() }
 
@@ -145,32 +148,34 @@ function WaitingGroup({ body, failed, onSaved, onRetry }: { body: SettingsBody |
           )}
         </form>
       </Row>
-      <Row icon="disk" title="Warn when a disk is nearly full" desc="Waiting for you shows a disk when its free space drops below this. 0 turns the warning off." id={ids.pct} stack>
-        <SaveField
-          id="min-free"
-          label="Free space, in percent"
-          hidden
-          inputMode="decimal"
-          suffix="% free"
-          value={pct ?? String(body[MINFREE_KEY])}
-          saved={String(body[MINFREE_KEY])}
-          onChange={setPct}
-          check={percentProblem}
-          describedBy={hint}
-          save={async (v) => {
-            try {
-              onSaved(await putSettings({ [MINFREE_KEY]: Number(v) }))
-              setPct(null)
-              return null
-            } catch (e) {
-              return why(e)
-            }
-          }}
-        />
-        <span id={hint} className="sr-only">
-          A number from 0 to 50.
-        </span>
-      </Row>
+      {can.disks && (
+        <Row icon="disk" title="Warn when a disk is nearly full" desc="Waiting for you shows a disk when its free space drops below this. 0 turns the warning off." id={ids.pct} stack>
+          <SaveField
+            id="min-free"
+            label="Free space, in percent"
+            hidden
+            inputMode="decimal"
+            suffix="% free"
+            value={pct ?? String(body[MINFREE_KEY])}
+            saved={String(body[MINFREE_KEY])}
+            onChange={setPct}
+            check={percentProblem}
+            describedBy={hint}
+            save={async (v) => {
+              try {
+                onSaved(await putSettings({ [MINFREE_KEY]: Number(v) }))
+                setPct(null)
+                return null
+              } catch (e) {
+                return why(e)
+              }
+            }}
+          />
+          <span id={hint} className="sr-only">
+            A number from 0 to 50.
+          </span>
+        </Row>
+      )}
     </Group>
   )
 }
@@ -185,7 +190,8 @@ function Since({ at }: { at: number }) {
   return <time dateTime={new Date(at * 1000).toISOString()}>{span(Math.max(0, now - at))} ago</time>
 }
 
-function ConnectionGroup({ address }: { address?: string }) {
+function ConnectionGroup({ address, autoManagement }: { address?: string; autoManagement?: boolean }) {
+  const { name } = useClient()
   const live = useLive()
   const toast = useToast()
   const addr = useId()
@@ -201,7 +207,7 @@ function ConnectionGroup({ address }: { address?: string }) {
   return (
     <Group title="Connection">
       {address && (
-        <Row icon="bolt" title="rtorrent address" desc="Where Agos reaches rtorrent. Set when Agos starts, so it can't be changed here." id={addr} stack>
+        <Row icon="bolt" title={`${name} address`} desc={`Where Agos reaches ${name}. Set when Agos starts, so it can't be changed here.`} id={addr} stack>
           <div className="fline">
             <code className="addr" aria-labelledby={addr}>
               {address}
@@ -212,6 +218,11 @@ function ConnectionGroup({ address }: { address?: string }) {
             </button>
           </div>
         </Row>
+      )}
+      {autoManagement === false && (
+        <p className="hint gwhy" role="status">
+          Finished downloads stay in {name}&apos;s default folder. To file them by label, turn on Automatic torrent management in {name}&apos;s Downloads settings.
+        </p>
       )}
       <Row icon="pulse" title="State" desc={live.reconnecting ? 'Agos lost its link to this page and is reconnecting.' : undefined}>
         {!live.loaded ? (

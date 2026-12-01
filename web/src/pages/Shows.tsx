@@ -4,6 +4,7 @@ import { Icon } from '../app/icons'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Switch } from '../components/SettingsParts'
 import { useToast } from '../components/Toasts'
+import { useClient } from '../lib/client'
 import { ago } from '../lib/format'
 import { copiesText, qualityText, setShowsEnabled, type Show } from '../lib/shows'
 import { chooseSeg } from '../lib/transition'
@@ -86,6 +87,7 @@ function Skeleton() {
 }
 
 export function Shows() {
+  const { can } = useClient()
   const { shows, failed, reload } = useShows(true)
   const toast = useToast()
   const [filter, setFilter] = useState<Filter>('all')
@@ -148,9 +150,11 @@ export function Shows() {
           <Icon name="plus" />
           Follow something
         </Link>
-        <Link href="/settings" className="btn txt">
-          Bring them over from ruTorrent
-        </Link>
+        {can.rutorrentImport && (
+          <Link href="/settings" className="btn txt">
+            Bring them over from ruTorrent
+          </Link>
+        )}
       </div>
     )
 

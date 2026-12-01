@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LiveStore } from './live'
+import { LiveStore, needsYou } from './live'
+import type { AttentionItem } from './types'
 import { FakeEventSource, patch, snapshot, torrent } from '../test/fakes'
 
 let store: LiveStore
@@ -234,5 +235,25 @@ describe('LiveStore', () => {
     store.resume()
     expect(store.getLive().reconnecting).toBe(false)
     expect(store.getLive().connected).toBe(true)
+  })
+})
+
+describe('needsYou', () => {
+  const down: AttentionItem = { kind: 'rtorrent_unreachable', hash: '', name: '', reason: 'x', since: 1, actions: null }
+  const err: AttentionItem = { kind: 'torrent_error', hash: 'h', name: 'n', reason: 'x', since: 1, actions: ['remove'] }
+  it('drops only the not-answering item, and only while the sign-in is refused', () => {
+    expect(needsYou([down, err], 'signin_refused')).toEqual([err])
+    expect(needsYou([down, err], undefined)).toEqual([down, err])
+  })
+})
+
+describe('the reason the client is not answering', () => {
+  it('is kept from a snapshot and a patch, and gone when a patch has none', () => {
+    es().emit('snapshot', snapshot([], { rtOK: false, reason: 'signin_refused' }))
+    expect(store.getLive().reason).toBe('signin_refused')
+    es().emit('patch', patch(2, { rtOK: false, reason: 'signin_refused' }))
+    expect(store.getLive().reason).toBe('signin_refused')
+    es().emit('patch', patch(3, { rtOK: true }))
+    expect(store.getLive().reason).toBeUndefined()
   })
 })

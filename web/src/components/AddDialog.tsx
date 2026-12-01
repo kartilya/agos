@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Icon } from '../app/icons'
 import { ApiError } from '../lib/api'
+import { useClient } from '../lib/client'
 import { bytes } from '../lib/format'
 import { labelProblem } from '../lib/labels'
 import { useTorrents } from '../lib/live'
@@ -241,6 +242,7 @@ function Body(
   },
 ) {
   const close = useClose()
+  const { name: clientName } = useClient()
   const ids = { links: useId(), problem: useId() }
   const [list, setList] = useState<List>(NONE)
   const [linksText, setLinksText] = useState('')
@@ -524,7 +526,7 @@ function Body(
                 {labelMissed && count > 0 && <Icon name="warn" />}
                 {label.trim()
                   ? `They will be labelled “${label.trim()}”.`
-                  : 'With no label they go to rtorrent’s usual download folder and wait on Home as “no label yet”.'}
+                  : `With no label they go to ${clientName}’s usual download folder and wait on Home as “no label yet”.`}
               </p>
               <label className="check">
                 <input type="checkbox" checked={start} disabled={sending} onChange={(e) => setStartSaved(e.target.checked)} />
@@ -571,7 +573,7 @@ function Body(
               <p>
                 <Icon name="warn" />
                 <span>
-                  <b>No label chosen.</b> {count === 1 ? 'It goes' : 'They go'} to rtorrent’s usual download folder, not a label’s.
+                  <b>No label chosen.</b> {count === 1 ? 'It goes' : 'They go'} to {clientName}’s usual download folder, not a label’s.
                 </span>
               </p>
               <button

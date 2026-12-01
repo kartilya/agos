@@ -1,5 +1,6 @@
 import { Icon, type IconName } from '../app/icons'
 import type { BulkChoice } from './BulkBar'
+import { useClient } from '../lib/client'
 import type { Torrent } from '../lib/types'
 
 export const PAUSED_REASON = 'Actions are paused while Agos moves this torrent.'
@@ -10,11 +11,12 @@ export const PAUSED_REASON = 'Actions are paused while Agos moves this torrent.'
  * it) but do nothing, and the reason is on the page, tied to each of them.
  */
 export function DetailActions({ t, paused, reasonId, onChoose }: { t: Torrent; paused: boolean; reasonId: string; onChoose: (c: BulkChoice) => void }) {
+  const { can } = useClient()
   const running = t.active || t.status === 'downloading' || t.status === 'seeding' || t.status === 'checking'
   const buttons: { id: BulkChoice; text: string; icon: IconName; danger?: boolean }[] = [
     running ? { id: 'stop', text: 'Stop', icon: 'stop' } : { id: 'start', text: 'Start', icon: 'play' },
     { id: 'label', text: 'Label', icon: 'tag' },
-    { id: 'move', text: 'Move to…', icon: 'folder' },
+    ...(can.mover ? [{ id: 'move' as const, text: 'Move to…', icon: 'folder' as const }] : []),
     { id: 'recheck', text: 'Recheck', icon: 'refresh' },
     { id: 'remove', text: 'Remove', icon: 'trash', danger: true },
   ]

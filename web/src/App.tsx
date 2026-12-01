@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Redirect, Route, Router, Switch, useLocation, useSearch } from 'wouter'
 import { base } from './lib/base'
 import { keepAddLink, takeAddLink } from './lib/install'
 import { aroundNav } from './lib/transition'
 import { Routes } from './app/routes'
 import { api, setUnauthorizedHandler } from './lib/api'
-import { LiveProvider, LiveStore } from './lib/live'
+import { clientFrom, ClientProvider, useRefreshClient } from './lib/client'
+import { LiveProvider, LiveStore, useLiveValue } from './lib/live'
 import type { Me } from './lib/types'
 import { Login } from './pages/Login'
 import { ShellSkeleton } from './app/ShellSkeleton'
@@ -45,6 +46,22 @@ function Screens() {
   // One store for the signed-in session; it opens the stream when mounted.
   const store = useMemo(() => new LiveStore({ onSignedOut: signedOut }), [signedOut])
 
+  // What the client can do may change once it is connected (qBittorrent was
+  // down when Agos started, say), so ask /api/me again and keep only its
+  // client block: the signed-in state stays as it is.
+  const refreshClient = useCallback(() => {
+    api<Me>('/api/me').then(
+      (m) => setMe((cur) => (cur ? { ...cur, client: m.client } : cur)),
+      () => {},
+    )
+  }, [])
+  const info = useMemo(() => clientFrom(me?.client), [me?.client])
+  const wrap = (children: ReactNode) => (
+    <ClientProvider info={info} refresh={refreshClient}>
+      {children}
+    </ClientProvider>
+  )
+
   if (failed) {
     return (
       <div className="auth">
@@ -58,13 +75,13 @@ function Screens() {
   if (!me) return <ShellSkeleton />
 
   if (!me.user) {
-    return (
+    return wrap(
       <Switch>
         <Route path="/login">
           <Login
             setupNeeded={me.setupNeeded}
             onDone={(user) => {
-              setMe({ setupNeeded: false, user })
+              setMe({ ...me, setupNeeded: false, user })
               navigate(takeAddLink() ?? '/', { replace: true })
             }}
           />
@@ -72,12 +89,13 @@ function Screens() {
         <Route>
           <ToLogin />
         </Route>
-      </Switch>
+      </Switch>,
     )
   }
 
-  return (
+  return wrap(
     <LiveProvider store={store}>
+      <ClientWatch />
       <Switch>
         <Route path="/login">
           <Redirect to="/" replace />
@@ -86,8 +104,27 @@ function Screens() {
           <Routes user={me.user} />
         </Route>
       </Switch>
-    </LiveProvider>
+    </LiveProvider>,
   )
+}
+
+/**
+ * Asks for the client's capabilities again when it starts answering after a silence.
+ * The refusal banner's Retry also refetches after it succeeds; both are intended, and the second is harmless.
+ */
+function ClientWatch() {
+  const refresh = useRefreshClient()
+  const answering = useLiveValue((l) => l.loaded && l.rtOK)
+  const silent = useLiveValue((l) => l.loaded && !l.rtOK)
+  const was = useRef(false)
+  useEffect(() => {
+    if (silent) was.current = true
+    else if (answering && was.current) {
+      was.current = false
+      refresh()
+    }
+  }, [answering, silent, refresh])
+  return null
 }
 
 /** Signed out anywhere but the sign-in page: go there, remembering a magnet link that was on its way in. */

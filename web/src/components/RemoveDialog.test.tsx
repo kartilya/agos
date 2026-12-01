@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { seriousViolations } from '../test/axe'
-import { torrent } from '../test/fakes'
+import { ClientProvider } from '../lib/client'
+import { QBIT, torrent } from '../test/fakes'
 import { RemoveDialog } from './RemoveDialog'
 
 const three = [torrent('a', { size: 1024 ** 3 }), torrent('b', { size: 1024 ** 3 }), torrent('c', { size: 512 * 1024 ** 2 })]
@@ -118,5 +119,18 @@ describe('RemoveDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'Also delete their data' }))
     expect(await seriousViolations(container)).toEqual([])
+  })
+})
+
+describe('RemoveDialog with qBittorrent', () => {
+  it('names it when it does not say where a torrent keeps its files', async () => {
+    render(
+      <ClientProvider info={QBIT}>
+        <Harness torrents={[torrent('a', { name: 'Lost', dir: '', basePath: '' })]} />
+      </ClientProvider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Also delete its data' }))
+    expect(screen.getByRole('list', { name: 'What will be deleted' }).textContent).toContain("Lost: qBittorrent doesn't say where its files are, so they won't be deleted.")
   })
 })

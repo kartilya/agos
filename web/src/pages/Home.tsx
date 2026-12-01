@@ -8,8 +8,9 @@ import { Today } from '../components/Today'
 import { Waiting } from '../components/Waiting'
 import { Week, WeekSkeleton } from '../components/Week'
 import { ago, bytes, clock, rate } from '../lib/format'
+import { useClient } from '../lib/client'
 import { fullestDisk, startOfDay, type HomeBody } from '../lib/home'
-import { useLiveValue } from '../lib/live'
+import { needsYou, useLiveValue } from '../lib/live'
 import { useHomeBody, useMinute, useToday, type Fetched } from '../lib/useHome'
 
 const n = (k: number) => k.toLocaleString()
@@ -28,7 +29,9 @@ export function sinceMidnight(home: Fetched<HomeBody>): string | null {
 
 function WaitingStat() {
   const loaded = useLiveValue((l) => l.loaded)
-  const attention = useLiveValue((l) => l.attention)
+  const rawAttention = useLiveValue((l) => l.attention)
+  const reason = useLiveValue((l) => l.reason)
+  const attention = needsYou(rawAttention, reason)
   if (!loaded) return <StatSkeleton />
   const oldest = attention.reduce((m, a) => (a.since > 0 && (m === 0 || a.since < m) ? a.since : m), 0)
   return (
@@ -67,8 +70,9 @@ function DiskStat({ home }: { home: Fetched<HomeBody> }) {
 
 const Stats = memo(function Stats({ home }: { home: Fetched<HomeBody> }) {
   const added = exactCounts(home)
+  const { can } = useClient()
   return (
-    <div className="grid stats">
+    <div className={can.disks ? 'grid stats' : 'grid stats three'}>
       {added ? (
         <StatCard icon="bolt" label="Added today" value={n(added.added)} note={`${n(added.finished)} finished`} href="/torrents?added=today" />
       ) : home.state === 'failed' ? (
@@ -78,12 +82,13 @@ const Stats = memo(function Stats({ home }: { home: Fetched<HomeBody> }) {
       )}
       <WaitingStat />
       <ArrivingStat />
-      <DiskStat home={home} />
+      {can.disks && <DiskStat home={home} />}
     </div>
   )
 })
 
 export const Home = memo(function Home() {
+  const { can } = useClient()
   const now = useMinute()
   // The browser's midnight, as a number: it moves on by itself when the local day changes.
   const since = startOfDay(now).getTime() / 1000
@@ -98,7 +103,7 @@ export const Home = memo(function Home() {
       </p>
       {home.state === 'failed' && (
         <div className="notice-inline" role="alert">
-          <p>Couldn't load today's numbers, the disk or the week. What is arriving and what needs you below is still live.</p>
+          <p>Couldn't load today's numbers, {can.disks ? 'the disk or ' : ''}the week. What is arriving and what needs you below is still live.</p>
           <button type="button" className="btn sm" onClick={retryHome}>
             Try again
           </button>

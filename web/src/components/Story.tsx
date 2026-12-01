@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../lib/api'
+import { useClient } from '../lib/client'
 import { ago, clock } from '../lib/format'
 import { STATUS_TEXT } from '../lib/status'
 import { isFailure, STORY_KINDS, storySentence } from '../lib/story'
@@ -25,6 +26,7 @@ const nowSentence = (t: Torrent) =>
 
 /** Its story: what Agos recorded about this torrent, oldest first, ending with where it is now. */
 export function Story({ t }: { t: Torrent }) {
+  const { name } = useClient()
   const [loaded, setLoaded] = useState<Loaded>({ state: 'waiting' })
   const [tries, setTries] = useState(0)
   // Read again only when something that writes a row happens: finished, labelled, moved.
@@ -68,7 +70,7 @@ export function Story({ t }: { t: Torrent }) {
       )}
       {loaded.state === 'ok' && (
         <ol className="steps">
-          {!hasAdded && t.added > 0 && <Step at={t.added} text="Added to rtorrent" />}
+          {!hasAdded && t.added > 0 && <Step at={t.added} text={`Added to ${name}`} />}
           {rows.map((r) => (
             <Step key={r.id} at={r.at} text={storySentence(r)} warn={isFailure(r)} />
           ))}

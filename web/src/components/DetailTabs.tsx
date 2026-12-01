@@ -1,6 +1,7 @@
 import { memo, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { reasonOf, sendAction } from '../lib/actions'
 import { api, ApiError, json } from '../lib/api'
+import { useClient } from '../lib/client'
 import { ago, bytes, rate } from '../lib/format'
 import { move } from '../lib/transition'
 import { useLazy, type Lazy } from '../lib/useLazy'
@@ -244,6 +245,7 @@ function addressProblem(raw: string): string {
 const ANNOUNCE_REFRESH = 5000
 
 function TrackersTable({ hash, rows, onRows }: { hash: string; rows: TrackerRow[]; onRows: (rows: TrackerRow[]) => void }) {
+  const { can } = useClient()
   const toast = useToast()
   const id = useId()
   const base = `/api/torrents/${encodeURIComponent(hash)}/trackers`
@@ -406,7 +408,7 @@ function TrackersTable({ hash, rows, onRows }: { hash: string; rows: TrackerRow[
           <thead>
             <tr>
               <th scope="col">Tracker</th>
-              <th scope="col">In use</th>
+              {can.trackerToggle && <th scope="col">In use</th>}
               <th scope="col">Seeders</th>
               <th scope="col">Leechers</th>
               <th scope="col">Last asked</th>
@@ -419,12 +421,14 @@ function TrackersTable({ hash, rows, onRows }: { hash: string; rows: TrackerRow[
                 <th scope="row" id={`${id}-t${i}`}>
                   {r.url}
                 </th>
-                <td data-label="In use" className="dswitch">
-                  <span className="dswitchin">
-                    <Switch checked={r.enabled} onChange={(on) => void flip(i, on)} labelledBy={`${id}-use ${id}-t${i}`} disabled={switching.has(i)} />
-                    <span className="dstate">{r.enabled ? 'On' : 'Off'}</span>
-                  </span>
-                </td>
+                {can.trackerToggle && (
+                  <td data-label="In use" className="dswitch">
+                    <span className="dswitchin">
+                      <Switch checked={r.enabled} onChange={(on) => void flip(i, on)} labelledBy={`${id}-use ${id}-t${i}`} disabled={switching.has(i)} />
+                      <span className="dstate">{r.enabled ? 'On' : 'Off'}</span>
+                    </span>
+                  </td>
+                )}
                 <td data-label="Seeders">{r.seeders.toLocaleString()}</td>
                 <td data-label="Leechers">{r.leechers.toLocaleString()}</td>
                 <td data-label="Last asked">{ago(r.lastAnnounce)}</td>
@@ -448,6 +452,7 @@ function TrackersTable({ hash, rows, onRows }: { hash: string; rows: TrackerRow[
  * and passing over a tab on the way should not pay it.
  */
 export const DetailTabs = memo(function DetailTabs({ hash }: { hash: string }) {
+  const { name: clientName } = useClient()
   const [tab, setTab] = useState<TabId>('files')
   const [opened, setOpened] = useState<ReadonlySet<TabId>>(new Set<TabId>(['files']))
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
@@ -484,7 +489,7 @@ export const DetailTabs = memo(function DetailTabs({ hash }: { hash: string }) {
   }
 
   return (
-    <section className="tabs-card card" aria-label="Details from rtorrent">
+    <section className="tabs-card card" aria-label={`Details from ${clientName}`}>
       <div className="tabs" role="tablist" aria-label="Files, peers, trackers and about" onKeyDown={onKeyDown}
         onBlur={(e) => {
           // Leaving the tabs: the next Tab lands on the open one again.

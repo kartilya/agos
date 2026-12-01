@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { FakeEventSource } from './test/fakes'
+import { FakeEventSource, snapshot } from './test/fakes'
 import App from './App'
 
 const fetchMock = vi.fn()
@@ -53,4 +53,33 @@ it('shows the shape of the shell, not a blank page, while it finds out who is si
   render(<App />)
   expect(screen.getByRole('status', { name: 'Loading Agos' })).toBeTruthy()
   expect(document.querySelector('.rail')).toBeTruthy()
+})
+
+const qbit = (torrentFile: boolean) => ({ kind: 'qbittorrent', name: 'qBittorrent', can: { mover: false, unstick: false, rutorrentImport: false, disks: false, trackerToggle: false, torrentFile, comment: false } })
+
+it('names the client the server reports, before and after sign-in', async () => {
+  fetchMock.mockImplementation(async () => new Response(JSON.stringify({ setupNeeded: false, user: 'tala', client: qbit(false) }), { headers: { 'Content-Type': 'application/json' } }))
+  render(<App />)
+  await waitFor(() => expect(FakeEventSource.all).toHaveLength(1))
+  act(() => FakeEventSource.all[0].emit('snapshot', snapshot([], { rtOK: false, lastOKAt: 0 })))
+  expect(await screen.findByText("qBittorrent hasn't answered yet.")).toBeTruthy()
+})
+
+it('asks /api/me again when the client starts answering after a silence, since what it can do may have changed', async () => {
+  let asked = 0
+  fetchMock.mockImplementation(async (url: string) => {
+    if (url !== '/api/me') return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } })
+    asked += 1
+    return new Response(JSON.stringify({ setupNeeded: false, user: 'tala', client: qbit(asked > 1) }), { headers: { 'Content-Type': 'application/json' } })
+  })
+  render(<App />)
+  await waitFor(() => expect(FakeEventSource.all).toHaveLength(1))
+  const es = FakeEventSource.all[0]
+  act(() => es.emit('snapshot', snapshot([], { rtOK: false, lastOKAt: 0 })))
+  expect(asked).toBe(1)
+  act(() => es.emit('snapshot', snapshot([], { rtOK: true, lastOKAt: 5 })))
+  await waitFor(() => expect(asked).toBe(2))
+  // Answering all along asks for nothing more.
+  act(() => es.emit('snapshot', snapshot([], { rtOK: true, lastOKAt: 6 })))
+  expect(asked).toBe(2)
 })

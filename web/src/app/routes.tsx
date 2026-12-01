@@ -4,7 +4,7 @@ import { clockSeconds } from '../lib/format'
 import { dayLine, greeting } from '../lib/home'
 import { magnetFrom } from '../lib/install'
 import { useMinute } from '../lib/useHome'
-import { useLive, useTorrent, useTorrents } from '../lib/live'
+import { needsYou, useLive, useTorrent, useTorrents } from '../lib/live'
 import { showsLine, useShows } from '../lib/useShows'
 import { useAddDialog } from '../components/AddDialog'
 import { RemovalToast } from '../components/RemovalToast'
@@ -39,8 +39,9 @@ function useHeader(user?: string): { title: string; subtitle?: ReactNode; pageTi
   const [onShow, showParams] = useRoute('/following/:id')
   const { shows } = useShows()
   if (onHome) {
-    const n = live.attention.length
-    // The time rtorrent last answered. It moves on with every poll, so a time that stands still means something stopped.
+    // The refusal banner says why the client is silent; its own card would say it twice.
+    const n = needsYou(live.attention, live.reason).length
+    // The time the client last answered. It moves on with every poll, so a time that stands still means something stopped.
     const fresh = live.connected && live.rtOK
     const asOf = live.loaded && live.lastOKAt > 0 ? ` · ${fresh ? 'Live as of' : 'Last update'} ${clockSeconds(live.lastOKAt)}` : ''
     return {

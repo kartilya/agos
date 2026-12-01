@@ -1,10 +1,11 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Router } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { seriousViolations } from '../test/axe'
-import { FakeEventSource, snapshot, torrent } from '../test/fakes'
+import { FakeEventSource, QBIT, snapshot, torrent } from '../test/fakes'
+import { ClientProvider } from '../lib/client'
 import { LiveProvider, LiveStore } from '../lib/live'
 import { Shell } from './Shell'
 
@@ -213,5 +214,109 @@ describe('Shell', () => {
       act(() => es.fail())
       expect(await seriousViolations(container)).toEqual([])
     })
+  })
+})
+
+describe('with qBittorrent', () => {
+  const fetchMock = vi.fn()
+  const reply = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  let refresh: Mock<() => void>
+  beforeEach(() => {
+    refresh = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    fetchMock.mockReset()
+  })
+  function open() {
+    const { hook } = memoryLocation({ path: '/' })
+    render(
+      <Router hook={hook}>
+        <ClientProvider info={QBIT} refresh={refresh}>
+          <LiveProvider store={store}>
+            <Shell title="Home">
+              <p>Page body</p>
+            </Shell>
+          </LiveProvider>
+        </ClientProvider>
+      </Router>,
+    )
+    es = FakeEventSource.all[0]
+  }
+  const refused = () => send(snapshot([torrent('h1')], { rtOK: false, lastOKAt: 0, reason: 'signin_refused' }))
+  const retries = () => fetchMock.mock.calls.filter((c) => c[0] === '/api/client/retry')
+
+  it('names qBittorrent when it has not answered', async () => {
+    open()
+    send(snapshot([torrent('h1')], { rtOK: false, lastOKAt: 0 }))
+    expect(await screen.findByText("qBittorrent hasn't answered yet.")).toBeTruthy()
+    expect(screen.queryByText(/rtorrent/)).toBeNull()
+  })
+
+  it('says when qBittorrent is answering again', async () => {
+    open()
+    send(snapshot([torrent('h1')], { rtOK: false, lastOKAt: 0 }))
+    send(snapshot([torrent('h1')], { rtOK: true, lastOKAt: 100 }))
+    expect(await screen.findAllByText('qBittorrent is answering again.')).toHaveLength(2) // the live region and the brief notice
+  })
+
+  it('shows the refusal and one Retry button, and not the plain not-answering banner', async () => {
+    open()
+    await refused()
+    const alert = screen.getByRole('alert')
+    expect(within(alert).getByText('qBittorrent refused the name or password Agos was given.')).toBeTruthy()
+    expect(within(alert).getByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(screen.queryByText(/hasn't answered/)).toBeNull()
+  })
+
+  it('posts to retry once, is disabled while it runs, then asks for the capabilities again', async () => {
+    let release!: (r: Response) => void
+    fetchMock.mockImplementation(() => new Promise<Response>((r) => (release = r)))
+    open()
+    await refused()
+    const button = screen.getByRole('button', { name: 'Retry' })
+    await userEvent.click(button)
+    await userEvent.click(button)
+    expect(retries()).toHaveLength(1)
+    expect(retries()[0][1].method).toBe('POST')
+    expect((screen.getByRole('button', { name: 'Trying…' }) as HTMLButtonElement).disabled).toBe(true)
+    release(reply(null, 204))
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1))
+    // Accepted: the button stays off, and a line says what is awaited, outside the alert.
+    expect((screen.getByRole('button', { name: 'Retry' }) as HTMLButtonElement).disabled).toBe(true)
+    const line = screen.getByText('Signed in. Waiting for the next update.')
+    expect(line.getAttribute('role')).toBe('status')
+    expect(screen.getByRole('alert').contains(line)).toBe(false)
+  })
+
+  it('brings the button back when the stream reports the refusal again', async () => {
+    fetchMock.mockImplementation(async () => reply(null, 204))
+    open()
+    await refused()
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await screen.findByText('Signed in. Waiting for the next update.')
+    await send(snapshot([torrent('h1')], { rtOK: false, lastOKAt: 7, reason: 'signin_refused' }))
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Retry' }) as HTMLButtonElement).disabled).toBe(false))
+    expect(screen.queryByText('Signed in. Waiting for the next update.')).toBeNull()
+  })
+
+  it("shows the server's sentence when the retry is refused or gets no answer", async () => {
+    fetchMock.mockImplementationOnce(async () => reply({ error: 'qBittorrent refused the name or password.' }, 409))
+    open()
+    await refused()
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('qBittorrent refused the name or password.')).toBeTruthy()
+    expect(refresh).not.toHaveBeenCalled()
+    fetchMock.mockImplementationOnce(async () => reply({ error: "qBittorrent hasn't answered. Try again in a moment." }, 503))
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText("qBittorrent hasn't answered. Try again in a moment.")).toBeTruthy()
+  })
+
+  it('takes the banner away when the stream says the client answers', async () => {
+    open()
+    await refused()
+    send(snapshot([torrent('h1')], { rtOK: true, lastOKAt: 100 }))
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
   })
 })

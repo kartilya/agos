@@ -5,10 +5,11 @@ import { memoryLocation } from 'wouter/memory-location'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../components/Toasts'
 import { setUnauthorizedHandler } from '../lib/api'
+import { ClientProvider, type ClientInfo } from '../lib/client'
 import { LiveProvider, LiveStore } from '../lib/live'
 import type { MoverBody } from '../lib/settings'
 import { seriousViolations } from '../test/axe'
-import { FakeEventSource, snapshot, torrent } from '../test/fakes'
+import { FakeEventSource, QBIT, snapshot, torrent } from '../test/fakes'
 import { Settings } from './Settings'
 
 const fetchMock = vi.fn()
@@ -58,9 +59,9 @@ afterEach(() => {
   fetchMock.mockReset()
 })
 
-function mount(o: { rtOK?: boolean; lastOKAt?: number } = {}) {
+function mount(o: { rtOK?: boolean; lastOKAt?: number; client?: ClientInfo } = {}) {
   const loc = memoryLocation({ path: '/settings', record: true })
-  const view = render(
+  const page = (
     <Router hook={loc.hook}>
       <LiveProvider store={store}>
         <ToastProvider>
@@ -68,8 +69,9 @@ function mount(o: { rtOK?: boolean; lastOKAt?: number } = {}) {
           <Settings />
         </ToastProvider>
       </LiveProvider>
-    </Router>,
+    </Router>
   )
+  const view = render(o.client ? <ClientProvider info={o.client}>{page}</ClientProvider> : page)
   act(() => FakeEventSource.all[0].emit('snapshot', snapshot([torrent('a'.repeat(40), { label: 'Movies' }), torrent('b'.repeat(40), { label: 'Shows' })], { rtOK: o.rtOK ?? true, lastOKAt: o.lastOKAt ?? Math.floor(Date.now() / 1000) - 3 })))
   return { view, loc }
 }
@@ -814,5 +816,55 @@ describe('This device', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Set up' }))
     expect(register).toHaveBeenCalledWith('magnet', expect.stringMatching(/\/add\?magnet=%s$/))
     expect(screen.getByText('Your browser asks you to confirm. Say yes there.')).toBeTruthy()
+  })
+})
+
+describe('with qBittorrent', () => {
+  const qbitSettings = { 'attention.excludeLabel': '', 'disk.minFreePercent': 10, clientAddress: 'http://qbit.example:8080' }
+  const seen = () => fetchMock.mock.calls.map((c) => c[0])
+  function qbit(body: Record<string, unknown> = qbitSettings) {
+    const was = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => (url === '/api/settings' && !init?.method ? reply(body) : was(url, init)))
+    return mount({ client: QBIT })
+  }
+
+  it('shows no Mover, no ruTorrent import and no disk warning, and never asks for the mover', async () => {
+    qbit()
+    await screen.findByText('http://qbit.example:8080')
+    expect(screen.queryByRole('region', { name: 'Files' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Move finished downloads by label' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Bring your filters over from ruTorrent' })).toBeNull()
+    expect(screen.queryByText('Warn when a disk is nearly full')).toBeNull()
+    expect(seen()).not.toContain('/api/mover')
+  })
+
+  it('shows the row "qBittorrent address" with what the server sent', async () => {
+    qbit()
+    const row = await screen.findByText('qBittorrent address')
+    expect(row).toBeTruthy()
+    expect(screen.getByText('Where Agos reaches qBittorrent. Set when Agos starts, so it can\'t be changed here.')).toBeTruthy()
+    expect(screen.queryByText(/rtorrent/)).toBeNull()
+  })
+
+  it('says where finished downloads stay when automatic torrent management is off', async () => {
+    qbit({ ...qbitSettings, autoManagement: false })
+    expect(await screen.findByText("Finished downloads stay in qBittorrent's default folder. To file them by label, turn on Automatic torrent management in qBittorrent's Downloads settings.")).toBeTruthy()
+  })
+
+  it('says nothing about it when it is on', async () => {
+    qbit({ ...qbitSettings, autoManagement: true })
+    await screen.findByText('http://qbit.example:8080')
+    expect(screen.queryByText(/Automatic torrent management/)).toBeNull()
+  })
+
+  it('says nothing about it when the server does not say', async () => {
+    qbit()
+    await screen.findByText('http://qbit.example:8080')
+    expect(screen.queryByText(/Automatic torrent management/)).toBeNull()
+  })
+
+  it('names qBittorrent on the speed limits', async () => {
+    qbit()
+    expect(await screen.findByText('The most qBittorrent receives. 0 means no limit.')).toBeTruthy()
   })
 })

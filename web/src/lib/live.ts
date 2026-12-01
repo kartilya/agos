@@ -6,6 +6,14 @@ import { withBase } from './base'
 import { cachedLabelTones, type LabelTone } from './tile'
 import type { Action, AttentionItem, PatchMessage, SnapshotMessage, Torrent, Totals } from './types'
 
+/**
+ * What needs the person, without the card that says the client isn't answering
+ * while the refusal banner already says why. The one place that decides it.
+ */
+export function needsYou(attention: readonly AttentionItem[], reason: Live['reason']): AttentionItem[] {
+  return reason === 'signin_refused' ? attention.filter((a) => a.kind !== 'rtorrent_unreachable') : [...attention]
+}
+
 export interface Live {
   /** A snapshot has arrived at least once. */
   loaded: boolean
@@ -13,10 +21,12 @@ export interface Live {
   connected: boolean
   /** The stream dropped and is being retried. */
   reconnecting: boolean
-  /** Whether Agos could reach rtorrent at the last check. */
+  /** Whether Agos could reach the client at the last check. */
   rtOK: boolean
-  /** Unix time of the last time rtorrent answered; 0 if it has not yet. */
+  /** Unix time of the last time the client answered; 0 if it has not yet. */
   lastOKAt: number
+  /** Why it is not answering, when the client refused the name or password. */
+  reason?: 'signin_refused'
   totals: Totals
   /** Actions waiting or running, oldest first. */
   pending: Action[]
@@ -184,7 +194,7 @@ export class LiveStore {
     this.backoff = BACKOFF_START
     this.set({
       loaded: true, connected: true, reconnecting: false, rtOK: m.rtOK, lastOKAt: m.lastOKAt,
-      totals: m.totals, pending: m.pending ?? [],
+      totals: m.totals, pending: m.pending ?? [], reason: m.reason,
     }, !same)
   }
 
@@ -209,7 +219,7 @@ export class LiveStore {
       this.torrents = next
       this.list = [...next.values()]
     }
-    this.set({ rtOK: m.rtOK, lastOKAt: m.lastOKAt, totals: m.totals }, changed)
+    this.set({ rtOK: m.rtOK, lastOKAt: m.lastOKAt, totals: m.totals, reason: m.reason }, changed)
   }
 
   private onAction(a: Action): void {

@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ShowGrabs } from '../components/ShowGrabs'
 import { useToast } from '../components/Toasts'
 import { ApiError } from '../lib/api'
+import { useClient } from '../lib/client'
 import { labelsIn } from '../lib/labels'
 import { useTorrents } from '../lib/live'
 import {
@@ -290,6 +291,7 @@ function TitleField({
 }
 
 function Form({ show, feeds }: { show: Show | null; feeds: Feed[] }) {
+  const { name: clientName } = useClient()
   const [, navigate] = useLocation()
   const toast = useToast()
   const torrents = useTorrents()
@@ -658,7 +660,7 @@ function Form({ show, feeds }: { show: Show | null; feeds: Feed[] }) {
             <label htmlFor={ids.label} className="flabel">
               Where it goes
             </label>
-            <p className="hint">The label torrents from this follow get in rtorrent.</p>
+            <p className="hint">The label torrents from this follow get in {clientName}.</p>
             <span className="sortctl">
               <select id={ids.label} name="label" value={spec.label} onChange={(e) => set({ label: e.target.value })}>
                 <option value="">No label</option>

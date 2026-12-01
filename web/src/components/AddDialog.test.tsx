@@ -1,12 +1,13 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ClientProvider } from '../lib/client'
 import { LiveProvider, LiveStore } from '../lib/live'
 import { probe } from '../lib/probe'
 import type { Torrent } from '../lib/types'
 import type { AddResult } from '../lib/upload'
 import { seriousViolations } from '../test/axe'
-import { FakeEventSource, snapshot, torrent } from '../test/fakes'
+import { FakeEventSource, QBIT, snapshot, torrent } from '../test/fakes'
 import { FakeXHR } from '../test/xhr'
 import { useAddDialog } from './AddDialog'
 
@@ -54,12 +55,13 @@ function Host() {
   )
 }
 const LABELLED = [torrent('a', { label: 'TV' }), torrent('b', { label: 'TV' }), torrent('c', { label: 'Films' })]
-function mount(have: Torrent[] = LABELLED) {
-  const view = render(
+function mount(have: Torrent[] = LABELLED, client = false) {
+  const page = (
     <LiveProvider store={store}>
       <Host />
-    </LiveProvider>,
+    </LiveProvider>
   )
+  const view = render(client ? <ClientProvider info={QBIT}>{page}</ClientProvider> : page)
   act(() => FakeEventSource.all[0].emit('snapshot', snapshot(have)))
   return view
 }
@@ -524,5 +526,15 @@ describe('adding with no label', () => {
     await userEvent.type(within(dialog()).getByLabelText('Label (optional)'), 'TV')
     expect(ask()).toBeNull()
     expect(FakeXHR.all.length).toBe(0)
+  })
+})
+
+describe('with qBittorrent', () => {
+  it('names it where the dialog says what an unlabelled torrent does', async () => {
+    mount(LABELLED, true)
+    dropFiles(torrents(1))
+    await screen.findByRole('dialog', { name: 'Add torrents' })
+    expect(within(dialog()).getByText(/With no label they go to qBittorrent’s usual download folder and wait on Home as “no label yet”/)).toBeTruthy()
+    expect(dialog().textContent).not.toMatch(/rtorrent/)
   })
 })

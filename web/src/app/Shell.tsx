@@ -1,6 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'wouter'
 import { rate } from '../lib/format'
+import { api, ApiError } from '../lib/api'
+import { useClient, useRefreshClient } from '../lib/client'
 import { useLive, useLiveValue } from '../lib/live'
 import { useMode } from '../lib/mode'
 import { Speeds } from '../components/Speeds'
@@ -46,7 +48,7 @@ function span(secs: number): string {
 }
 
 /** The ticking sentence, for the eyes. Screen readers get the steady one in the live region instead. */
-function SilentBanner({ lastOKAt }: { lastOKAt: number }) {
+function SilentBanner({ lastOKAt, client }: { lastOKAt: number; client: string }) {
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000))
   useEffect(() => {
     const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000)
@@ -55,8 +57,67 @@ function SilentBanner({ lastOKAt }: { lastOKAt: number }) {
   return (
     <div className="notice" aria-hidden="true">
       {lastOKAt > 0
-        ? `rtorrent hasn't answered for ${span(Math.max(0, now - lastOKAt))}. Showing the last known state.`
-        : "rtorrent hasn't answered yet."}
+        ? `${client} hasn't answered for ${span(Math.max(0, now - lastOKAt))}. Showing the last known state.`
+        : `${client} hasn't answered yet.`}
+    </div>
+  )
+}
+
+/** How long the button stays off after an accepted retry, if the stream says nothing. */
+const SENT_WAIT_MS = 15000
+
+/**
+ * The client turned the name or password down, so Agos has stopped asking: it
+ * would be banned for asking again on a timer. Only this button asks once more.
+ * The live stream clears the banner when the client answers.
+ */
+function RefusedBanner({ client }: { client: string }) {
+  const refreshClient = useRefreshClient()
+  const live = useLive()
+  const [busy, setBusy] = useState(false)
+  // The retry was accepted; the stream has not cleared the banner yet.
+  const [sent, setSent] = useState(false)
+  const [said, setSaid] = useState('')
+  // The stream saying it is still refused, or a pause long enough that it should have spoken, brings the button back.
+  // The timer posts nothing: it only stops a banner that never clears from being stuck.
+  useEffect(() => {
+    if (!sent) return
+    const t = window.setTimeout(() => setSent(false), SENT_WAIT_MS)
+    return () => window.clearTimeout(t)
+  }, [sent])
+  const seen = useRef(live)
+  useEffect(() => {
+    if (seen.current !== live && sent) setSent(false)
+    seen.current = live
+  }, [live, sent])
+  async function retry() {
+    if (busy || sent) return
+    setBusy(true)
+    setSaid('')
+    try {
+      await api<void>('/api/client/retry', { method: 'POST' })
+      seen.current = live
+      setSent(true)
+      // The page's own refetch of the client block; the stream's answering-again refetch is a second, intended one.
+      refreshClient()
+    } catch (e) {
+      setSaid(e instanceof ApiError ? e.message : 'Something went wrong.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="notice refused">
+      <div className="row" role="alert">
+        <p>{client} refused the name or password Agos was given.</p>
+        <button type="button" className="btn" disabled={busy || sent} aria-busy={busy || undefined} onClick={() => void retry()}>
+          {busy ? 'Trying…' : 'Retry'}
+        </button>
+      </div>
+      {/* Outside the alert, so a result is read once, not with the sentence again. */}
+      <p className="why" role="status">
+        {sent ? 'Signed in. Waiting for the next update.' : said}
+      </p>
     </div>
   )
 }
@@ -97,6 +158,8 @@ export function Shell({
   children: ReactNode
 }) {
   const live = useLive()
+  const { name: client } = useClient()
+  const refused = live.reason === 'signin_refused' && !live.reconnecting
   const [mode, toggleMode] = useMode()
 
 
@@ -107,9 +170,11 @@ export function Shell({
   // the count is not read out every second.
   const trouble = live.reconnecting
     ? 'Reconnecting. Showing the last known state.'
-    : live.loaded && !live.rtOK
-      ? "rtorrent hasn't answered. Showing the last known state."
-      : ''
+    : refused
+      ? `${client} refused the name or password Agos was given.`
+      : live.loaded && !live.rtOK
+        ? `${client} hasn't answered. Showing the last known state.`
+        : ''
   // When the trouble ends, say so for a few seconds: silence would leave a
   // screen reader user wondering whether it is over.
   const [seen, setSeen] = useState(trouble)
@@ -123,16 +188,19 @@ export function Shell({
     const id = setTimeout(() => setRecovered(false), RECOVERED_FOR)
     return () => clearTimeout(id)
   }, [recovered])
-  const announce = trouble || (recovered ? 'rtorrent is answering again.' : '')
-  const notice = live.reconnecting ? (
+  // The refusal banner is an alert of its own; saying it twice would be noise.
+  const announce = refused ? '' : trouble || (recovered ? `${client} is answering again.` : '')
+  const notice = refused ? (
+    <RefusedBanner client={client} />
+  ) : live.reconnecting ? (
     <div className="notice" aria-hidden="true">
       Reconnecting. Showing the last known state.
     </div>
   ) : live.loaded && !live.rtOK ? (
-    <SilentBanner lastOKAt={live.lastOKAt} />
+    <SilentBanner lastOKAt={live.lastOKAt} client={client} />
   ) : recovered ? (
     <div className="notice ok" aria-hidden="true">
-      rtorrent is answering again.
+      {client} is answering again.
     </div>
   ) : null
 
