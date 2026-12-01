@@ -197,7 +197,7 @@ func TestPasswordChangeOfAnInvalidNewPasswordIsNotAFailedAttempt(t *testing.T) {
 // Settings shows where rtorrent is reached, read-only: it is in the body when
 // the program knows it, and a PUT cannot change it.
 func TestSettingsShowRtorrentAddressReadOnly(t *testing.T) {
-	e := newEnv(t, func(d *Deps) { d.RTAddress = "unix:/run/rtorrent.sock" })
+	e := newEnv(t, func(d *Deps) { d.ClientAddress = "unix:/run/rtorrent.sock" })
 	e.signIn()
 	var got map[string]any
 	r := e.do("GET", "/api/settings", nil)
@@ -219,7 +219,7 @@ func TestSettingsShowRtorrentAddressReadOnly(t *testing.T) {
 // tcp:<host:port>, so it can't carry credentials, and a path may hold an "@".
 func TestSettingsRtorrentAddressShownAsConfigured(t *testing.T) {
 	for _, in := range []string{"tcp:127.0.0.1:5000", "unix:/run/rt@x/rpc.sock", "unix:/run/rtorrent@alice/rpc.sock"} {
-		e := newEnv(t, func(d *Deps) { d.RTAddress = in })
+		e := newEnv(t, func(d *Deps) { d.ClientAddress = in })
 		e.signIn()
 		var got map[string]any
 		r := e.do("GET", "/api/settings", nil)

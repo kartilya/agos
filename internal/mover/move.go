@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"getagos.app/agos/internal/client"
-	"getagos.app/agos/internal/rt"
 )
 
 // errAlreadyThere means the data is already in the folder asked for.
@@ -317,7 +316,7 @@ func plain(err error) string {
 	switch {
 	case errors.As(err, &u):
 		return u.msg
-	case errors.Is(err, rt.ErrExists):
+	case errors.Is(err, client.ErrExists):
 		return "Something with this name is already there"
 	}
 	return "The move didn't finish."
@@ -408,9 +407,9 @@ func (j *job) sameFilesystem(ctx context.Context) (bool, error) {
 			return sm == dm, nil
 		}
 	}
-	// rt.Client.SameFilesystem passes ErrCantTell on; a move knows the safe
+	// the client's SameFilesystem passes ErrCantTell on; a move knows the safe
 	// answer, which is to copy.
-	if errors.Is(err, rt.ErrCantTell) {
+	if errors.Is(err, client.ErrCantTell) {
 		j.m.log.Warn("mover: can't tell the mount targets apart, so the files are copied", "err", err)
 		return false, nil
 	}
@@ -422,7 +421,7 @@ func (j *job) sameFilesystem(ctx context.Context) (bool, error) {
 func (j *job) setDirectory(ctx context.Context, dir string) error {
 	j.dirTried = true // from here the torrent may point at dir whatever the reply says
 	err := j.m.c.SetDirectory(ctx, j.hash, dir)
-	if errors.Is(err, rt.ErrSessionSave) {
+	if errors.Is(err, client.ErrSessionSave) {
 		j.m.log.Warn("mover: rtorrent changed the directory but could not save its session", "hash", j.hash, "err", err)
 		return nil
 	}

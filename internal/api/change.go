@@ -12,7 +12,6 @@ import (
 	"getagos.app/agos/internal/auth"
 	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/mover"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/scgi"
 )
 
@@ -32,7 +31,7 @@ func refuse(status int, format string, args ...any) error {
 // off, a file's priority) and answers with the list it changed, read again.
 // These do not go through the queue: the answer is the new list, and a change
 // that could not be made is said at once, on the control that asked for it.
-func (s *server) change(w http.ResponseWriter, r *http.Request, do func(ctx context.Context, c *rt.Client, hash string) (any, error)) {
+func (s *server) change(w http.ResponseWriter, r *http.Request, do func(ctx context.Context, c client.Client, hash string) (any, error)) {
 	hash := r.PathValue("hash")
 	if _, ok := s.deps.Store.Get(hash); !ok {
 		writeError(w, http.StatusNotFound, "No torrent has that hash.")
@@ -44,7 +43,7 @@ func (s *server) change(w http.ResponseWriter, r *http.Request, do func(ctx cont
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), s.deps.DetailTimeout)
 	defer cancel()
-	out, err := do(ctx, s.deps.RT, hash)
+	out, err := do(ctx, s.deps.Client, hash)
 	var no *refused
 	switch {
 	case err == nil:
@@ -65,7 +64,7 @@ func (s *server) change(w http.ResponseWriter, r *http.Request, do func(ctx cont
 // saved passes over a session that could not be saved: the change is made, and
 // rtorrent saves every session again on its own timer.
 func (s *server) saved(hash string, err error) error {
-	if errors.Is(err, rt.ErrSessionSave) {
+	if errors.Is(err, client.ErrSessionSave) {
 		s.log().Warn("a change was made but rtorrent could not save the session", "hash", hash)
 		return nil
 	}
@@ -102,7 +101,7 @@ func (s *server) addTracker(w http.ResponseWriter, r *http.Request, _ auth.User)
 	if !readJSON(w, r, &req) {
 		return
 	}
-	s.change(w, r, func(ctx context.Context, c *rt.Client, hash string) (any, error) {
+	s.change(w, r, func(ctx context.Context, c client.Client, hash string) (any, error) {
 		addr, err := trackerURL(req.URL)
 		if err != nil {
 			return nil, err
@@ -133,9 +132,13 @@ func (s *server) setTracker(w http.ResponseWriter, r *http.Request, _ auth.User)
 		return
 	}
 	index, perr := strconv.Atoi(r.PathValue("index"))
-	s.change(w, r, func(ctx context.Context, c *rt.Client, hash string) (any, error) {
+	s.change(w, r, func(ctx context.Context, c client.Client, hash string) (any, error) {
 		if req.Enabled == nil {
 			return nil, refuse(http.StatusBadRequest, "Say whether the tracker is on or off.")
+		}
+		tt, ok := c.(client.TrackerToggler)
+		if !ok {
+			return nil, refuse(http.StatusNotImplemented, "This client can't switch a tracker on or off.")
 		}
 		have, err := c.Trackers(ctx, hash)
 		if err != nil {
@@ -144,7 +147,7 @@ func (s *server) setTracker(w http.ResponseWriter, r *http.Request, _ auth.User)
 		if perr != nil || index < 0 || index >= len(have) || have[index].URL != req.URL {
 			return nil, refuse(http.StatusConflict, "The tracker list has changed. Open the tab again and retry.")
 		}
-		if err := s.saved(hash, c.SetTrackerEnabled(ctx, hash, index, *req.Enabled)); err != nil {
+		if err := s.saved(hash, tt.SetTrackerEnabled(ctx, hash, index, *req.Enabled)); err != nil {
 			return nil, err
 		}
 		s.deps.Store.ForgetTracker(hash)
@@ -169,7 +172,7 @@ func (s *server) setFilePriority(w http.ResponseWriter, r *http.Request, _ auth.
 	if !readJSON(w, r, &req) {
 		return
 	}
-	s.change(w, r, func(ctx context.Context, c *rt.Client, hash string) (any, error) {
+	s.change(w, r, func(ctx context.Context, c client.Client, hash string) (any, error) {
 		switch {
 		case req.Priority == nil || *req.Priority < client.PrioritySkip || *req.Priority > client.PriorityHigh:
 			return nil, refuse(http.StatusBadRequest, "A file's priority is 0 (skip), 1 (normal) or 2 (high).")

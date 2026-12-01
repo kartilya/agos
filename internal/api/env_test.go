@@ -100,7 +100,7 @@ func newEnvFake(t *testing.T, fakeOpts []fake.Option, mods ...func(*Deps)) *env 
 	svc := auth.New(d, clk.Now)
 	e := &env{t: t, fake: f, client: client, db: d, store: store, queue: q, auth: svc, clock: clk}
 	deps := Deps{
-		Store: store, Queue: q, RT: client, DB: d, Auth: svc, Static: testStatic,
+		Store: store, Queue: q, Client: client, DB: d, Auth: svc, Static: testStatic,
 		Clock: clk.Now, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		KeepAlive: time.Hour, DetailTimeout: 100 * time.Millisecond,
 	}

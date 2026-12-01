@@ -14,7 +14,7 @@ import (
 const (
 	// StartingMessage is what a removal with data says until rtorrent's
 	// default download folder is known.
-	StartingMessage = "Agos hasn't finished starting; try again in a moment."
+	StartingMessage = client.StartingMessage
 	sharedMessage   = "Other torrents keep files in the same folder, so Agos won't delete it. Remove the torrent without its data."
 )
 

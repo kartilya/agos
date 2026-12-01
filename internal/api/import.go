@@ -12,11 +12,11 @@ import (
 	"strings"
 
 	"getagos.app/agos/internal/auth"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/feeds"
 	"getagos.app/agos/internal/follow"
 	"getagos.app/agos/internal/release"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/rutorrent"
 )
 
@@ -129,7 +129,7 @@ func truncRunes(s string, n int) string {
 func commonLabel(filters []rutorrent.Filter, hash string) string {
 	count := map[string]int{}
 	for _, f := range filters {
-		if f.FeedHash == hash && f.Label != "" && rt.CheckLabel(f.Label) == nil {
+		if f.FeedHash == hash && f.Label != "" && client.CheckLabel(f.Label) == nil {
 			count[f.Label]++
 		}
 	}
@@ -190,7 +190,7 @@ func (s *server) planImport(rss rutorrent.RSS, only *[]string) (importPlan, erro
 	taken := map[string]bool{} // names used in this batch
 	newShows := 0
 	for _, f := range rss.Filters {
-		if f.Label != "" && rt.CheckLabel(f.Label) != nil {
+		if f.Label != "" && client.CheckLabel(f.Label) != nil {
 			f.Label = ""
 		}
 		c := rutorrent.Convert(f)

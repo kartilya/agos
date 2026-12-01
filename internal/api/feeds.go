@@ -9,10 +9,10 @@ import (
 	"strings"
 
 	"getagos.app/agos/internal/auth"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/feeds"
 	"getagos.app/agos/internal/follow"
-	"getagos.app/agos/internal/rt"
 )
 
 const (
@@ -104,7 +104,7 @@ func checkFeedFields(req *feedRequest) string {
 	if req.Every < 60 || req.Every > 86400 {
 		return "Check a feed every 1 minute to 24 hours."
 	}
-	if rt.CheckLabel(req.Label) != nil {
+	if client.CheckLabel(req.Label) != nil {
 		return "A label can't contain a comma, semicolon, quote, backslash, brace, dollar sign or control character."
 	}
 	return ""

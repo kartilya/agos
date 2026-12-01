@@ -10,6 +10,7 @@ import (
 
 	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/rt/fake"
+	"getagos.app/agos/internal/xmlrpc"
 )
 
 var bg = context.Background()
@@ -254,5 +255,25 @@ func TestCheckStateReadsAQueuedCheckAndRestartCheckPutsItBack(t *testing.T) {
 	}
 	if got := srv.Calls()[before:]; !reflect.DeepEqual(got, []string{"d.stop", "d.close", "d.check_hash"}) {
 		t.Errorf("calls = %v, want stop, close, check", got)
+	}
+}
+
+func TestNoSuchTorrentFault(t *testing.T) {
+	for msg, want := range map[string]bool{
+		"Could not find info-hash.":               true,
+		"could not find info-hash":                true,
+		"invalid parameters: info-hash not found": true,
+		"Method not defined":                      false,
+		"":                                        false,
+	} {
+		if got := IsNoSuchTorrent(&xmlrpc.Fault{Code: -501, Message: msg}); got != want {
+			t.Errorf("fault %q: %v, want %v", msg, got, want)
+		}
+	}
+	if IsNoSuchTorrent(errors.New("Could not find info-hash.")) {
+		t.Error("only an XML-RPC fault counts")
+	}
+	if IsNoSuchTorrent(nil) {
+		t.Error("nil")
 	}
 }

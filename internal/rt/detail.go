@@ -2,7 +2,6 @@ package rt
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -201,7 +200,7 @@ const maxTorrentFile = 64 << 20
 // ErrNoTorrentFile means the .torrent file isn't there to be read from where
 // Agos runs: rtorrent names no file, or one that isn't named after the hash,
 // or one that is missing, too big or not a regular file.
-var ErrNoTorrentFile = errors.New("rt: the .torrent file can't be read")
+var ErrNoTorrentFile = &sentinel{"rt: the .torrent file can't be read", client.ErrNoTorrentFile}
 
 // TorrentFile is the .torrent file rtorrent keeps for a torrent. Agos reads it
 // from disk, so it works only where Agos can see rtorrent's session folder.

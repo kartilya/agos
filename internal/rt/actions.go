@@ -11,9 +11,19 @@ import (
 	"getagos.app/agos/internal/xmlrpc"
 )
 
+// sentinel is an error with its own text that also matches one neutral error
+// from the client package, so a caller outside rt needs only that one.
+type sentinel struct {
+	msg string
+	is  error
+}
+
+func (e *sentinel) Error() string        { return e.msg }
+func (e *sentinel) Is(target error) bool { return target == e.is }
+
 var (
 	// ErrExists means a destination is already there; nothing was changed.
-	ErrExists = errors.New("rt: destination already exists")
+	ErrExists = &sentinel{"rt: destination already exists", client.ErrExists}
 	// ErrCrossDevice means a rename would have been a copy across disks.
 	ErrCrossDevice = errors.New("rt: source and destination are on different devices")
 	// ErrUnsafePath means a path was refused before anything was run.
@@ -22,9 +32,9 @@ var (
 	ErrNotExist = errors.New("rt: path does not exist")
 	// ErrSessionSave means rtorrent made a change but could not save its
 	// session, so the change may be lost at the next restart.
-	ErrSessionSave = errors.New("rt: changed, but saving the session failed")
+	ErrSessionSave = &sentinel{"rt: changed, but saving the session failed", client.ErrSessionSave}
 	// ErrBadLabel means a label cannot go into a load command.
-	ErrBadLabel = errors.New("rt: label cannot be used when adding a torrent")
+	ErrBadLabel = &sentinel{"rt: label cannot be used when adding a torrent", client.ErrBadLabel}
 )
 
 // Start starts a torrent.
@@ -99,11 +109,9 @@ func (c *Client) SetDirectory(ctx context.Context, hash, dir string) error {
 // character and any control character: Settings uses the same rule for the
 // mover's labels, and a smaller set is easier to keep correct.
 func checkLabel(label string) error {
-	for _, r := range label {
-		if r < 0x20 || r == 0x7f || strings.ContainsRune(`,;"\{}$`, r) {
-			return fmt.Errorf("%w: %q contains %q; add the torrent without it and use SetLabel",
-				ErrBadLabel, label, r)
-		}
+	if r, bad := client.BadLabelRune(label); bad {
+		return fmt.Errorf("%w: %q contains %q; add the torrent without it and use SetLabel",
+			ErrBadLabel, label, r)
 	}
 	return nil
 }

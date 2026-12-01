@@ -105,7 +105,7 @@ func TestRemoveWithDataWaitsForTheDefaultFolderEvenWithMoverFoldersSaved(t *test
 	e := newEnv(t, func(d *Deps) {
 		network, address := e0(d)
 		srvRT = rt.New(&scgi.Transport{Network: network, Address: address, Timeout: time.Second})
-		d.RT = srvRT
+		d.Client = srvRT
 		// What mover.New does with saved folders: they are protected, so the
 		// list is not empty.
 		srvRT.Protect("/media", "/media/TV")
@@ -139,7 +139,7 @@ func TestRemoveWithDataQueuedBehindAMoveDeletesNothing(t *testing.T) {
 	e.fake.FS.MkdirAll("/media/TV")
 	e.fake.FS.WriteFile("/data/dl/a.mkv", 100)
 	e.add(torrent("H1", "a.mkv"))
-	srv := &server{deps: Deps{DB: e.db, RT: e.client, Store: e.store, Clock: e.clock.Now, Mover: e.mover}}
+	srv := &server{deps: Deps{DB: e.db, Client: e.client, Store: e.store, Clock: e.clock.Now, Mover: e.mover}}
 	tor, _ := e.store.Get("H1")
 	act, err := srv.removeAction(tor, true) // accepted with /data/dl/a.mkv
 	if err != nil {
@@ -174,7 +174,7 @@ func TestRemoveWithDataOfATorrentAlreadyGoneDeletesNothing(t *testing.T) {
 	e.add(torrent("H1", "Show.S01"))
 	e.fake.FS.WriteFile("/data/dl/Show.S01", 100)
 	tor, _ := e.store.Get("H1")
-	act, err := (&server{deps: Deps{DB: e.db, RT: e.client, Store: e.store, Clock: e.clock.Now}}).removeAction(tor, true)
+	act, err := (&server{deps: Deps{DB: e.db, Client: e.client, Store: e.store, Clock: e.clock.Now}}).removeAction(tor, true)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"getagos.app/agos/internal/client"
-	"getagos.app/agos/internal/rt"
 )
 
 // reconcile is the one clean-up for a move that did not finish: after a
@@ -170,7 +169,7 @@ func (m *Mover) reconcile(ctx context.Context, r recon) (verdict, error) {
 			return ask("how to stop the torrent", err)
 		}
 		err := m.c.SetDirectory(ctx, r.hash, pointTo)
-		if errors.Is(err, rt.ErrSessionSave) {
+		if errors.Is(err, client.ErrSessionSave) {
 			err = nil
 		}
 		if err != nil {

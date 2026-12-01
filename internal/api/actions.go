@@ -11,7 +11,6 @@ import (
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/mover"
 	"getagos.app/agos/internal/queue"
-	"getagos.app/agos/internal/rt"
 )
 
 const maxActionHashes = 5000
@@ -199,7 +198,7 @@ func (s *server) moverError(w http.ResponseWriter, err error) {
 
 func (s *server) action(req actionRequest, t client.Torrent, all []client.Torrent) (queue.Action, error) {
 	a := queue.Action{Kind: req.Kind, Hash: t.Hash}
-	c := s.deps.RT
+	c := s.deps.Client
 	switch req.Kind {
 	case "start":
 		a.Label = "Start " + t.Name
@@ -245,11 +244,7 @@ func (s *server) record(kind string, t client.Torrent, detail string) {
 	}
 }
 
-// isNoSuchTorrent reports whether err is rtorrent's fault for a hash it does
-// not know; see rt.IsNoSuchTorrent for the wording.
-func isNoSuchTorrent(err error) bool { return rt.IsNoSuchTorrent(err) }
-
-const startingMessage = rt.StartingMessage
+const startingMessage = client.StartingMessage
 
 // userText is the sentence an error carries for the person, or its text.
 func userText(err error) string {
@@ -288,7 +283,7 @@ func (s *server) removeAction(t client.Torrent, withData bool) (queue.Action, er
 // by is added to the activity detail, such as `, by the rule "Old TV"`; ""
 // for a removal the person asked for directly.
 func (s *server) removeActionAmong(t client.Torrent, withData bool, all []client.Torrent, by string) (queue.Action, error) {
-	c := s.deps.RT
+	c := s.deps.Client
 	erased := func() {
 		s.adder.Forget(t.Hash)                // a deliberate remove and re-add must load again
 		s.deps.Store.SetMoving(t.Hash, false) // a removed torrent must not keep a moving mark

@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"getagos.app/agos/internal/auth"
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/scgi"
 )
 
@@ -14,8 +14,8 @@ type detailFunc func(r *http.Request, hash string) (any, error)
 
 // detail serves a torrent's files, peers or trackers. These three are the
 // only handlers that call rtorrent directly, so each has its own timeout.
-func (s *server) detail(pick func(*rt.Client) detailFunc) func(http.ResponseWriter, *http.Request, auth.User) {
-	fetch := pick(s.deps.RT)
+func (s *server) detail(pick func(client.Client) detailFunc) func(http.ResponseWriter, *http.Request, auth.User) {
+	fetch := pick(s.deps.Client)
 	return func(w http.ResponseWriter, r *http.Request, _ auth.User) {
 		hash := r.PathValue("hash")
 		if _, ok := s.deps.Store.Get(hash); !ok {

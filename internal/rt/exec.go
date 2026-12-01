@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/xmlrpc"
 )
 
@@ -100,7 +101,7 @@ func (c *Client) Device(ctx context.Context, p string) (string, error) {
 // ErrCantTell means a question about the server's disk could not be answered
 // (the tool is missing, failed or printed nothing). Callers treat it as "not
 // the same filesystem".
-var ErrCantTell = errors.New("rt: cannot tell")
+var ErrCantTell = &sentinel{"rt: cannot tell", client.ErrCantTell}
 
 // MountTarget is the mount target of the filesystem holding a path, from
 // `findmnt -n -o TARGET -T <path>`. Unlike stat's %m it lists bind mounts of a

@@ -8,7 +8,7 @@ import (
 	"strconv"
 
 	"getagos.app/agos/internal/auth"
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 // keyRTAddress is the one settings key that is read-only.
@@ -20,8 +20,8 @@ func (s *server) settingsBody() map[string]any {
 		keyMinFreePercent: s.minFreePercent(),
 		keyHoldLabel:      s.holdLabel(),
 	}
-	if s.deps.RTAddress != "" {
-		body[keyRTAddress] = s.deps.RTAddress // read-only: a PUT of it is refused as an unknown setting
+	if s.deps.ClientAddress != "" {
+		body[keyRTAddress] = s.deps.ClientAddress // read-only: a PUT of it is refused as an unknown setting
 	}
 	return body
 }
@@ -53,14 +53,14 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request, _ auth.User
 				writeError(w, http.StatusBadRequest, "The label to leave out must be text. Empty means none.")
 				return
 			}
-			if err := rt.CheckLabel(label); err != nil {
+			if err := client.CheckLabel(label); err != nil {
 				writeError(w, http.StatusBadRequest, "That label can't be used: it has a character rtorrent doesn't allow in labels.")
 				return
 			}
 			save[key] = label
 		case keyHoldLabel:
 			var label string
-			if err := json.Unmarshal(raw, &label); err != nil || rt.CheckLabel(label) != nil {
+			if err := json.Unmarshal(raw, &label); err != nil || client.CheckLabel(label) != nil {
 				writeError(w, http.StatusBadRequest, "That isn't a usable label.")
 				return
 			}

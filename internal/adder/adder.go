@@ -18,7 +18,6 @@ import (
 	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/queue"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/state"
 	"getagos.app/agos/internal/torrentfile"
 )
@@ -26,8 +25,8 @@ import (
 const (
 	// MaxTorrentBytes is the most of a file rtorrent's request limit is ever
 	// raised for.
-	MaxTorrentBytes = rt.MaxTorrentBytes
-	limitMargin     = rt.LimitMargin
+	MaxTorrentBytes = client.MaxTorrentBytes
+	limitMargin     = client.LimitMargin
 	maxLinkBytes    = 32 << 20
 	linkTimeout     = 20 * time.Second
 	maxRedirects    = 5
@@ -36,7 +35,7 @@ const (
 // Plain reasons, shown to the person as they are.
 const (
 	NotTorrent   = "Not a torrent file"
-	TooLarge     = rt.TooLarge
+	TooLarge     = client.TooLarge
 	LinkFailed   = "Couldn't download the link"
 	LinkTooLarge = "The file at the link is too large"
 	NotALink     = "Not a link Agos can add"
@@ -381,10 +380,10 @@ func (a *Adder) action(data []byte, magnet, name, hash string, start bool, label
 }
 
 // RequestSize is how large the load call for an n-byte file is on the wire.
-func RequestSize(n int64) int64 { return rt.RequestSize(n) }
+func RequestSize(n int64) int64 { return client.RequestSize(n) }
 
 // neededLimit is the request size limit to set for an n-byte file.
-func neededLimit(n int64) int64 { return rt.NeededLimit(n) }
+func neededLimit(n int64) int64 { return client.NeededLimit(n) }
 
 // tooLargeToLoad reports whether the limit an n-byte file needs is past what
 // Agos will ask rtorrent for.

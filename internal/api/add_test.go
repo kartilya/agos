@@ -99,7 +99,7 @@ func (e *env) waitLoads(n int) []fake.Load {
 // 3 MB request even when the race detector slows everything down.
 func slowClient(d *Deps) {
 	network, address := e0(d)
-	d.RT = rt.New(&scgi.Transport{Network: network, Address: address, Timeout: 10 * time.Second})
+	d.Client = rt.New(&scgi.Transport{Network: network, Address: address, Timeout: 10 * time.Second})
 }
 
 func TestAddBatchOf300(t *testing.T) {

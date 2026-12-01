@@ -11,7 +11,7 @@ import (
 
 	"getagos.app/agos/internal/adder"
 	"getagos.app/agos/internal/auth"
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/torrentfile"
 )
 
@@ -176,7 +176,7 @@ func (s *server) add(w http.ResponseWriter, r *http.Request, _ auth.User) {
 		writeError(w, http.StatusBadRequest, "Add at least one torrent file or link.")
 		return
 	}
-	if err := rt.CheckLabel(label); err != nil {
+	if err := client.CheckLabel(label); err != nil {
 		writeError(w, http.StatusBadRequest, "That label can't contain commas, semicolons, quotes, backslashes, braces or $.")
 		return
 	}

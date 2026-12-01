@@ -13,27 +13,22 @@ import (
 
 const (
 	// TooLarge is the plain reason for a torrent file rtorrent can't be given.
-	TooLarge = "Too large for rtorrent"
+	TooLarge = client.TooLarge
 
 	// MaxTorrentBytes is the most of a file rtorrent's request limit is ever
 	// raised for.
-	MaxTorrentBytes = 128 << 20
+	MaxTorrentBytes = client.MaxTorrentBytes
 	// LimitMargin is the room above a file's request when the limit is raised.
-	LimitMargin = 1 << 20
+	LimitMargin = client.LimitMargin
 
 	defaultXMLLimit = 512 << 10 // assumed until the real limit is read
-	// envelopeAllowance covers the XML around a file in a load call: the method
-	// name, the label and the extra commands.
-	envelopeAllowance = 64 << 10
 )
 
-// RequestSize is how large the load call for an n-byte file is on the wire:
-// XML-RPC sends the file as base64, 4/3 its size, inside an XML envelope.
-func RequestSize(n int64) int64 { return 4*((n+2)/3) + envelopeAllowance }
+// RequestSize is how large the load call for an n-byte file is on the wire.
+func RequestSize(n int64) int64 { return client.RequestSize(n) }
 
-// NeededLimit is the request size limit to set for an n-byte file: the
-// request and a margin.
-func NeededLimit(n int64) int64 { return RequestSize(n) + LimitMargin }
+// NeededLimit is the request size limit to set for an n-byte file.
+func NeededLimit(n int64) int64 { return client.NeededLimit(n) }
 
 // tooLargeError is TooLarge as an error whose text is for the person.
 type tooLargeError struct{}

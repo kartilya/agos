@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"getagos.app/agos/internal/auth"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/limits"
 	"getagos.app/agos/internal/scgi"
 )
@@ -30,7 +31,7 @@ type keptLimit struct {
 }
 
 func (s *server) limitsNow(ctx context.Context) (limitsBody, error) {
-	down, up, err := s.deps.RT.SpeedLimits(ctx)
+	down, up, err := s.deps.Client.SpeedLimits(ctx)
 	if err != nil {
 		return limitsBody{}, err
 	}
@@ -82,13 +83,16 @@ func (s *server) putLimits(w http.ResponseWriter, r *http.Request, _ auth.User) 
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), s.deps.DetailTimeout)
 	defer cancel()
-	if err := s.deps.RT.SetSpeedLimits(ctx, *req.Down, *req.Up); err != nil {
+	if err := s.deps.Client.SetSpeedLimits(ctx, *req.Down, *req.Up); err != nil {
 		s.limitsFailed(w, r, err)
 		return
 	}
 	// Which rtorrent has them, so the keeper knows a restart when it sees one.
 	// Unknown (0) only means the keeper sets them once more.
-	pid, _ := s.deps.RT.PID(ctx)
+	var pid int64
+	if r, ok := s.deps.Client.(client.Restartable); ok {
+		pid, _ = r.PID(ctx)
+	}
 	if err := limits.Remember(s.deps.DB, *req.Down, *req.Up, pid); err != nil {
 		// The limits are set; only setting them again after a restart is lost.
 		s.log().Error("remembering the speed limits", "err", err)

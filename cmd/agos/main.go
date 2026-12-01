@@ -200,6 +200,17 @@ func sweepAfterFirstPoll(ctx context.Context, st sweeper, mv interface{ Sweep() 
 	mv.Sweep()
 }
 
+// rtorrent has every optional part, so every worker starts for it.
+var (
+	_ mover.RT              = (*rt.Client)(nil)
+	_ client.DiskProber     = (*rt.Client)(nil)
+	_ client.Restartable    = (*rt.Client)(nil)
+	_ client.CheckRestarter = (*rt.Client)(nil)
+	_ client.TrackerToggler = (*rt.Client)(nil)
+	_ limits.RT             = (*rt.Client)(nil)
+	_ unstick.RT            = (*rt.Client)(nil)
+)
+
 // run serves until ctx ends, then shuts down in order: stop taking requests
 // (ending event streams), then stop the poller and the queue.
 func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) error {
@@ -217,16 +228,22 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 		cfg.Timeout = rtTimeout
 	}
 	rtc := rt.New(&scgi.Transport{Network: cfg.Network, Address: cfg.Address, Timeout: cfg.Timeout})
-	store := state.New(rtc, database, time.Now)
+	// Everything but the rtorrent set-up below talks to c, and starts a worker
+	// only if c has what it needs.
+	var c client.Client = rtc
+	store := state.New(c, database, time.Now)
 	// A removal with data judges from the current list whether another torrent
 	// keeps files in the same folder.
 	rtc.SetLister(func() []client.Torrent { return store.Snapshot().Torrents })
 	q := queue.New(queue.RealClock{})
 	// A torrent a removal took out is stale in the list until the next poll.
 	q.OnDone(api.MarkRemovedStale(store))
-	mv := mover.New(rtc, store, q, database)
-	add := adder.New(adder.Config{Client: rtc, Queue: q, DB: database, Store: store, Logger: logger})
-	store.OnFinished(mv.HandleFinished)
+	var mv *mover.Mover
+	if mc, ok := c.(mover.RT); ok { // client.FS and the core calls
+		mv = mover.New(mc, store, q, database)
+		store.OnFinished(mv.HandleFinished)
+	}
+	add := adder.New(adder.Config{Client: c, Queue: q, DB: database, Store: store, Logger: logger})
 
 	// The workers outlive the HTTP server, so a request in flight when the
 	// signal comes can still enqueue and read.
@@ -250,47 +267,58 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	case <-ctx.Done():
 	}
 	spawn(func() { store.Run(workCtx, cfg.Poll) })
-	spawn(func() { store.RunTrackers(workCtx, rtc, cfg.Poll) })
+	spawn(func() { store.RunTrackers(workCtx, c, cfg.Poll) })
 	spawn(func() { q.Run(workCtx) })
 	// The mover's start-up sweep needs the torrent list, so it waits for the
 	// first good poll.
-	spawn(func() { sweepAfterFirstPoll(workCtx, store, mv, sweepWait) })
+	if mv != nil {
+		spawn(func() { sweepAfterFirstPoll(workCtx, store, mv, sweepWait) })
+	}
 
 	// Disk space is read in the background, so no request waits on rtorrent
 	// for it. The folders are the download folder and where the mover files to.
-	disks := attention.NewChecker(rtc, func(ctx context.Context) []string {
-		var ps []string
-		if dir := mv.DownloadDir(); dir != "" {
-			ps = append(ps, dir)
-		} else if d, err := rtc.DefaultDir(ctx); err == nil && d != "" {
-			ps = append(ps, d)
-		}
-		cur := mv.Settings()
-		if cur.Base != "" {
-			ps = append(ps, cur.Base)
-		}
-		labels := make([]string, 0, len(cur.Overrides))
-		for l := range cur.Overrides {
-			labels = append(labels, l)
-		}
-		sort.Strings(labels)
-		for _, l := range labels {
-			ps = append(ps, cur.Overrides[l])
-		}
-		return ps
-	}, func() float64 {
-		v, err := strconv.ParseFloat(database.GetDefault("disk.minFreePercent", ""), 64)
-		if err != nil || v < 0 || v > 50 {
-			return 10
-		}
-		return v
-	}, time.Now, cfg.Timeout)
-	spawn(func() { disks.Run(workCtx, diskEvery) })
+	var diskSource api.DiskSource // nil leaves the readings out
+	if dp, ok := c.(client.DiskProber); ok {
+		fs, _ := c.(client.FS)
+		disks := attention.NewChecker(dp, func(ctx context.Context) []string {
+			var ps []string
+			if mv != nil {
+				if dir := mv.DownloadDir(); dir != "" {
+					ps = append(ps, dir)
+				} else if fs != nil {
+					if d, err := fs.DefaultDir(ctx); err == nil && d != "" {
+						ps = append(ps, d)
+					}
+				}
+				cur := mv.Settings()
+				if cur.Base != "" {
+					ps = append(ps, cur.Base)
+				}
+				labels := make([]string, 0, len(cur.Overrides))
+				for l := range cur.Overrides {
+					labels = append(labels, l)
+				}
+				sort.Strings(labels)
+				for _, l := range labels {
+					ps = append(ps, cur.Overrides[l])
+				}
+			}
+			return ps
+		}, func() float64 {
+			v, err := strconv.ParseFloat(database.GetDefault("disk.minFreePercent", ""), 64)
+			if err != nil || v < 0 || v > 50 {
+				return 10
+			}
+			return v
+		}, time.Now, cfg.Timeout)
+		spawn(func() { disks.Run(workCtx, diskEvery) })
+		diskSource = disks
+	}
 
 	// A season pack's file list is read in the background, only for a pack
 	// that could cover an error card, so building attention never waits on
 	// rtorrent. The card is sent again at the next look once it is known.
-	packs := attention.NewPackCache(attention.RTPaths(rtc), time.Now)
+	packs := attention.NewPackCache(attention.RTPaths(c), time.Now)
 	spawn(func() { packs.Run(workCtx) })
 
 	// The follow engine ticks when the poller stored new items and every minute.
@@ -301,12 +329,18 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	spawn(func() { feedPoller.Run(workCtx) })
 
 	// rtorrent forgets its speed limits when it restarts; this sets them again.
-	keeper := &limits.Keeper{RT: rtc, Store: database, Log: logger}
-	spawn(func() { keeper.Run(workCtx, limitsEvery, limitsTimeout) })
+	if lc, ok := c.(limits.RT); ok { // client.Restartable and the speed-limit calls
+		keeper := &limits.Keeper{RT: lc, Store: database, Log: logger}
+		spawn(func() { keeper.Run(workCtx, limitsEvery, limitsTimeout) })
+	}
 
 	// A hash check rtorrent queued and never ran is put back in the queue.
-	unsticker := &unstick.Watcher{RT: rtc, List: func() []client.Torrent { return store.Snapshot().Torrents }, Log: logger}
-	spawn(func() { unsticker.Run(workCtx, unstick.Every) })
+	var stuck api.StuckSource         // nil: nothing to retry a check through
+	if uc, ok := c.(unstick.RT); ok { // client.CheckRestarter
+		unsticker := &unstick.Watcher{RT: uc, List: func() []client.Torrent { return store.Snapshot().Torrents }, Log: logger}
+		spawn(func() { unsticker.Run(workCtx, unstick.Every) })
+		stuck = unsticker
+	}
 
 	// The shadow record is written on one background goroutine. One poll can
 	// wait while the last is being recorded; later ones are dropped.
@@ -323,9 +357,9 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	defer endConns()
 	srv := &http.Server{
 		Handler: api.New(api.Deps{
-			Adder: add, Poller: feedPoller, Kick: kickFollow, Store: store, Queue: q, RT: rtc, Mover: mv, DB: database, Auth: auth.New(database, time.Now),
-			Static: static, Clock: time.Now, Logger: logger, Disks: disks, Packs: packs, Stuck: unsticker,
-			RTAddress: cfg.Network + ":" + cfg.Address, Base: cfg.Base,
+			Adder: add, Poller: feedPoller, Kick: kickFollow, Store: store, Queue: q, Client: c, Mover: mv, DB: database, Auth: auth.New(database, time.Now),
+			Static: static, Clock: time.Now, Logger: logger, Disks: diskSource, Packs: packs, Stuck: stuck,
+			ClientAddress: cfg.Network + ":" + cfg.Address, Base: cfg.Base,
 		}),
 		ReadHeaderTimeout: headerTimeout,
 		BaseContext:       func(net.Listener) context.Context { return connCtx },

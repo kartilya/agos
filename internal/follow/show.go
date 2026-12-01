@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/release"
-	"getagos.app/agos/internal/rt"
 )
 
 // Show is a follow: a standing name match on chosen feeds, kept until
@@ -137,7 +137,7 @@ func (s Show) Validate() error {
 	if s.Wait != 0 && s.Wait != 7200 && s.Wait != 10800 && s.Wait != 21600 && s.Wait != 86400 {
 		return errors.New("Waiting can be none, 2 hours, 3 hours, 6 hours or 24 hours.")
 	}
-	if rt.CheckLabel(s.Label) != nil {
+	if client.CheckLabel(s.Label) != nil {
 		return errors.New("A label can't contain a comma, semicolon, quote, backslash, brace, dollar sign or control character.")
 	}
 	return nil

@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/release"
-	"getagos.app/agos/internal/rt"
 )
 
 // PackFiles says which episodes a season pack's files hold. Episodes never
@@ -204,8 +204,8 @@ func episodesIn(paths []string) map[[2]int]bool {
 	return eps
 }
 
-// RTPaths lists a torrent's file paths through rtorrent, for NewPackCache.
-func RTPaths(c *rt.Client) func(ctx context.Context, hash string) ([]string, error) {
+// RTPaths lists a torrent's file paths through the client, for NewPackCache.
+func RTPaths(c client.Client) func(ctx context.Context, hash string) ([]string, error) {
 	return func(ctx context.Context, hash string) ([]string, error) {
 		fs, err := c.Files(ctx, hash)
 		if err != nil {

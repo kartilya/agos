@@ -58,25 +58,13 @@ func (e *userError) Error() string { return e.msg }
 
 func fail(format string, a ...any) error { return &userError{fmt.Sprintf(format, a...)} }
 
-// RT is what the mover needs from rtorrent; *rt.Client satisfies it.
+// RT is what the mover needs from the client: the filesystem work in
+// client.FS and the three core calls it makes on a torrent.
 type RT interface {
-	Exists(ctx context.Context, p string) (bool, error)
-	Device(ctx context.Context, p string) (string, error)
-	MountTarget(ctx context.Context, p string) (string, error)
-	Directory(ctx context.Context, hash string) (string, error)
-	MkdirAll(ctx context.Context, p string) error
-	RenameNoClobber(ctx context.Context, src, dst string) error
-	CopyTree(ctx context.Context, src, dst, marker string) error
-	RemoveTree(ctx context.Context, p string) error
-	TreeStats(ctx context.Context, p string) (files int, bytes int64, err error)
-	DiskUsage(ctx context.Context, p string) (total, free int64, err error)
-	SetDirectory(ctx context.Context, hash, dir string) error
+	client.FS
 	SetLabel(ctx context.Context, hash, label string) error
 	Start(ctx context.Context, hash string) error
 	Stop(ctx context.Context, hash string) error
-	DefaultDir(ctx context.Context) (string, error)
-	Protect(paths ...string)
-	Protected() []string
 }
 
 // Option changes how New builds a Mover.

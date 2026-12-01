@@ -16,11 +16,11 @@ import (
 	"getagos.app/agos/internal/adder"
 	"getagos.app/agos/internal/attention"
 	"getagos.app/agos/internal/auth"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/feeds"
 	"getagos.app/agos/internal/mover"
 	"getagos.app/agos/internal/queue"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/state"
 	"getagos.app/agos/internal/unstick"
 )
@@ -40,7 +40,7 @@ const (
 type Deps struct {
 	Store  *state.Store
 	Queue  *queue.Queue
-	RT     *rt.Client
+	Client client.Client
 	Mover  *mover.Mover
 	DB     *db.DB
 	Auth   *auth.Service
@@ -77,9 +77,9 @@ type Deps struct {
 	// DetailTimeout bounds the file, peer and tracker lists, the only
 	// handlers that wait on rtorrent.
 	DetailTimeout time.Duration
-	// RTAddress is where rtorrent is reached, such as "unix:/run/rtorrent.sock"
+	// ClientAddress is where the client is reached, such as "unix:/run/rtorrent.sock"
 	// or "tcp:127.0.0.1:5000". Settings shows it read-only. Empty leaves it out.
-	RTAddress string
+	ClientAddress string
 	// Base is the path Agos is served under behind a reverse proxy, as
 	// NormalizeBase writes it: "" for the root, or "/agos". Every route lives
 	// under it, and anything outside it is a 404.
@@ -135,7 +135,7 @@ func New(deps Deps) http.Handler {
 		deps.DetailTimeout = defaultDetail
 	}
 	if deps.Adder == nil {
-		deps.Adder = adder.New(adder.Config{Client: deps.RT, Queue: deps.Queue, DB: deps.DB, Store: deps.Store, Clock: deps.Clock, Logger: deps.Logger})
+		deps.Adder = adder.New(adder.Config{Client: deps.Client, Queue: deps.Queue, DB: deps.DB, Store: deps.Store, Clock: deps.Clock, Logger: deps.Logger})
 	}
 	if deps.Kick == nil {
 		deps.Kick = func() {}
@@ -194,16 +194,16 @@ func New(deps Deps) http.Handler {
 	s.mux.HandleFunc("PUT /api/limits", s.authed(s.putLimits))
 	s.mux.HandleFunc("GET /api/mover", s.authed(s.getMover))
 	s.mux.HandleFunc("PUT /api/mover", s.authed(s.putMover))
-	s.mux.HandleFunc("GET /api/torrents/{hash}/files", s.authed(s.detail(func(c *rt.Client) detailFunc {
+	s.mux.HandleFunc("GET /api/torrents/{hash}/files", s.authed(s.detail(func(c client.Client) detailFunc {
 		return func(r *http.Request, hash string) (any, error) { return c.Files(r.Context(), hash) }
 	})))
-	s.mux.HandleFunc("GET /api/torrents/{hash}/peers", s.authed(s.detail(func(c *rt.Client) detailFunc {
+	s.mux.HandleFunc("GET /api/torrents/{hash}/peers", s.authed(s.detail(func(c client.Client) detailFunc {
 		return func(r *http.Request, hash string) (any, error) { return c.Peers(r.Context(), hash) }
 	})))
-	s.mux.HandleFunc("GET /api/torrents/{hash}/trackers", s.authed(s.detail(func(c *rt.Client) detailFunc {
+	s.mux.HandleFunc("GET /api/torrents/{hash}/trackers", s.authed(s.detail(func(c client.Client) detailFunc {
 		return func(r *http.Request, hash string) (any, error) { return c.Trackers(r.Context(), hash) }
 	})))
-	s.mux.HandleFunc("GET /api/torrents/{hash}/info", s.authed(s.detail(func(c *rt.Client) detailFunc {
+	s.mux.HandleFunc("GET /api/torrents/{hash}/info", s.authed(s.detail(func(c client.Client) detailFunc {
 		return func(r *http.Request, hash string) (any, error) { return c.Info(r.Context(), hash) }
 	})))
 	s.mux.HandleFunc("GET /api/torrents/{hash}/file", s.authed(s.torrentFile))

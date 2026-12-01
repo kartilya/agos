@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"getagos.app/agos/internal/auth"
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 // torrentFile sends the .torrent file rtorrent keeps for a torrent; see
@@ -23,9 +23,9 @@ func (s *server) torrentFile(w http.ResponseWriter, r *http.Request, _ auth.User
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), s.deps.DetailTimeout)
 	defer cancel()
-	data, err := s.deps.RT.TorrentFile(ctx, hash)
+	data, err := s.deps.Client.TorrentFile(ctx, hash)
 	if err != nil {
-		if errors.Is(err, rt.ErrNoTorrentFile) {
+		if errors.Is(err, client.ErrNoTorrentFile) {
 			writeError(w, http.StatusNotFound, "Agos can't read this torrent's .torrent file from rtorrent's session folder.")
 		} else if r.Context().Err() == nil {
 			writeError(w, http.StatusServiceUnavailable, "rtorrent hasn't answered")

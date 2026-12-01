@@ -12,7 +12,6 @@ import (
 
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/queue"
-	"getagos.app/agos/internal/xmlrpc"
 )
 
 func (e *env) noQueueTraffic() func() {
@@ -285,7 +284,7 @@ func TestRemoveIsHarmlessToRunTwice(t *testing.T) {
 		e.fake.FS.MkdirAll("/data/dl")
 		e.fake.FS.WriteFile("/data/dl/Show.S01", 100)
 		tor, _ := e.store.Get("H1")
-		act, err := (&server{deps: Deps{DB: e.db, RT: e.client, Store: e.store, Clock: e.clock.Now}}).removeAction(tor, withData)
+		act, err := (&server{deps: Deps{DB: e.db, Client: e.client, Store: e.store, Clock: e.clock.Now}}).removeAction(tor, withData)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -311,7 +310,7 @@ func TestRemoveRetryAfterEraseStillDeletesTheData(t *testing.T) {
 	e.fake.FS.MkdirAll("/data/dl")
 	e.fake.FS.WriteFile("/data/dl/Show.S01", 100)
 	tor, _ := e.store.Get("H1")
-	act, _ := (&server{deps: Deps{DB: e.db, RT: e.client, Store: e.store, Clock: e.clock.Now}}).removeAction(tor, true)
+	act, _ := (&server{deps: Deps{DB: e.db, Client: e.client, Store: e.store, Clock: e.clock.Now}}).removeAction(tor, true)
 	// The first attempt got as far as the erase, whose reply was lost.
 	e.fake.DropReply("d.erase", 1, true)
 	if err := act.Do(context.Background()); !errors.Is(err, scgi.ErrTimeout) {
@@ -334,29 +333,9 @@ func TestRemoveStillReportsOtherFaults(t *testing.T) {
 	e.add(torrent("H1", "Show.S01"))
 	e.fake.Fail("d.erase", "disk on fire")
 	tor, _ := e.store.Get("H1")
-	act, _ := (&server{deps: Deps{DB: e.db, RT: e.client, Store: e.store, Clock: e.clock.Now}}).removeAction(tor, false)
+	act, _ := (&server{deps: Deps{DB: e.db, Client: e.client, Store: e.store, Clock: e.clock.Now}}).removeAction(tor, false)
 	if err := act.Do(context.Background()); err == nil || !strings.Contains(err.Error(), "disk on fire") {
 		t.Errorf("err = %v", err)
-	}
-}
-
-func TestNoSuchTorrentFault(t *testing.T) {
-	for msg, want := range map[string]bool{
-		"Could not find info-hash.":               true,
-		"could not find info-hash":                true,
-		"invalid parameters: info-hash not found": true,
-		"Method not defined":                      false,
-		"":                                        false,
-	} {
-		if got := isNoSuchTorrent(&xmlrpc.Fault{Code: -501, Message: msg}); got != want {
-			t.Errorf("fault %q: %v, want %v", msg, got, want)
-		}
-	}
-	if isNoSuchTorrent(errors.New("Could not find info-hash.")) {
-		t.Error("only an XML-RPC fault counts")
-	}
-	if isNoSuchTorrent(nil) {
-		t.Error("nil")
 	}
 }
 
@@ -364,7 +343,7 @@ func TestRemoveWithDataIsRefusedUntilTheDefaultFolderIsProtected(t *testing.T) {
 	e := newEnv(t, func(d *Deps) {
 		// A client that has not been told the default folder yet.
 		network, address := e0(d)
-		d.RT = rt.New(&scgi.Transport{Network: network, Address: address, Timeout: time.Second})
+		d.Client = rt.New(&scgi.Transport{Network: network, Address: address, Timeout: time.Second})
 	})
 	e.signIn()
 	x := torrent("H1", "Show")
@@ -425,7 +404,7 @@ func TestSharedFolderIsCheckedAgainJustBeforeTheDelete(t *testing.T) {
 	e := newEnv(t)
 	e.add(torrent("H1", "Show"))
 	e.fake.FS.MkdirAll("/data/dl/Show")
-	srv := &server{deps: Deps{DB: e.db, RT: e.client, Store: e.store, Clock: e.clock.Now}}
+	srv := &server{deps: Deps{DB: e.db, Client: e.client, Store: e.store, Clock: e.clock.Now}}
 	tor, _ := e.store.Get("H1")
 	act, err := srv.removeAction(tor, true)
 	if err != nil {
@@ -455,7 +434,7 @@ func TestSharedFolderIsCheckedAgainOnARetryAfterTheErase(t *testing.T) {
 	e := newEnv(t)
 	e.add(torrent("H1", "Show"))
 	e.fake.FS.MkdirAll("/data/dl/Show")
-	srv := &server{deps: Deps{DB: e.db, RT: e.client, Store: e.store, Clock: e.clock.Now}}
+	srv := &server{deps: Deps{DB: e.db, Client: e.client, Store: e.store, Clock: e.clock.Now}}
 	tor, _ := e.store.Get("H1")
 	act, err := srv.removeAction(tor, true)
 	if err != nil {
