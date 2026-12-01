@@ -3,7 +3,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 # web/node_modules can hold Go files of its own; keep them out of ./...
 GOPKGS = $(shell go list ./... | grep -v /node_modules/)
 
-.PHONY: check build web-deps web-build contract demo release faults
+.PHONY: check build web-deps web-build contract contract-qbit demo release faults
 
 web-deps:
 	cd web && npm ci
@@ -47,6 +47,25 @@ contract:
 	for v in $(CONTRACT_VERSIONS); do \
 	  echo "== rtorrent $$v"; \
 	  AGOS_RTORRENT_VERSION=$$v go test -tags contract -count=1 -timeout 15m ./test/contract/; \
+	done
+
+# The qBittorrent client against a real qBittorrent in Docker, once per pinned
+# image: the newest 4.6.x and the newest 5.x when the suite was written. The
+# tags are exact; see test/contract/qbit/README.md. Like contract, it is not
+# part of check, and the containers carry the same label, so one clean-up
+# handles both.
+QBIT_IMAGES ?= qbittorrentofficial/qbittorrent-nox:4.6.7-1 qbittorrentofficial/qbittorrent-nox:5.3.1-1
+
+contract-qbit:
+	@set -e; \
+	cleanup() { docker ps -aq --filter label=agos-contract | xargs docker rm -f >/dev/null 2>&1 || true; docker volume ls -q --filter label=agos-contract | xargs docker volume rm >/dev/null 2>&1 || true; }; \
+	trap cleanup EXIT INT TERM; cleanup; \
+	for i in $(QBIT_IMAGES); do \
+	  docker image inspect $$i >/dev/null 2>&1 || docker pull $$i; \
+	done; \
+	for i in $(QBIT_IMAGES); do \
+	  echo "== $$i"; \
+	  AGOS_QBITTORRENT_IMAGE=$$i go test -tags contract -count=1 -timeout 15m ./test/contract/qbit/; \
 	done
 
 # Builds for every platform the release ships. The interface is embedded, and

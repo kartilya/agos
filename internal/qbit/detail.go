@@ -189,7 +189,7 @@ func (c *Client) Trackers(ctx context.Context, hash string) ([]client.Tracker, e
 }
 
 // Info reads a torrent's comment, private flag, creation date and download
-// total. qBittorrent before 5.0 does not say whether a torrent is private.
+// total.
 func (c *Client) Info(ctx context.Context, hash string) (client.Info, error) {
 	body, err := c.get(ctx, "torrents/properties", hashQuery(hash))
 	if err != nil {

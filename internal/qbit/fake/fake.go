@@ -85,17 +85,18 @@ type Server struct {
 	ts      *httptest.Server
 	version string
 
-	mu        sync.Mutex
-	user      string
-	password  string
-	authOn    bool
-	sessions  map[string]bool
-	logins    int
-	slow      time.Duration
-	drops     map[string]int
-	loginBody string
-	calls     []Call
-	torrents  map[string]Torrent
+	mu          sync.Mutex
+	user        string
+	password    string
+	authOn      bool
+	sessions    map[string]bool
+	logins      int
+	slow        time.Duration
+	drops       map[string]int
+	loginBody   string
+	modernLogin bool
+	calls       []Call
+	torrents    map[string]Torrent
 
 	categories map[string]bool
 	files      map[string][]File
@@ -155,6 +156,16 @@ func (s *Server) ExpireSession() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.sessions = map[string]bool{}
+}
+
+// SetModernLogin makes the server answer as qBittorrent 5.3.1 (Web API 2.16.2)
+// does where 4.6.7 does not: 204 with no body for a right login and 401 for a
+// wrong one (4.6.7: 200 "Ok." and 200 "Fails."), and 204 from
+// torrents/addTrackers (4.6.7: 200).
+func (s *Server) SetModernLogin(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.modernLogin = on
 }
 
 // SetLoginBody makes every login answer 200 with this body, as a proxy's page
@@ -321,6 +332,10 @@ func (s *Server) login(w http.ResponseWriter, form url.Values) {
 		return
 	}
 	if s.authOn && (form.Get("username") != s.user || form.Get("password") != s.password) {
+		if s.modernLogin {
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
 		_, _ = w.Write([]byte("Fails."))
 		return
 	}
@@ -329,6 +344,10 @@ func (s *Server) login(w http.ResponseWriter, form url.Values) {
 	sid := hex.EncodeToString(b)
 	s.sessions[sid] = true
 	http.SetCookie(w, &http.Cookie{Name: "SID", Value: sid, Path: "/", HttpOnly: true})
+	if s.modernLogin {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	_, _ = w.Write([]byte("Ok."))
 }
 
@@ -533,6 +552,9 @@ func (s *Server) action(w http.ResponseWriter, api string, form url.Values, file
 			if u != "" {
 				s.trackers[hash] = append(s.trackers[hash], Tracker{URL: u, Status: 2})
 			}
+		}
+		if s.modernLogin {
+			w.WriteHeader(http.StatusNoContent)
 		}
 	case "torrents/properties":
 		if !known {

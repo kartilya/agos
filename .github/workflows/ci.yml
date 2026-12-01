@@ -47,3 +47,14 @@ jobs:
           cache-from: type=gha,scope=rtorrent-0.16.28
           cache-to: type=gha,mode=max,scope=rtorrent-0.16.28
       - run: make contract CONTRACT_BUILD=0
+  # The qBittorrent client against two pinned qBittorrent images. Needs Docker,
+  # so it is kept apart from check, like contract.
+  contract-qbit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+      - run: make contract-qbit

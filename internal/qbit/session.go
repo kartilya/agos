@@ -197,14 +197,16 @@ func (c *Client) doLogin(ctx context.Context) error {
 	}
 	text := strings.TrimSpace(string(body))
 	switch {
-	case status == http.StatusOK && text == "Ok.":
+	case (status == http.StatusOK && text == "Ok.") || (status == http.StatusNoContent && text == ""):
+		// 4.6.7 answers 200 "Ok."; 5.3.1 answers 204 with no body.
 		c.mu.Lock()
 		c.refused = false
 		c.gen++
 		c.mu.Unlock()
 		return nil
-	case (status == http.StatusOK && text == "Fails.") || status == http.StatusForbidden:
-		// 403 is qBittorrent banning this address.
+	case (status == http.StatusOK && text == "Fails.") || status == http.StatusUnauthorized || status == http.StatusForbidden:
+		// A wrong login is 200 "Fails." on 4.6.7 and 401 on 5.3.1; 403 is
+		// qBittorrent banning this address.
 		c.log.Warn("qbittorrent sign-in refused", "user", c.user, "status", status)
 		c.setRefused(true)
 		return signInRefused()
@@ -265,7 +267,7 @@ func (c *Client) callBody(ctx context.Context, method, path, ctype string, paylo
 			return nil, signInRefused()
 		}
 	}
-	if status != http.StatusOK {
+	if status < 200 || status > 299 { // 5.3.1 answers some actions 204
 		return nil, statusError(status, path)
 	}
 	return body, nil

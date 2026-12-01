@@ -3,6 +3,7 @@ package qbit
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -59,11 +60,47 @@ func (c *Client) TrackerHosts(ctx context.Context, hashes []string) (map[string]
 		return nil, err
 	}
 	for i := range rows {
-		if h := trackerHost(rows[i].Tracker); h != "" {
+		h := trackerHost(rows[i].Tracker)
+		if h == "" {
+			// qBittorrent 4.6.7 leaves "tracker" empty until a tracker has
+			// answered, where 5.3.1 names the first one at once. Ask for the
+			// torrent's own list. This costs one request per such torrent, so
+			// callers ask only for hashes whose host they do not know.
+			var ferr error
+			if h, ferr = c.firstTrackerHost(ctx, rows[i].Hash); ferr != nil {
+				// A dead connection or a done context ends the call. Any
+				// other failure skips this torrent: its hash is absent from
+				// the result, so it is asked again later. Nothing here logs
+				// a tracker address.
+				if ctx.Err() != nil || errors.Is(ferr, client.ErrUnavailable) || errors.Is(ferr, client.ErrSignInRefused) {
+					return nil, ferr
+				}
+				continue
+			}
+		}
+		if h != "" {
 			out[strings.ToUpper(rows[i].Hash)] = h
 		}
 	}
 	return out, nil
+}
+
+// firstTrackerHost is the host of the first real tracker a torrent has, "" if
+// there is none or the torrent is gone.
+func (c *Client) firstTrackerHost(ctx context.Context, hash string) (string, error) {
+	trackers, err := c.Trackers(ctx, hash)
+	if errors.Is(err, client.ErrNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	for _, t := range trackers {
+		if h := trackerHost(t.URL); h != "" {
+			return h, nil
+		}
+	}
+	return "", nil
 }
 
 // info calls torrents/info. A list of hashes goes in a POST body, since six

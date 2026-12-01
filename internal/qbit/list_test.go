@@ -218,3 +218,62 @@ func BenchmarkList6000(b *testing.B) {
 		}
 	}
 }
+
+// qBittorrent 4.6.7 leaves a torrent's "tracker" empty until a tracker has
+// answered, where 5.3.1 names the first one. TrackerHosts then reads the
+// torrent's own tracker list, and skips the DHT, PeX and LSD rows in it.
+func TestTrackerHostsFallsBackToTheTrackerList(t *testing.T) {
+	c, srv := listRig(t)
+	srv.Add(fake.Torrent{Hash: "aa", Tracker: ""})
+	srv.Add(fake.Torrent{Hash: "bb", Tracker: ""})
+	srv.SetTrackers("aa", []fake.Tracker{
+		{URL: "** [DHT] **"}, {URL: "** [PeX] **"}, {URL: "** [LSD] **"},
+		{URL: "http://Dead.Example:6969/announce?passkey=SECRET", Status: 1},
+	})
+	hosts, err := c.TrackerHosts(context.Background(), []string{"AA", "BB"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hosts) != 1 || hosts["AA"] != "dead.example" {
+		t.Fatalf("hosts %v", hosts)
+	}
+}
+
+// One torrent's tracker list failing for a reason of its own skips that
+// torrent; the hosts already found are returned.
+func TestTrackerHostsSkipsATorrentWhoseFallbackFails(t *testing.T) {
+	c, srv := listRig(t)
+	srv.Add(fake.Torrent{Hash: "aa", Tracker: "http://a.example/x"})
+	srv.Add(fake.Torrent{Hash: "bb", Tracker: ""})
+	srv.Add(fake.Torrent{Hash: "cc", Tracker: "http://c.example/x"})
+	srv.Fail("torrents/trackers", 400)
+	hosts, err := c.TrackerHosts(context.Background(), []string{"AA", "BB", "CC"})
+	if err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	if len(hosts) != 2 || hosts["AA"] != "a.example" || hosts["CC"] != "c.example" {
+		t.Fatalf("hosts %v", hosts)
+	}
+}
+
+// An unavailable client ends the call: more requests would go nowhere.
+func TestTrackerHostsEndsWhenTheClientIsUnavailable(t *testing.T) {
+	c, srv := listRig(t)
+	srv.Add(fake.Torrent{Hash: "aa", Tracker: "http://a.example/x"})
+	srv.Add(fake.Torrent{Hash: "bb", Tracker: ""})
+	srv.Add(fake.Torrent{Hash: "cc", Tracker: ""})
+	srv.Fail("torrents/trackers", 500)
+	hosts, err := c.TrackerHosts(context.Background(), []string{"AA", "BB", "CC"})
+	if !errors.Is(err, client.ErrUnavailable) || hosts != nil {
+		t.Fatalf("hosts %v, err %v", hosts, err)
+	}
+	n := 0
+	for _, call := range srv.Calls() {
+		if strings.HasSuffix(call.Path, "torrents/trackers") {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("%d tracker-list requests after the first failure, want 1", n)
+	}
+}

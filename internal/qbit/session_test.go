@@ -334,3 +334,55 @@ func TestOddLoginAnswerIsUnavailableNotRefused(t *testing.T) {
 		t.Fatal("refused state set")
 	}
 }
+
+// qBittorrent 5.3.1 answers torrents/addTrackers 204 where 4.6.7 answers 200;
+// both are success.
+func TestNoContentIsSuccess(t *testing.T) {
+	s := fake.New("2.16.2")
+	defer s.Close()
+	s.SetModernLogin(true)
+	s.Add(fake.Torrent{Hash: "aa", Name: "x", State: "pausedUP", Progress: 1})
+	c := newClient(t, s, "", "")
+	if err := c.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.AddTracker(context.Background(), "AA", "http://tracker.invalid/announce"); err != nil {
+		t.Fatalf("AddTracker: %v", err)
+	}
+	tr, err := c.Trackers(context.Background(), "AA")
+	if err != nil || len(tr) != 1 {
+		t.Fatalf("Trackers = %v, %v", tr, err)
+	}
+}
+
+// qBittorrent 5.3.1 answers a right login 204 with no body and a wrong one 401;
+// 4.6.7 answers 200 "Ok." and 200 "Fails.". Both are a sign-in, and a wrong
+// login is refused once and never retried.
+func TestModernLoginAnswers(t *testing.T) {
+	s := fake.New("2.16.2")
+	defer s.Close()
+	s.SetModernLogin(true)
+	s.SetLogin("admin", "pw")
+	if err := newClient(t, s, "admin", "pw").Connect(context.Background()); err != nil {
+		t.Fatalf("right login: %v", err)
+	}
+	c := newClient(t, s, "admin", "wrong")
+	before := s.Logins()
+	if err := c.Connect(context.Background()); !errors.Is(err, client.ErrSignInRefused) {
+		t.Fatalf("wrong login: %v", err)
+	}
+	if n := s.Logins() - before; n != 1 {
+		t.Fatalf("%d attempts after the wrong login, want 1", n)
+	}
+	for range 3 {
+		if _, err := c.List(context.Background()); !errors.Is(err, client.ErrSignInRefused) {
+			t.Fatalf("List after a refusal: %v", err)
+		}
+		if err := c.Connect(context.Background()); !errors.Is(err, client.ErrSignInRefused) {
+			t.Fatalf("Connect after a refusal: %v", err)
+		}
+	}
+	if n := s.Logins() - before; n != 1 {
+		t.Fatalf("%d attempts in all, want 1", n)
+	}
+}
