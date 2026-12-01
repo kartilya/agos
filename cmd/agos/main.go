@@ -1,4 +1,4 @@
-// Command agos serves the Agos interface for an rtorrent instance.
+// Command agos serves the Agos interface for an rtorrent or qBittorrent instance.
 package main
 
 import (
@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -33,6 +34,7 @@ import (
 	"getagos.app/agos/internal/follow"
 	"getagos.app/agos/internal/limits"
 	"getagos.app/agos/internal/mover"
+	"getagos.app/agos/internal/qbit"
 	"getagos.app/agos/internal/queue"
 	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/scgi"
@@ -67,9 +69,14 @@ type Config struct {
 	Listen  string
 	Data    string
 	Poll    time.Duration
-	Timeout time.Duration // how long any one call to rtorrent may take
+	Timeout time.Duration // how long any one call to the torrent client may take
 	Base    string        // path to serve under behind a proxy, "" or "/agos"
-	Version bool
+
+	// qBittorrent, chosen when QbtURL is set; Network and Address are then empty.
+	QbtURL      string
+	QbtUser     string
+	QbtPassword string // from the environment or a file, never from a flag
+	Version     bool
 }
 
 func parseConfig(args []string, env func(string) string) (Config, error) {
@@ -82,10 +89,14 @@ func parseConfig(args []string, env func(string) string) (Config, error) {
 		return def
 	}
 	rt := fl.String("rtorrent", env("AGOS_RTORRENT"), "rtorrent endpoint: unix:/path or tcp:host:port")
+	qbt := fl.String("qbittorrent", env("AGOS_QBITTORRENT"), "qBittorrent address: http://host:8080")
+	qbtUser := fl.String("qbittorrent-user", env("AGOS_QBITTORRENT_USER"), "qBittorrent user name")
+	qbtPassFile := fl.String("qbittorrent-password-file", "", "file holding qBittorrent's password")
 	listen := fl.String("listen", fromEnv("AGOS_LISTEN", "127.0.0.1:8177"), "address to serve on")
 	data := fl.String("data", fromEnv("AGOS_DATA", "./agos-data"), "data directory")
-	poll := fl.String("poll", fromEnv("AGOS_POLL", "5s"), "how often to ask rtorrent for changes")
-	timeout := fl.String("timeout", fromEnv("AGOS_RT_TIMEOUT", "10s"), "how long any one call to rtorrent may take")
+	poll := fl.String("poll", fromEnv("AGOS_POLL", "5s"), "how often to ask the torrent client for changes")
+	// AGOS_TIMEOUT is the general name; AGOS_RT_TIMEOUT still works and loses to it.
+	timeout := fl.String("timeout", fromEnv("AGOS_TIMEOUT", fromEnv("AGOS_RT_TIMEOUT", "10s")), "how long any one call to the torrent client may take")
 	base := fl.String("base", env("AGOS_BASE"), "path to serve under behind a reverse proxy, such as /agos")
 	ver := fl.Bool("version", false, "print the version and exit")
 	if err := fl.Parse(args); err != nil {
@@ -109,6 +120,28 @@ func parseConfig(args []string, env func(string) string) (Config, error) {
 	if cfg.Timeout, err = time.ParseDuration(*timeout); err != nil || cfg.Timeout <= 0 {
 		return Config{}, fmt.Errorf("--timeout %q is not a positive duration such as 10s", *timeout)
 	}
+	switch {
+	case *rt != "" && *qbt != "":
+		return Config{}, errors.New("Give --rtorrent or --qbittorrent, not both.")
+	case *rt == "" && *qbt == "":
+		return Config{}, errors.New("Say where the torrent client is: --rtorrent unix:/path or --qbittorrent http://host:8080.")
+	case *qbt != "":
+		addr := strings.TrimSpace(*qbt)
+		if _, err := qbit.New(qbit.Config{BaseURL: addr}); err != nil {
+			return Config{}, errors.New("--qbittorrent must look like http://host:8080")
+		}
+		if u, err := url.Parse(addr); err == nil && u.User != nil {
+			return Config{}, errors.New("Give the qBittorrent user name with --qbittorrent-user and the password with AGOS_QBITTORRENT_PASSWORD or --qbittorrent-password-file, not in the address.")
+		}
+		cfg.QbtURL, cfg.QbtUser = addr, *qbtUser
+		cfg.QbtPassword = env("AGOS_QBITTORRENT_PASSWORD")
+		if *qbtPassFile != "" { // the file wins when both are given
+			if cfg.QbtPassword, err = readPasswordFile(*qbtPassFile); err != nil {
+				return Config{}, err
+			}
+		}
+		return cfg, nil
+	}
 	network, address, ok := strings.Cut(*rt, ":")
 	if !ok || address == "" || (network != "unix" && network != "tcp") {
 		return Config{}, errors.New(`--rtorrent is required, as unix:/path/to.sock or tcp:host:port`)
@@ -120,6 +153,65 @@ func parseConfig(args []string, env func(string) string) (Config, error) {
 	}
 	cfg.Network, cfg.Address = network, address
 	return cfg, nil
+}
+
+// readPasswordFile reads the password, without one trailing newline. The error
+// names the path and says why, never what the file holds.
+func readPasswordFile(path string) (string, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		why := "it cannot be read"
+		switch {
+		case errors.Is(err, os.ErrNotExist):
+			why = "it does not exist"
+		case errors.Is(err, os.ErrPermission):
+			why = "permission denied"
+		}
+		return "", fmt.Errorf("--qbittorrent-password-file %s: %s", path, why)
+	}
+	s := strings.TrimSuffix(string(b), "\n")
+	return strings.TrimSuffix(s, "\r"), nil
+}
+
+// publicAddress is where the client is, with no credentials in it.
+func publicAddress(cfg Config) string {
+	if cfg.QbtURL == "" {
+		return cfg.Network + ":" + cfg.Address
+	}
+	u, err := url.Parse(cfg.QbtURL)
+	if err != nil {
+		return ""
+	}
+	u.User, u.RawQuery, u.Fragment = nil, "", ""
+	return u.String()
+}
+
+// buildClient makes the one client the rest of run works with.
+func buildClient(cfg Config, logger *slog.Logger) (client.Client, error) {
+	if cfg.QbtURL != "" {
+		return qbit.New(qbit.Config{BaseURL: cfg.QbtURL, User: cfg.QbtUser, Password: cfg.QbtPassword, Timeout: cfg.Timeout, Logger: logger})
+	}
+	return rt.New(&scgi.Transport{Network: cfg.Network, Address: cfg.Address, Timeout: cfg.Timeout}), nil
+}
+
+// connecter is a client that signs in and checks its version before use.
+type connecter interface {
+	Connect(ctx context.Context) error
+}
+
+// connect tries once. Neither outcome stops Agos: it serves and shows the state.
+func connect(ctx context.Context, c client.Client, user string, logger *slog.Logger) {
+	cc, ok := c.(connecter)
+	if !ok {
+		return
+	}
+	switch err := cc.Connect(ctx); {
+	case err == nil:
+	case errors.Is(err, client.ErrSignInRefused):
+		logger.Warn(c.Name()+" refused the sign-in; serving anyway", "user", user)
+	default:
+		logger.Warn(c.Name()+" is not answering yet; serving anyway", "err", err)
+	}
 }
 
 func checkHostPort(address string) error {
@@ -135,13 +227,19 @@ func checkHostPort(address string) error {
 
 func printUsage(w io.Writer) {
 	fmt.Fprint(w, `Usage: agos --rtorrent unix:/path/to.sock|tcp:host:port [options]
+       agos --qbittorrent http://host:8080 [options]
 
 Options (each also reads the environment variable named after it):
-  --rtorrent   rtorrent's endpoint, as unix:/path or tcp:host:port   AGOS_RTORRENT (required)
+  --rtorrent   rtorrent's endpoint, as unix:/path or tcp:host:port   AGOS_RTORRENT
+  --qbittorrent  qBittorrent's address, such as http://host:8080      AGOS_QBITTORRENT
+               Give exactly one of --rtorrent and --qbittorrent.
+  --qbittorrent-user           qBittorrent's user name                AGOS_QBITTORRENT_USER
+  --qbittorrent-password-file  file holding qBittorrent's password    (or AGOS_QBITTORRENT_PASSWORD)
   --listen     address to serve on                                    AGOS_LISTEN (default 127.0.0.1:8177)
   --data       directory for the database                             AGOS_DATA (default ./agos-data)
-  --poll       how often to ask rtorrent for changes                  AGOS_POLL (default 5s)
-  --timeout    how long any one call to rtorrent may take             AGOS_RT_TIMEOUT (default 10s)
+  --poll       how often to ask the torrent client for changes        AGOS_POLL (default 5s)
+  --timeout    how long any one call to the torrent client may take   AGOS_TIMEOUT (default 10s)
+               AGOS_RT_TIMEOUT also works; AGOS_TIMEOUT wins.
   --base       path to serve under behind a reverse proxy, such as    AGOS_BASE (default: the root, no base)
                /agos or /apps/agos. Every page and /api route then
                lives under it, and anything else answers 404. The
@@ -200,6 +298,9 @@ func sweepAfterFirstPoll(ctx context.Context, st sweeper, mv interface{ Sweep() 
 	mv.Sweep()
 }
 
+// clientKindKey is the setting that remembers which client the data was last used with.
+const clientKindKey = "client_kind"
+
 // rtorrent has every optional part, so every worker starts for it.
 var (
 	_ mover.RT              = (*rt.Client)(nil)
@@ -227,14 +328,25 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = rtTimeout
 	}
-	rtc := rt.New(&scgi.Transport{Network: cfg.Network, Address: cfg.Address, Timeout: cfg.Timeout})
-	// Everything but the rtorrent set-up below talks to c, and starts a worker
-	// only if c has what it needs.
-	var c client.Client = rtc
+	// Everything below talks to c, and starts a worker only if c has what it needs.
+	c, err := buildClient(cfg, logger)
+	if err != nil {
+		return err
+	}
+	if prev := database.GetDefault(clientKindKey, ""); prev != string(c.Kind()) {
+		if prev != "" {
+			logger.Info(fmt.Sprintf("client changed from %s to %s; follows, feeds and grabs are kept", prev, c.Kind()))
+		}
+		if err := database.Set(clientKindKey, string(c.Kind())); err != nil {
+			return fmt.Errorf("recording the client kind: %w", err)
+		}
+	}
 	store := state.New(c, database, time.Now)
 	// A removal with data judges from the current list whether another torrent
 	// keeps files in the same folder.
-	rtc.SetLister(func() []client.Torrent { return store.Snapshot().Torrents })
+	if l, ok := c.(interface{ SetLister(func() []client.Torrent) }); ok {
+		l.SetLister(func() []client.Torrent { return store.Snapshot().Torrents })
+	}
 	q := queue.New(queue.RealClock{})
 	// A torrent a removal took out is stale in the list until the next poll.
 	q.OnDone(api.MarkRemovedStale(store))
@@ -258,14 +370,23 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	// Give rtorrent a moment to name its default folder before the poller
 	// starts, but never hold the interface back for a hung one: a refused
 	// connection ends the wait at once.
-	firstTry := make(chan struct{})
-	spawn(func() { protectDefaultDir(workCtx, rtc, protectRetry, func() { close(firstTry) }) })
-	select {
-	case <-firstTry:
-	case <-time.After(protectWait):
-		logger.Warn("rtorrent hasn't answered; serving anyway and retrying in the background")
-	case <-ctx.Done():
+	if dd, ok := c.(defaultDirer); ok {
+		firstTry := make(chan struct{})
+		spawn(func() { protectDefaultDir(workCtx, dd, protectRetry, func() { close(firstTry) }) })
+		select {
+		case <-firstTry:
+		case <-time.After(protectWait):
+			logger.Warn("rtorrent hasn't answered; serving anyway and retrying in the background")
+		case <-ctx.Done():
+		}
 	}
+	// One sign-in try, never repeated here: a refused one is the client's state.
+	// It runs before the poller on purpose: Connect signs in directly, so a poll
+	// beside it could send a second sign-in with the same wrong credentials, and
+	// qBittorrent bans an address after five failures. The wait is at most --timeout.
+	tryCtx, cancelTry := context.WithTimeout(ctx, cfg.Timeout)
+	connect(tryCtx, c, cfg.QbtUser, logger)
+	cancelTry()
 	spawn(func() { store.Run(workCtx, cfg.Poll) })
 	spawn(func() { store.RunTrackers(workCtx, c, cfg.Poll) })
 	spawn(func() { q.Run(workCtx) })
@@ -359,7 +480,7 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 		Handler: api.New(api.Deps{
 			Adder: add, Poller: feedPoller, Kick: kickFollow, Store: store, Queue: q, Client: c, Mover: mv, DB: database, Auth: auth.New(database, time.Now),
 			Static: static, Clock: time.Now, Logger: logger, Disks: diskSource, Packs: packs, Stuck: stuck,
-			ClientAddress: cfg.Network + ":" + cfg.Address, Base: cfg.Base,
+			ClientAddress: publicAddress(cfg), Base: cfg.Base,
 		}),
 		ReadHeaderTimeout: headerTimeout,
 		BaseContext:       func(net.Listener) context.Context { return connCtx },

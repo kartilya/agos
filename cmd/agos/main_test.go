@@ -1,12 +1,16 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
+	"mime/multipart"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -16,6 +20,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"getagos.app/agos/internal/auth"
+	"getagos.app/agos/internal/db"
+	qfake "getagos.app/agos/internal/qbit/fake"
 	"getagos.app/agos/internal/rt/fake"
 	"getagos.app/agos/internal/state"
 )
@@ -202,16 +208,22 @@ func TestProtectDefaultDirStopsWithTheContext(t *testing.T) {
 
 func startRun(t *testing.T, cfg Config) (base string, stop func() error) {
 	t.Helper()
+	return startRunIn(t, cfg, t.TempDir(), slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+
+// startRunIn runs against the data folder dir and logs to logger.
+func startRunIn(t *testing.T, cfg Config, dir string, logger *slog.Logger) (base string, stop func() error) {
+	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	auth.BcryptCost = bcrypt.MinCost // bcrypt at the real cost is slow under -race
-	cfg.Data = t.TempDir()
+	cfg.Data = dir
 	cfg.Poll = 50 * time.Millisecond
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- run(ctx, cfg, ln, slog.New(slog.NewTextHandler(io.Discard, nil))) }()
+	go func() { done <- run(ctx, cfg, ln, logger) }()
 	return "http://" + ln.Addr().String(), func() error {
 		cancel()
 		select {
@@ -305,5 +317,310 @@ func TestSweepWaitsForTheFirstGoodPoll(t *testing.T) {
 	sweepAfterFirstPoll(context.Background(), st, mv, time.Millisecond)
 	if len(mv.n) != 1 {
 		t.Fatalf("swept %d times, want once, after rtorrent answered", len(mv.n))
+	}
+}
+
+func TestParseConfigNeedsExactlyOneClient(t *testing.T) {
+	_, err := parseConfig([]string{"--rtorrent", "tcp:h:1", "--qbittorrent", "http://h:8080"}, noEnv)
+	if err == nil || err.Error() != "Give --rtorrent or --qbittorrent, not both." {
+		t.Errorf("both: %v", err)
+	}
+	_, err = parseConfig(nil, noEnv)
+	if err == nil || err.Error() != "Say where the torrent client is: --rtorrent unix:/path or --qbittorrent http://host:8080." {
+		t.Errorf("neither: %v", err)
+	}
+	env := map[string]string{"AGOS_RTORRENT": "tcp:h:1", "AGOS_QBITTORRENT": "http://h:8080"}
+	if _, err = parseConfig(nil, func(k string) string { return env[k] }); err == nil {
+		t.Error("both in the environment should fail")
+	}
+}
+
+func TestParseConfigQbittorrent(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "pw")
+	if err := os.WriteFile(file, []byte("from file\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{"AGOS_QBITTORRENT_USER": "alma", "AGOS_QBITTORRENT_PASSWORD": "from env"}
+	get := func(k string) string { return env[k] }
+	cfg, err := parseConfig([]string{"--qbittorrent", "http://h:8080/qbt"}, get)
+	if err != nil || cfg.QbtURL != "http://h:8080/qbt" || cfg.QbtUser != "alma" || cfg.QbtPassword != "from env" {
+		t.Fatalf("env: %+v %v", cfg, err)
+	}
+	// The file wins over the environment, and loses one trailing newline.
+	cfg, err = parseConfig([]string{"--qbittorrent", "http://h:8080", "--qbittorrent-user", "bo", "--qbittorrent-password-file", file}, get)
+	if err != nil || cfg.QbtPassword != "from file" || cfg.QbtUser != "bo" {
+		t.Fatalf("file: %+v %v", cfg, err)
+	}
+	if err := os.WriteFile(file, []byte("a\n\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, _ = parseConfig([]string{"--qbittorrent", "http://h:8080", "--qbittorrent-password-file", file}, noEnv); cfg.QbtPassword != "a\n" {
+		t.Errorf("only one newline goes: %q", cfg.QbtPassword)
+	}
+	// An unreadable file names its path and nothing else.
+	missing := filepath.Join(t.TempDir(), "nope")
+	_, err = parseConfig([]string{"--qbittorrent", "http://h:8080", "--qbittorrent-password-file", missing}, get)
+	if err == nil || !strings.Contains(err.Error(), missing) || strings.Contains(err.Error(), "from env") {
+		t.Errorf("missing file: %v", err)
+	}
+	if _, err = parseConfig([]string{"--qbittorrent", "h:8080"}, noEnv); err == nil || !strings.Contains(err.Error(), "--qbittorrent") {
+		t.Errorf("bad address: %v", err)
+	}
+	if _, err = parseConfig([]string{"--qbittorrent", "http://h:8080", "--qbittorrent-password", "x"}, noEnv); err == nil {
+		t.Error("there must be no --qbittorrent-password flag")
+	}
+}
+
+func TestPasswordEnvIsNotEchoedByHelp(t *testing.T) {
+	env := map[string]string{"AGOS_QBITTORRENT_PASSWORD": "s3cret-pass", "AGOS_QBITTORRENT": "http://h:8080"}
+	if _, err := parseConfig([]string{"--help"}, func(k string) string { return env[k] }); !errors.Is(err, errHelp) {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	printUsage(&b)
+	if strings.Contains(b.String(), "s3cret-pass") {
+		t.Error("usage echoes the password")
+	}
+	for _, want := range []string{"--qbittorrent", "AGOS_QBITTORRENT_PASSWORD", "--qbittorrent-password-file", "AGOS_TIMEOUT"} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("usage lacks %s", want)
+		}
+	}
+}
+
+func TestTimeoutEnvNames(t *testing.T) {
+	parse := func(env map[string]string) time.Duration {
+		cfg, err := parseConfig([]string{"--rtorrent", "tcp:h:1"}, func(k string) string { return env[k] })
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg.Timeout
+	}
+	if d := parse(map[string]string{"AGOS_RT_TIMEOUT": "3s"}); d != 3*time.Second {
+		t.Errorf("AGOS_RT_TIMEOUT alone: %v", d)
+	}
+	if d := parse(map[string]string{"AGOS_TIMEOUT": "4s"}); d != 4*time.Second {
+		t.Errorf("AGOS_TIMEOUT alone: %v", d)
+	}
+	if d := parse(map[string]string{"AGOS_TIMEOUT": "4s", "AGOS_RT_TIMEOUT": "3s"}); d != 4*time.Second {
+		t.Errorf("AGOS_TIMEOUT must win: %v", d)
+	}
+}
+
+type lockedBuf struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuf) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *lockedBuf) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
+// call sends one request as a signed-in user and returns the status and body.
+func call(t *testing.T, base, method, path, ctype string, body []byte, cookie *http.Cookie) (int, []byte) {
+	t.Helper()
+	req, _ := http.NewRequest(method, base+path, bytes.NewReader(body))
+	req.Header.Set("X-Agos", "1")
+	if ctype != "" {
+		req.Header.Set("Content-Type", ctype)
+	}
+	if cookie != nil {
+		req.AddCookie(cookie)
+	}
+	res, err := httpClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	return res.StatusCode, b
+}
+
+func signIn(t *testing.T, base, path string) *http.Cookie {
+	t.Helper()
+	req, _ := http.NewRequest("POST", base+path, strings.NewReader(`{"name":"tala","password":"correct horse battery"}`))
+	req.Header.Set("X-Agos", "1")
+	res, err := httpClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != 200 || len(res.Cookies()) == 0 {
+		t.Fatalf("%s: %d", path, res.StatusCode)
+	}
+	return res.Cookies()[0]
+}
+
+func magnetBody(t *testing.T, hash string) (string, []byte) {
+	t.Helper()
+	var b bytes.Buffer
+	w := multipart.NewWriter(&b)
+	w.WriteField("links", "magnet:?xt=urn:btih:"+hash)
+	w.Close()
+	return w.FormDataContentType(), b.Bytes()
+}
+
+func TestRunAgainstQbittorrentServesAndKeepsThePasswordOutOfTheLog(t *testing.T) {
+	q := qfake.New("2.11.2")
+	defer q.Close()
+	q.SetLogin("alma", "s3cret-pass")
+	logs := &lockedBuf{}
+	base, stop := startRunIn(t, Config{QbtURL: q.URL(), QbtUser: "alma", QbtPassword: "s3cret-pass"}, t.TempDir(), slog.New(slog.NewTextHandler(logs, nil)))
+	cookie := signIn(t, base, "/api/setup")
+	if code, _ := call(t, base, "GET", "/api/shows", "", nil, cookie); code != 200 {
+		t.Errorf("GET /api/shows: %d", code)
+	}
+	if err := stop(); err != nil {
+		t.Errorf("shutdown: %v", err)
+	}
+	if strings.Contains(logs.String(), "s3cret-pass") {
+		t.Errorf("the log holds the password:\n%s", logs.String())
+	}
+}
+
+func TestRunWithARefusedSignInServesAndLogsOneLine(t *testing.T) {
+	q := qfake.New("2.11.2")
+	defer q.Close()
+	q.SetLogin("alma", "right-pass")
+	logs := &lockedBuf{}
+	base, stop := startRunIn(t, Config{QbtURL: q.URL(), QbtUser: "alma", QbtPassword: "wrong-pass"}, t.TempDir(), slog.New(slog.NewTextHandler(logs, nil)))
+	cookie := signIn(t, base, "/api/setup")
+	if code, _ := call(t, base, "GET", "/api/shows", "", nil, cookie); code != 200 {
+		t.Errorf("GET /api/shows: %d", code)
+	}
+	time.Sleep(300 * time.Millisecond) // several polls
+	if err := stop(); err != nil {
+		t.Errorf("shutdown: %v", err)
+	}
+	if q.Logins() != 1 {
+		t.Errorf("%d sign-in attempts, want 1: nothing may retry a refused sign-in", q.Logins())
+	}
+	out := logs.String()
+	if strings.Contains(out, "wrong-pass") || strings.Contains(out, "right-pass") {
+		t.Errorf("the log holds a password:\n%s", out)
+	}
+	if n := strings.Count(out, "refused the sign-in"); n != 1 {
+		t.Errorf("%d refused lines, want 1:\n%s", n, out)
+	}
+}
+
+func TestSwitchingClientKeepsFollowsAndGrabs(t *testing.T) {
+	const hash = "0123456789ABCDEF0123456789ABCDEF01234567"
+	dir := t.TempDir()
+	seed, err := db.Open(filepath.Join(dir, "agos.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	showID, err := seed.CreateShow(db.ShowRow{Name: "Example Show", Spec: `{"match":{"mode":"contains","words":["example","show"]}}`, Enabled: true, Source: "agos"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := seed.AddGrab(db.Grab{ShowID: showID, Episode: "S01E01", Hash: hash, Title: "Example.Show.S01E01", At: 1, State: "grabbed", Source: "agos"}); err != nil {
+		t.Fatal(err)
+	}
+	seed.Close()
+
+	rtf := fake.New(t)
+	rtf.SetDefaultDir("/data/dl")
+	network, address := rtf.Addr()
+	logs := &lockedBuf{}
+	logger := slog.New(slog.NewTextHandler(logs, nil))
+	base, stop := startRunIn(t, Config{Network: network, Address: address}, dir, logger)
+	signIn(t, base, "/api/setup")
+	if err := stop(); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(logs.String(), "client changed") {
+		t.Errorf("a first start is no change:\n%s", logs.String())
+	}
+
+	q := qfake.New("2.11.2")
+	defer q.Close()
+	q.Add(qfake.Torrent{Hash: hash, Name: "Example.Show.S01E01", State: "stalledUP", Progress: 1, Size: 10, SavePath: "/dl"})
+	q.SetFiles(hash, []qfake.File{{Name: "a.mkv", Size: 10}})
+	base, stop = startRunIn(t, Config{QbtURL: q.URL()}, dir, logger)
+	cookie := signIn(t, base, "/api/login")
+	if !strings.Contains(logs.String(), "client changed from rtorrent to qbittorrent; follows, feeds and grabs are kept") {
+		t.Errorf("no switch line:\n%s", logs.String())
+	}
+	var shows struct {
+		Shows []struct{ Name string } `json:"shows"`
+	}
+	code, body := call(t, base, "GET", "/api/shows", "", nil, cookie)
+	if code != 200 || json.Unmarshal(body, &shows) != nil || len(shows.Shows) != 1 || shows.Shows[0].Name != "Example Show" {
+		t.Errorf("GET /api/shows: %d %s", code, body)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		if c, _ := call(t, base, "GET", "/api/torrents/"+hash+"/files", "", nil, cookie); c == 200 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the poller never loaded the torrent")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	ctype, mp := magnetBody(t, strings.ToLower(hash))
+	code, body = call(t, base, "POST", "/api/torrents", ctype, mp, cookie)
+	if code != 200 || !strings.Contains(string(body), `"already_here"`) {
+		t.Errorf("a grab of a held hash in lower case: %d %s", code, body)
+	}
+	time.Sleep(100 * time.Millisecond)
+	for _, c := range q.Calls() {
+		if strings.HasSuffix(c.Path, "torrents/add") {
+			t.Errorf("a held torrent was added again")
+		}
+	}
+	if err := stop(); err != nil {
+		t.Errorf("shutdown: %v", err)
+	}
+	if n := strings.Count(logs.String(), "client changed"); n != 1 {
+		t.Errorf("%d switch lines, want 1", n)
+	}
+}
+
+func TestParseConfigRefusesCredentialsInTheAddress(t *testing.T) {
+	for _, addr := range []string{"http://alma:hunter2@h:8080", "http://alma@h:8080/qbt", " http://:hunter2@h:8080 "} {
+		_, err := parseConfig([]string{"--qbittorrent", addr}, noEnv)
+		if err == nil || !strings.Contains(err.Error(), "not in the address") {
+			t.Errorf("%q: %v", addr, err)
+			continue
+		}
+		if strings.Contains(err.Error(), "hunter2") || strings.Contains(err.Error(), "alma") || strings.Contains(err.Error(), "h:8080") {
+			t.Errorf("the error echoes the address: %v", err)
+		}
+	}
+	if cfg, err := parseConfig([]string{"--qbittorrent", "  http://h:8080  "}, noEnv); err != nil || cfg.QbtURL != "http://h:8080" {
+		t.Errorf("a padded address: %+v %v", cfg, err)
+	}
+}
+
+func TestRunWithQbittorrentDownServesAndLogsOneLine(t *testing.T) {
+	q := qfake.New("2.11.2")
+	dead := q.URL()
+	q.Close()
+	logs := &lockedBuf{}
+	base, stop := startRunIn(t, Config{QbtURL: dead, QbtUser: "alma", QbtPassword: "s3cret-pass"}, t.TempDir(), slog.New(slog.NewTextHandler(logs, nil)))
+	cookie := signIn(t, base, "/api/setup")
+	if code, _ := call(t, base, "GET", "/api/shows", "", nil, cookie); code != 200 {
+		t.Errorf("GET /api/shows: %d", code)
+	}
+	if err := stop(); err != nil {
+		t.Errorf("shutdown: %v", err)
+	}
+	out := logs.String()
+	if strings.Contains(out, "s3cret-pass") {
+		t.Errorf("the log holds the password:\n%s", out)
+	}
+	if n := strings.Count(out, "is not answering yet"); n != 1 {
+		t.Errorf("%d not-answering lines, want 1:\n%s", n, out)
 	}
 }
