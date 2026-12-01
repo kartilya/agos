@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Agos</title>
+    <meta name="color-scheme" content="light dark" />
+    <!-- The page colour in each mode (--bg in tokens.css); lib/mode.ts keeps it in step with the mode switch. -->
+    <meta name="theme-color" content="#e8ebed" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0b0e" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-title" content="Agos" />
+    <script src="/theme.js"></script>
+  </head>
+  <body>
+    <div id="root">
+      <!-- Painted before any script runs; React replaces it. Same shape as ShellSkeleton. -->
+      <div class="app" aria-busy="true" role="status" aria-label="Loading Agos">
+        <div class="rail" aria-hidden="true">
+          <div class="logo"></div>
+          <span class="sk-nav"></span><span class="sk-nav"></span><span class="sk-nav"></span><span class="sk-nav"></span>
+        </div>
+        <div class="col" aria-hidden="true">
+          <div class="top">
+            <div class="sk-head"><span class="sk-line" style="width: 120px; height: 20px"></span><span class="sk-line" style="width: 200px"></span></div>
+          </div>
+          <main><span class="sk-block"></span></main>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

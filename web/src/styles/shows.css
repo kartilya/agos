@@ -1,0 +1,231 @@
+/* Shows and the follow form. Selected choices use the neutral "pressed" look of
+   the Torrents filter bar (card on a sunk track), never blue. The only tints are
+   derived from tokens that already exist: the status chips are --ok and --warn
+   at 14% over --card, the same recipe as the red .banner in add.css. */
+
+.shows { display: grid; gap: var(--space-3); }
+.shows .tools { margin-bottom: 0; }
+.backlink { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); width: fit-content; color: var(--mut); font-weight: 500; text-decoration: none; }
+.backlink:hover { color: var(--ink); }
+
+/* list */
+.shows-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: 14px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); }
+.shows-banner p { margin: 0; }
+.shows-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-4); align-items: start; }
+.card.show { position: relative; display: grid; gap: 0; padding: var(--space-4) 18px; }
+.card.show header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.card.show h2 { font-size: 15px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.card.show header .switch { position: relative; z-index: 1; margin-inline-end: -6px; }
+.card-link { color: inherit; text-decoration: none; }
+.card-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-card); }
+.card-link:focus-visible { outline: none; }
+.card.show:has(.card-link:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.card.show:has(.card-link:hover) { box-shadow: var(--shadow), 0 0 0 1px var(--line); }
+.card.show .sentence { margin: 2px 0 var(--space-3); font-size: 13px; line-height: 1.45; color: var(--mut); }
+.card.show .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--space-3); }
+.card.show .status { margin: 2px 0 0; font-size: 12.5px; }
+.card.show .status.muted { color: var(--mut); }
+.card.show .status.warn { color: var(--warn-ink); font-weight: 500; }
+.inlink { position: relative; z-index: 1; color: var(--ac-ink); text-decoration: underline; text-underline-offset: 2px; }
+.shows-grid.sk .card { min-height: 168px; }
+.card.empty .btn { text-decoration: none; }
+
+/* the form */
+.grid.follow { grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 980px) { .grid.follow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.fld { border: 0; margin: 0; min-width: 0; padding: 24px 0 0; border-top: 1px solid var(--line); display: block; }
+.fld:first-child { border-top: 0; padding-top: 0; }
+/* A fieldset's legend straddles its top edge; floating it puts it inside the padding, so the space above a heading is the section gap. */
+.fld legend { float: inline-start; inline-size: 100%; padding: 0; margin: 0; }
+.fld legend + * { clear: both; }
+.fld legend, .fld .flabel { display: block; padding: 0; font-weight: 600; margin-bottom: 3px; }
+.fld .hint { display: block; margin: 0 0 10px; }
+.fld .error { margin: 6px 0 0; }
+.opt { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 18px; background: var(--sunk); max-width: 100%; }
+.opt button { min-height: 30px; padding: 0 12px; border-radius: 15px; color: var(--mut); font-size: 12.5px; }
+.opt button[aria-pressed='true'] { background: var(--card); color: var(--ink); font-weight: 500; box-shadow: var(--shadow), inset 0 0 0 1px color-mix(in oklab, var(--ink) 30%, transparent); }
+.opt button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.showfield { display: flex; gap: var(--space-2); align-items: flex-start; }
+.showfield .combo { flex: 1; min-width: 0; }
+.modesel select { height: var(--tap); }
+.combo { position: relative; }
+.inp { display: flex; align-items: center; gap: 9px; min-height: var(--tap); border-radius: 12px; background: var(--sunk); padding: 0 12px; box-shadow: inset 0 0 0 1px var(--line); }
+.inp:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.inp input { flex: 1; min-width: 0; height: 100%; min-height: calc(var(--tap) - 2px); border: 0; background: none; font: inherit; color: var(--ink); outline: none; }
+.inp input[aria-invalid='true'] { text-decoration: underline wavy var(--bad); text-underline-offset: 4px; }
+.inp:has(input[aria-invalid='true']) { box-shadow: inset 0 0 0 2px var(--bad); }
+.titles { position: absolute; z-index: 6; inset-inline: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; max-height: 300px; overflow: auto; border-radius: 12px; background: var(--card); box-shadow: 0 12px 32px -10px rgb(0 0 0 / 0.35), 0 0 0 1px var(--line); }
+.titles[hidden] { display: none; }
+.titles li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-height: var(--tap); padding: 6px 10px; border-radius: 9px; cursor: pointer; }
+.titles li[data-active], .titles li:hover { background: var(--sunk); }
+.titles li .t { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.titles li small { color: var(--mut); font-size: 12px; text-align: end; flex: none; max-width: 55%; }
+
+.sum { background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); border-radius: 14px; padding: 13px 15px; font-size: 14px; line-height: 1.5; margin-bottom: var(--space-4); min-height: 48px; }
+.pvcol .hd { margin-bottom: var(--space-2); }
+.pvcol .hd h2 { font-size: 14px; font-weight: 600; }
+.pvhead { margin: 0 0 var(--space-2); }
+.pvempty { margin: var(--space-3) 0 0; color: var(--mut); }
+[data-stale] .pvlist { opacity: 0.55; transition: opacity 0.15s; }
+.pvlist { list-style: none; margin: 0; padding: 0; }
+.pvrow { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px var(--space-3); align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line); }
+.pvlist > :first-child { border-top: 0; }
+.pvrow .do { display: inline-flex; align-items: center; justify-content: center; height: 21px; padding: 0 8px; border-radius: 7px; font-size: 11.5px; font-weight: 500; white-space: nowrap; background: var(--sunk); color: var(--mut); align-self: start; }
+.pvrow[data-do='grab'] .do { background: color-mix(in oklab, var(--ok) 14%, var(--card)); color: var(--ok-ink); }
+.pvrow[data-do='wait'] .do { background: color-mix(in oklab, var(--warn) 14%, var(--card)); color: var(--warn-ink); }
+.pvrow .what { margin: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-2); align-items: baseline; }
+.pvrow .what b { font-weight: 600; }
+.pvrow .why { color: var(--mut); font-size: 12.5px; }
+.pvrow .rel { grid-column: 2; color: var(--mut); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pvlist.sk .pvrow { align-items: center; }
+
+/* What it grabbed: the follow's own history, a page at a time. Same row rhythm as the preview above it. */
+.pvcol { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pvscroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+/* Two columns: the form sets the height and the right column fills exactly that (size containment keeps its
+   own content out of the row's height), so both panels end level. Its lists scroll inside their cards. */
+@media (min-width: 980px) {
+  .grid.follow { align-items: stretch; }
+  .pvcol { contain: size; }
+  .pvcol > .card { display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto; }
+  .pvcol > .card:last-child { flex: 1 1 0; }
+  .pvcol > .card:first-child:not(:last-child) { max-height: 42%; }
+  .pvcol > .card > * { flex: none; }
+  .pvcol .pvscroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .pvcol .pager { margin-top: auto; }
+}
+.grabs .hd h2 { font-size: 14px; font-weight: 600; }
+.grabs .hd h2:focus { outline: none; }
+.grabs .hd .r { font-variant-numeric: tabular-nums; }
+.grow { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; }
+.grow .what { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2); min-width: 0; }
+.grow .what b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.grow .at { margin-inline-start: auto; color: var(--mut); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.grow .do { display: inline-flex; align-items: center; height: 21px; padding: 0 8px; border-radius: 7px; font-size: 11.5px; font-weight: 500; white-space: nowrap; background: color-mix(in oklab, var(--warn) 14%, var(--card)); color: var(--warn-ink); }
+.grow .rel { color: var(--mut); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grow .why { color: var(--warn-ink); font-size: 12.5px; }
+.pvlist.sk .grow { border-top-color: transparent; }
+.graberr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.graberr .error { margin: 0; min-height: 0; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); color: var(--mut); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.pager .btn { margin-top: 0; }
+.pager .next .ic { transform: scaleX(-1); }
+
+/* Save, Cancel and Delete are the form card's own footer. It sticks to the bottom of the screen while the
+   form is taller than the screen, and never leaves the card. */
+.formbar { position: sticky; bottom: 0; z-index: 2; margin: var(--space-5) -18px calc(var(--space-4) * -1); padding: var(--space-3) 18px; background: var(--card); border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-card) var(--radius-card); }
+.formbar .error { margin: 0 0 var(--space-2); }
+.formbar .actions { margin-top: 0; align-items: center; }
+.formbar .delete { margin-inline-end: auto; }
+.show-form .btn.danger-text { color: var(--bad-ink); }
+.formbar .actions a.btn { text-decoration: none; }
+
+.wait.grab .a a.btn { text-decoration: none; }
+
+@media (max-width: 700px) {
+  /* Segmented groups: the segments share one row equally and their text wraps inside them. A group with
+     more than four (many feeds) stacks as a list of full-width segments instead. Never two rows in one track. */
+  .opt { display: flex; flex-wrap: nowrap; width: 100%; box-sizing: border-box; }
+  .opt button { flex: 1 1 0; min-width: 0; min-height: var(--tap); padding: 6px 8px; line-height: 1.25; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+  .opt[data-stack] { flex-direction: column; }
+  .opt[data-stack] button { flex: none; width: 100%; }
+  .showfield { flex-direction: column; align-items: stretch; }
+  .showfield .modesel select { width: 100%; }
+  .formbar { bottom: var(--rail-h, 64px); }
+  /* One row, so the sticky footer covers as little of the form as it can: Save takes the width that is left. */
+  .formbar .actions { display: flex; flex-wrap: nowrap; gap: var(--space-2); }
+  .formbar .actions .btn { margin: 0; justify-content: center; flex: none; }
+  .formbar .actions .btn[type='submit'] { flex: 1 1 auto; }
+  .pvrow { grid-template-columns: 82px minmax(0, 1fr); }
+  .pager .btn { min-height: var(--tap); }
+  .card.show .switch { min-height: var(--tap); }
+  .titles li { flex-wrap: wrap; }
+  .titles li small { max-width: none; text-align: start; }
+}
+@media (prefers-reduced-motion: reduce) { [data-stale] .pvlist { transition: none; } }
+
+/* Settings: Feeds and the ruTorrent import. No new colours: text uses --mut and
+   --warn-ink, fills use --sunk and --line, checkboxes take --ac like the switch. */
+.feed-line { display: block; overflow-wrap: anywhere; }
+.feed-addr { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.feed-line[data-tone='warn'] { display: flex; align-items: flex-start; gap: 6px; color: var(--warn-ink); font-weight: 500; }
+.feed-line[data-tone='warn'] .ic { flex: none; width: 14px; height: 14px; margin-top: 2px; }
+.feed-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.feed-acts .btn { min-height: var(--tap); }
+.feed-acts .btn.danger-text { color: var(--bad-ink); }
+.feed-new { display: grid; gap: var(--space-4); padding: var(--space-4) 0 var(--space-3); border-top: 1px solid var(--line); }
+.feed-new .field { gap: 2px; }
+.feed-new .field > .error { margin: 0; min-height: 0; }
+.feed-new .field > .error:empty { display: none; }
+.feed-new .hint { margin-bottom: 2px; }
+.feed-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.feed-pair .field input { width: 100%; }
+.feed-new .actions { margin-top: 0; display: flex; justify-content: flex-start; }
+.feed-new .actions .btn { min-height: var(--tap); }
+
+.imp-path .fline { align-items: stretch; }
+.imp-path .error { min-height: 0; }
+.imp-path .error:empty { display: none; }
+.imp-sks { display: grid; gap: 0; padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+.imp-sk { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px var(--space-3); padding: 12px 0; align-items: center; }
+.imp-sk .sk-box { grid-row: 1 / span 2; width: 20px; height: 20px; border-radius: 6px; background: var(--sunk); }
+.imp-sk .sk-line { grid-column: 2; }
+@media (prefers-reduced-motion: no-preference) { .imp-sk .sk-box { animation: pulse 1.4s ease-in-out infinite; } }
+.imp-result { display: grid; gap: var(--space-3); padding: var(--space-3) 0 var(--space-4); border-top: 1px solid var(--line); }
+.imp-sum { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.imp-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.imp-bar b { font-weight: 600; font-size: 13.5px; }
+.imp-bulk { display: flex; gap: var(--space-1); }
+.imp-bulk .btn { min-height: var(--tap); }
+/* The list scrolls inside its own box so the button below stays on screen. Shadows at the
+   top and bottom show when there is more to scroll to (scroll-state queries, with a
+   scroll-driven fallback). */
+.imp-scroll { max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; container-type: scroll-state; border-radius: 14px; background: var(--sunk); padding-inline: var(--space-3); }
+.imp-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.imp-scroll::before, .imp-scroll::after { content: ''; display: block; position: sticky; block-size: 0.75rem; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.2s; margin-inline: calc(var(--space-3) * -1); }
+.imp-scroll::before { inset-block-start: 0; margin-block-end: -0.75rem; background: radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.18), transparent); }
+.imp-scroll::after { inset-block-end: 0; margin-block-start: -0.75rem; background: radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.18), transparent); }
+@container scroll-state(scrollable: block-start) { .imp-scroll::before { opacity: 1; } }
+@container scroll-state(scrollable: block-end) { .imp-scroll::after { opacity: 1; } }
+@supports not (container-type: scroll-state) {
+  .imp-scroll::before, .imp-scroll::after { animation: imp-shadow linear both; animation-timeline: scroll(); }
+  .imp-scroll::before { animation-range: 0 2rem; }
+  .imp-scroll::after { animation-direction: reverse; animation-range: calc(100% - 2rem) 100%; }
+}
+@keyframes imp-shadow { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .imp-scroll::before, .imp-scroll::after { transition: none; } }
+.imp-list { list-style: none; margin: 0; padding: 0; }
+.imp-row { border-top: 1px solid var(--line); }
+.imp-list > :first-child { border-top: 0; }
+.imp-row label { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: 12px 0; min-height: var(--tap); cursor: pointer; }
+.imp-row input[type='checkbox'] { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--ac); }
+.imp-row input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.imp-row[data-known] label { cursor: default; }
+.imp-text { display: grid; gap: 2px; min-width: 0; }
+.imp-hand .imp-text { padding: 12px 0 12px calc(22px + var(--space-3)); }
+.imp-text b { font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
+.imp-text small { color: var(--mut); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.imp-row[data-known] .imp-text b { color: var(--mut); }
+.imp-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; margin-inline-end: 4px; border-radius: 7px; font-size: 11.5px; font-weight: 500; background: var(--card); color: var(--mut); box-shadow: inset 0 0 0 1px var(--line); }
+.imp-text code { font: 11.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--mut); background: var(--card); padding: 3px 7px; border-radius: 6px; overflow-wrap: anywhere; justify-self: start; }
+.imp-hand-title { padding: var(--space-4) 0 var(--space-1); border-top: 1px solid var(--line); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--mut); }
+.imp-note { margin: 0; color: var(--mut); font-size: 12px; line-height: 1.5; }
+.imp-problem { margin: 0; color: var(--warn-ink); font-weight: 500; }
+.imp-result .actions { margin-top: var(--space-1); display: flex; justify-content: flex-start; }
+.imp-result .actions .btn { min-height: var(--tap); }
+.imp-done { margin: 0; padding: 14px 0; border-top: 1px solid var(--line); color: var(--mut); }
+.imp-done a { color: var(--ac-ink); text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 700px) {
+  .feed-pair { grid-template-columns: minmax(0, 1fr); }
+  .feed-new .actions .btn, .imp-result .actions .btn { width: 100%; justify-content: center; }
+  .imp-path .fline { flex-wrap: nowrap; }
+  .imp-hand .imp-text { padding-inline-start: 0; }
+}
+@media (max-width: 700px) {
+  /* The switch sits in the actions line under the text, not beside it (it would squeeze the name and address). */
+  .srow[data-stack]:has(.feed-acts) { grid-template-columns: 32px minmax(0, 1fr); }
+  .srow[data-stack]:has(.feed-acts) > .sctl { grid-column: 2; margin-top: var(--space-2); }
+}
+
+/* The quiet line under the Name field after a pasted torrent name was read. */
+.fld .hint.readline { margin: var(--space-2) 0 10px; }

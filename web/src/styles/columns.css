@@ -1,0 +1,110 @@
+/* Choosing the table's columns (components/ColumnChooser.tsx), and the table
+   when the chosen columns need more room than the page has. */
+.round.flat.colbtn {
+  anchor-name: --columns;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+}
+.colpanel {
+  border: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow), 0 0 0 1px var(--line);
+  width: 220px;
+  font-size: 13px;
+}
+.colpanel ul {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+}
+.colpanel label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.colpanel label:hover {
+  background: var(--sunk);
+}
+.colpanel .linkbtn {
+  margin-left: var(--space-2);
+}
+/* Under the button, right edges in line. Without anchor positioning the
+   browser's own placement stays: the middle of the screen. */
+@supports (position-area: block-end) {
+  .colpanel {
+    position-anchor: --columns;
+    inset: auto;
+    margin: var(--space-2) 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+/* Without the Popover API the table keeps its usual columns. */
+@supports not selector(:popover-open) {
+  .colbtn,
+  .colpanel {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .colpanel {
+    transition: opacity 0.14s ease-out, translate 0.14s ease-out, display 0.14s allow-discrete, overlay 0.14s allow-discrete;
+    opacity: 0;
+    translate: 0 -4px;
+  }
+  .colpanel:popover-open {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@starting-style {
+  .colpanel:popover-open {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+/* More columns than fit: the table keeps its width and scrolls in its card,
+   and the name stays put at the left edge. */
+@media (min-width: 1001px) {
+  .listwrap[data-scrolls] {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .listwrap[data-scrolls]:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .listwrap[data-scrolls] table {
+    min-width: var(--need);
+  }
+  .listwrap[data-scrolls] .c-tick,
+  .listwrap[data-scrolls] .c-name {
+    position: sticky;
+    z-index: 1;
+  }
+  /* Low specificity, so a hovered or selected row still colours these cells. */
+  :where(.listwrap[data-scrolls]) :where(.c-tick, .c-name) {
+    background: var(--card);
+  }
+  .listwrap[data-scrolls] .c-tick {
+    left: 0;
+  }
+  .listwrap[data-scrolls] .c-name {
+    left: 44px;
+    box-shadow: 1px 0 0 var(--line);
+  }
+  .listwrap[data-scrolls] thead .c-tick,
+  .listwrap[data-scrolls] thead .c-name {
+    z-index: 2;
+  }
+}

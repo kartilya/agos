@@ -1,0 +1,76 @@
+# Agos
+
+> Agos is a free, modern web interface for rtorrent, the BitTorrent client. It follows your shows, picks the best copy, files what finishes, and stays quick when rtorrent stalls. One file, for Linux and Mac. Version 0.1.0.
+
+## What it does
+
+- Follows shows from an RSS feed: takes the best copy of each episode, and waits a while for a better one instead of grabbing every release.
+- Stays usable when rtorrent stalls: shows the last state it knew, says so, and holds clicks until rtorrent answers.
+- Files finished downloads by label: a download moves to its label's folder when it finishes.
+- Saved rules with a preview: lists every torrent a rule would touch before it runs.
+- Fast with large libraries: with 6,000 torrents loaded, the list is on screen in under a tenth of a second (Chrome, Agos on the same machine).
+- Light and dark, and fits a phone.
+
+## Install
+
+```
+curl -LO https://dl.getagos.app/v0.1.0/agos-linux-amd64 && chmod +x agos-linux-amd64
+./agos-linux-amd64 --rtorrent unix:/path/to/rtorrent.sock
+```
+
+Then open http://127.0.0.1:8177 and create a login. `--rtorrent` also takes `tcp:host:port`. `--listen` changes the address, `--data` the database folder, and `--base /agos` serves it under a path behind a reverse proxy.
+
+## Downloads
+
+- [Linux, x86-64](https://dl.getagos.app/v0.1.0/agos-linux-amd64): most servers and seedboxes
+- [Linux, ARM64](https://dl.getagos.app/v0.1.0/agos-linux-arm64)
+- [Mac, Apple Silicon](https://dl.getagos.app/v0.1.0/agos-darwin-arm64)
+- [SHA-256 checksums](https://dl.getagos.app/v0.1.0/SHA256SUMS)
+- [Terms](https://dl.getagos.app/v0.1.0/LICENSE.txt)
+- [Licences of the software inside](https://dl.getagos.app/v0.1.0/THIRD-PARTY-NOTICES.txt)
+
+## Compared with Flood and ruTorrent (November 2026)
+
+| | Agos | Flood | ruTorrent |
+|---|---|---|---|
+| To install | One file | One file, or Node.js | A web server and PHP |
+| Works with | rtorrent | rtorrent, qBittorrent, Transmission | rtorrent |
+| Shows from a feed | Follows a show and takes the best copy | Feeds with download rules | Feeds with filters, as a plugin |
+| Finished downloads | Filed by label | Moved by hand | Filed by label, as a plugin |
+| Add-ons | None | None | Plugins |
+
+## Questions
+
+### What is Agos?
+
+Agos is a free, modern web interface for rtorrent, the BitTorrent client. You open it in a browser to add, watch and manage torrents. It is one file with nothing else to install, and it runs on Linux and on Apple Silicon Macs.
+
+### Is Agos a replacement for ruTorrent?
+
+Yes. Agos covers the torrent list, labels, feeds and filing finished downloads, and needs no web server, PHP or plugins. It can run beside ruTorrent against the same rtorrent, so you can try it before you switch.
+
+### How is Agos different from Flood?
+
+Flood also works with qBittorrent and Transmission; Agos works with rtorrent only. Agos follows a show and takes the best copy of each episode, and moves a finished download to its label's folder. In Flood you write download rules for a feed and move finished downloads by hand.
+
+### Does Agos work with qBittorrent, Transmission or Deluge?
+
+No. Agos works with rtorrent only.
+
+### Is Agos free? Is it open source?
+
+Agos is free to use. Its source code is not published.
+
+### What do I need to run Agos?
+
+A running rtorrent that Agos can reach over its SCGI socket or port, and a 64-bit Linux machine (x86-64 or ARM64) or an Apple Silicon Mac. There is nothing else to install: no web server, PHP, Node.js or database server. It doesn't need root.
+
+### Can I run Agos on a seedbox or behind a reverse proxy?
+
+Yes. Agos runs under your own user and listens on 127.0.0.1:8177 unless you set --listen. With --base /agos it serves under that path behind nginx or another proxy.
+
+## Links
+
+- [Website](https://getagos.app/)
+
+Agos is not affiliated with rtorrent or ruTorrent. The name is Tagalog for a current, the flow of water.

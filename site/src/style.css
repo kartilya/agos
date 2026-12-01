@@ -1,0 +1,679 @@
+/* Mona Sans, bundled (SIL Open Font License; see public/fonts/MonaSans-OFL.txt): the app's own face. */
+@font-face {
+  font-family: 'Mona Sans';
+  src: url('/fonts/MonaSans-latin.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Mona Sans';
+  src: url('/fonts/MonaSans-latin-ext.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* The app's trio: two quiet colours and one loud one (web/src/styles/tokens.css). */
+  --ql: #e8ebed;
+  --qd: #17191d;
+  --ac: #244cff; /* hsl(229 100% 57%) */
+
+  /* Monochromatic from --ac: hue 229 and saturation 100% kept, lightness stepped. Nothing else is coloured. */
+  --ac-deep: hsl(229 100% 43%);
+  --ac-night: hsl(229 100% 27%);
+  --ac-pale: hsl(229 100% 78%);
+
+  --bg: light-dark(var(--ql), color-mix(in oklab, var(--qd), #000 30%));
+  --ink: light-dark(var(--qd), var(--ql));
+  --card: light-dark(color-mix(in oklab, var(--ql), #fff 74%), color-mix(in oklab, var(--qd), var(--ql) 5%));
+  --mut: color-mix(in oklab, var(--ink) 74%, var(--bg));
+  --line: color-mix(in oklab, var(--ink) 13%, transparent);
+  --link: light-dark(color-mix(in oklab, var(--ac) 78%, var(--qd)), var(--ac-pale));
+
+  --gutter-l: max(clamp(20px, 5vw, 64px), env(safe-area-inset-left, 0px));
+  --gutter-r: max(clamp(20px, 5vw, 64px), env(safe-area-inset-right, 0px));
+  --wide: 1120px;
+  --tap: 44px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --font: 'Mona Sans', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  accent-color: var(--ac);
+  scrollbar-color: color-mix(in oklab, var(--ink) 45%, var(--bg)) var(--bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: auto;
+  -webkit-text-size-adjust: 100%;
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1.0625rem/1.6 var(--font);
+  /* A fallback face is drawn at Mona Sans's x-height, so the swap doesn't move the text. */
+  font-size-adjust: from-font;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: var(--ac);
+  color: #fff;
+}
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+a {
+  color: var(--link);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 0.08em;
+}
+h1,
+h2 {
+  margin: 0;
+  text-wrap: balance;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: absolute;
+  left: var(--gutter-l);
+  top: 12px;
+  z-index: 5;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--qd);
+  translate: 0 -200%;
+  &:focus-visible {
+    translate: 0 0;
+  }
+}
+
+/* ---------- The hero: the logo's cobalt square, with its three waves let loose ---------- */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100svh;
+  padding: max(20px, env(safe-area-inset-top, 0px)) var(--gutter-r) max(24px, env(safe-area-inset-bottom, 0px))
+    var(--gutter-l);
+  overflow: clip;
+  color: #fff;
+  background: linear-gradient(180deg, var(--ac) 0%, var(--ac) 38%, var(--ac-deep) 78%, var(--ac-night) 100%);
+  --focus-on-blue: #fff;
+  & :focus-visible {
+    outline-color: #fff;
+  }
+  & ::selection {
+    background: #fff;
+    color: var(--ac-deep);
+  }
+}
+.current {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* The browser may skip this when it is far off screen; main.js stops the loop when it does. */
+  content-visibility: auto;
+  /* The water thins out toward the top, where the words are. */
+  mask-image: linear-gradient(180deg, transparent 0%, transparent 16%, #000 62%);
+}
+.current-still,
+.current-live {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.current-still {
+  top: 42%;
+  height: 58%;
+  transition: opacity 0.9s var(--ease);
+}
+.current-live {
+  opacity: 0;
+  transition: opacity 1.4s var(--ease);
+}
+.hero[data-water='live'] {
+  & .current-live {
+    opacity: 1;
+  }
+  & .current-still {
+    opacity: 0;
+  }
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  & ul {
+    display: flex;
+    gap: clamp(4px, 2vw, 20px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    padding: 0 10px;
+    color: #fff;
+    font-weight: 550;
+    text-decoration: none;
+    border-radius: 999px;
+    transition: background-color 0.2s;
+    &:hover {
+      background: rgb(255 255 255 / 0.14);
+    }
+  }
+  & .brand {
+    gap: 10px;
+    padding-left: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    &:hover {
+      background: none;
+    }
+    & svg {
+      corner-shape: squircle;
+    }
+  }
+  @media (max-width: 560px) {
+    & li:not(:last-child) {
+      display: none;
+    }
+  }
+}
+
+.hero-copy {
+  align-self: center;
+  max-width: 46rem;
+  padding-block: clamp(24px, 6vh, 72px) clamp(120px, 26vh, 300px);
+  & h1 {
+    font-size: clamp(2.9rem, 9.2vw, 6rem);
+    font-weight: 800;
+    line-height: 0.96;
+  }
+  & .lede {
+    max-width: 34rem;
+    margin-top: clamp(18px, 2.6vh, 28px);
+    font-size: clamp(1.1rem, 1.7vw, 1.35rem);
+    line-height: 1.45;
+    /* White on the cobalt is 6.3 : 1; this keeps the lede above 4.5 : 1 too. */
+    color: rgb(255 255 255 / 0.92);
+  }
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  margin-top: clamp(22px, 3.4vh, 36px);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ac-night);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgb(0 0 40 / 0.2), 0 14px 30px -14px rgb(0 0 40 / 0.55);
+  transition:
+    translate 0.25s var(--ease),
+    box-shadow 0.25s var(--ease);
+  &:hover {
+    translate: 0 -2px;
+    box-shadow: 0 2px 3px rgb(0 0 40 / 0.2), 0 20px 34px -14px rgb(0 0 40 / 0.6);
+  }
+  &:active {
+    translate: 0 0;
+  }
+  @media (max-width: 480px) {
+    width: 100%;
+    justify-content: center;
+  }
+}
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: #fff;
+  font-weight: 600;
+  @media (max-width: 480px) {
+    width: 100%;
+    justify-content: center;
+  }
+}
+.terms {
+  margin-top: 14px;
+  font-size: 0.95rem;
+  color: rgb(255 255 255 / 0.86);
+  /* The water runs behind this line; a halo of the hero's own blue keeps it readable. */
+  text-shadow: 0 0 10px var(--ac), 0 0 3px var(--ac);
+}
+.gloss {
+  max-width: 60%;
+  font-size: 0.95rem;
+  color: rgb(255 255 255 / 0.9);
+  text-shadow: 0 0 10px var(--ac-night), 0 0 3px var(--ac-night);
+  & i {
+    font-style: normal;
+    font-weight: 700;
+  }
+}
+.motion {
+  position: absolute;
+  right: var(--gutter-r);
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.45);
+  border-radius: 50%;
+  background: rgb(0 10 90 / 0.35);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  &:hover {
+    background: rgb(0 10 90 / 0.6);
+  }
+  & .i-play {
+    display: none;
+  }
+  &[data-paused] {
+    & .i-play {
+      display: block;
+    }
+    & .i-pause {
+      display: none;
+    }
+  }
+}
+
+/* ---------- The rest of the page: quiet, on the app's own ground ---------- */
+.band {
+  max-width: calc(var(--wide) + var(--gutter-l) + var(--gutter-r));
+  margin-inline: auto;
+  padding: clamp(72px, 12vh, 136px) var(--gutter-r) 0 var(--gutter-l);
+  & > h2 {
+    font-size: clamp(2rem, 5.2vw, 3.5rem);
+    font-weight: 750;
+  }
+}
+.claims {
+  margin: clamp(20px, 3vh, 32px) 0 0;
+  & > div {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 4px clamp(20px, 5vw, 72px);
+    padding-block: 14px;
+    border-top: 1px solid var(--line);
+    @media (max-width: 720px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  & dt {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  & dd {
+    margin: 0;
+    max-width: 62ch;
+    color: var(--mut);
+    font-size: 1rem;
+  }
+}
+
+/* Agos beside the two other rtorrent interfaces. Wide: a table. Narrow: one block per row, each value named. */
+.compare {
+  max-width: 54rem;
+  margin-top: clamp(20px, 3vh, 32px);
+  overflow-x: auto;
+  container-type: inline-size;
+  & table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1rem;
+  }
+  & th,
+  & td {
+    padding: 12px 16px 12px 0;
+    border-top: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+    font-weight: 400;
+  }
+  & thead td {
+    border-top: 0;
+  }
+  & thead th {
+    border-top: 0;
+    font-size: 0.875rem;
+    font-weight: 650;
+    color: var(--mut);
+  }
+  & tbody th {
+    width: 24%;
+    color: var(--mut);
+  }
+  & td {
+    color: var(--mut);
+  }
+  /* The one column that stands out. */
+  & thead th:nth-child(2),
+  & td:nth-child(2) {
+    color: var(--ink);
+    font-weight: 650;
+  }
+  & tbody tr:last-child > * {
+    border-bottom: 1px solid var(--line);
+  }
+}
+@container (width < 560px) {
+  .compare {
+    & table,
+    & tbody,
+    & tr,
+    & th,
+    & td {
+      display: block;
+    }
+    & thead {
+      display: none;
+    }
+    & tbody th {
+      width: auto;
+      padding-bottom: 4px;
+      font-size: 0.875rem;
+      font-weight: 650;
+    }
+    & td {
+      display: grid;
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      padding-block: 4px;
+      border-top: 0;
+      &::before {
+        color: var(--mut);
+        font-weight: 400;
+      }
+      &:last-child {
+        padding-bottom: 14px;
+      }
+    }
+    & td:nth-child(2)::before {
+      content: 'Agos';
+    }
+    & td:nth-child(3)::before {
+      content: 'Flood';
+    }
+    & td:nth-child(4)::before {
+      content: 'ruTorrent';
+    }
+    & tbody tr:last-child > * {
+      border-bottom: 0;
+    }
+  }
+}
+.fine {
+  max-width: 46rem;
+  margin-top: 12px;
+  color: var(--mut);
+  font-size: 0.875rem;
+}
+
+.shot {
+  & figure {
+    margin: 0;
+  }
+  & img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: clamp(12px, 2vw, 22px);
+    corner-shape: squircle;
+    border: 1px solid var(--line);
+    /* A 32-pixel copy of the screenshot, stretched: what shows until the real one arrives. */
+    background: var(--card) url('data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAACQAwCdASogABQAPu1gpk2ppSMiMAgBMB2JZ2c1AClKXAz/QJvgAP7oReFJa8s+iwt/nAFtFoGB4vPUl4j5I3PUVrACVvoWC4AAAA==') center / cover no-repeat;
+    box-shadow: 0 2px 4px rgb(0 0 0 / 0.05), 0 40px 70px -40px rgb(10 20 90 / 0.4);
+    @media (max-width: 640px) {
+      background-image: url('data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAABQBACdASoQACMAPu1sr1EppiQiqqgBMB2JQBhuC5491LEiqBQBe6/pgZYAAP72GVJPzFOdnbW5l8k4UgfoZFBZf91vm3kovPwnZiN8FbdVFWuvfaF+F1pY/LQSMGEM3gbdc0fD4p6I5XDTDZYvHHhSPM1NtfoCWA0QAA==');
+    }
+    @media (max-width: 640px) {
+      max-width: 360px;
+      margin-inline: auto;
+    }
+  }
+  & figcaption {
+    margin-top: 16px;
+    color: var(--mut);
+    font-size: 0.95rem;
+    @media (max-width: 640px) {
+      text-align: center;
+    }
+  }
+}
+
+.steps {
+  display: grid;
+  gap: clamp(20px, 3vh, 30px);
+  max-width: 46rem;
+  margin: clamp(28px, 5vh, 48px) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  & > li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 10px;
+    &::before {
+      content: counter(step);
+      grid-row: 1 / span 2;
+      display: grid;
+      place-items: center;
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--bg);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    & > * {
+      grid-column: 2;
+      min-width: 0;
+    }
+    & > p {
+      padding-top: 0.2rem;
+      font-size: 1.125rem;
+    }
+  }
+}
+pre {
+  margin: 0;
+  padding: 14px 18px;
+  overflow-x: auto;
+  border-radius: 14px;
+  background: var(--qd);
+  color: var(--ql);
+  border: 1px solid color-mix(in oklab, var(--ql) 12%, transparent);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  & code {
+    font-size: inherit;
+  }
+}
+.cmd {
+  position: relative;
+  & pre {
+    padding-right: 92px;
+  }
+}
+.copy {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  translate: 0 -50%;
+  min-width: 72px;
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--ql) 16%, var(--qd));
+  color: var(--ql);
+  font: 600 0.9rem var(--font);
+  cursor: pointer;
+  transition: background-color 0.2s;
+  &:hover {
+    background: color-mix(in oklab, var(--ql) 26%, var(--qd));
+  }
+  &:focus-visible {
+    outline-color: var(--ac-pale);
+  }
+}
+/* On a phone the command needs the whole width, so its button goes underneath, full width. */
+@media (width < 560px) {
+  .cmd pre {
+    padding-right: 16px;
+  }
+  .cmd .copy {
+    position: static;
+    translate: none;
+    width: 100%;
+    margin-top: 8px;
+  }
+}
+.aside {
+  max-width: 46rem;
+  margin-top: clamp(20px, 3vh, 32px);
+  color: var(--mut);
+  font-size: 1.125rem;
+}
+
+.builds {
+  max-width: 46rem;
+  margin: clamp(20px, 3vh, 32px) 0 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+  & li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px 20px;
+    min-height: 64px;
+    padding-block: 12px;
+    border-top: 1px solid var(--line);
+    @media (max-width: 560px) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      & code {
+        grid-column: 1;
+        grid-row: 2;
+      }
+      & .get {
+        grid-row: 1 / span 2;
+      }
+    }
+  }
+  & .os {
+    font-weight: 650;
+    font-size: 1.125rem;
+  }
+  & code {
+    color: var(--mut);
+  }
+  & .os small {
+    display: block;
+    color: var(--mut);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+  /* The one filled button: the build most people need. */
+  & .get.likely {
+    border-color: var(--ac);
+    background: var(--ac);
+    color: #fff;
+    &:hover {
+      background: var(--ac-deep);
+    }
+  }
+  & .get {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--link);
+    font-weight: 650;
+    text-decoration: none;
+    transition: background-color 0.2s var(--ease);
+    &:hover {
+      background: color-mix(in oklab, var(--link) 10%, transparent);
+    }
+  }
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  max-width: calc(var(--wide) + var(--gutter-l) + var(--gutter-r));
+  margin: clamp(72px, 12vh, 136px) auto 0;
+  padding: 24px var(--gutter-r) max(28px, env(safe-area-inset-bottom, 0px)) var(--gutter-l);
+  border-top: 1px solid var(--line);
+  color: var(--mut);
+  font-size: 0.95rem;
+}

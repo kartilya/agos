@@ -1,0 +1,502 @@
+[
+ {
+  "name": "tv finished over 3 weeks",
+  "sentence": {
+   "label": "TV",
+   "state": "finished",
+   "age": {
+    "clock": "finished",
+    "op": "more",
+    "n": 3,
+    "unit": "weeks"
+   },
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200
+  },
+  "now": 1800000000,
+  "want": true
+ },
+ {
+  "name": "finished 20 days ago is too recent",
+  "sentence": {
+   "label": "TV",
+   "state": "finished",
+   "age": {
+    "clock": "finished",
+    "op": "more",
+    "n": 3,
+    "unit": "weeks"
+   },
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798272000
+  },
+  "now": 1800000000,
+  "want": false
+ },
+ {
+  "name": "finished 0 never matches age",
+  "sentence": {
+   "label": "TV",
+   "state": "finished",
+   "age": {
+    "clock": "finished",
+    "op": "more",
+    "n": 3,
+    "unit": "weeks"
+   },
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 0
+  },
+  "now": 1800000000,
+  "want": false
+ },
+ {
+  "name": "other label",
+  "sentence": {
+   "label": "TV",
+   "state": "finished",
+   "age": {
+    "clock": "finished",
+    "op": "more",
+    "n": 3,
+    "unit": "weeks"
+   },
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "Movies",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200
+  },
+  "now": 1800000000,
+  "want": false
+ },
+ {
+  "name": "label empty matches no label",
+  "sentence": {
+   "label": "",
+   "state": "any",
+   "age": null,
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200
+  },
+  "now": 1800000000,
+  "want": true
+ },
+ {
+  "name": "label empty not TV",
+  "sentence": {
+   "label": "",
+   "state": "any",
+   "age": null,
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200
+  },
+  "now": 1800000000,
+  "want": false
+ },
+ {
+  "name": "label null any",
+  "sentence": {
+   "label": null,
+   "state": "any",
+   "age": null,
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "Whatever",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200
+  },
+  "now": 1800000000,
+  "want": true
+ },
+ {
+  "name": "hashing is not finished",
+  "sentence": {
+   "label": "TV",
+   "state": "finished",
+   "age": null,
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200,
+   "hashing": true
+  },
+  "now": 1800000000,
+  "want": false
+ },
+ {
+  "name": "arriving checking",
+  "sentence": {
+   "label": "TV",
+   "state": "arriving",
+   "age": null,
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": false,
+   "status": "checking",
+   "finished": 1798099200
+  },
+  "now": 1800000000,
+  "want": true
+ },
+ {
+  "name": "arriving downloading",
+  "sentence": {
+   "label": "TV",
+   "state": "arriving",
+   "age": null,
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": false,
+   "status": "downloading",
+   "finished": 1798099200
+  },
+  "now": 1800000000,
+  "want": true
+ },
+ {
+  "name": "problem error",
+  "sentence": {
+   "label": "TV",
+   "state": "problem",
+   "age": null,
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "error",
+   "finished": 1798099200
+  },
+  "now": 1800000000,
+  "want": true
+ },
+ {
+  "name": "problem seeding",
+  "sentence": {
+   "label": "TV",
+   "state": "problem",
+   "age": null,
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200
+  },
+  "now": 1800000000,
+  "want": false
+ },
+ {
+  "name": "seeding state",
+  "sentence": {
+   "label": "TV",
+   "state": "seeding",
+   "age": null,
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200
+  },
+  "now": 1800000000,
+  "want": true
+ },
+ {
+  "name": "stopped state",
+  "sentence": {
+   "label": "TV",
+   "state": "stopped",
+   "age": null,
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "stopped",
+   "finished": 1798099200
+  },
+  "now": 1800000000,
+  "want": true
+ },
+ {
+  "name": "added less than 2 days",
+  "sentence": {
+   "label": "TV",
+   "state": "any",
+   "age": {
+    "clock": "added",
+    "op": "less",
+    "n": 2,
+    "unit": "days"
+   },
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200,
+   "added": 1799913600
+  },
+  "now": 1800000000,
+  "want": true
+ },
+ {
+  "name": "added 0 never matches",
+  "sentence": {
+   "label": "TV",
+   "state": "any",
+   "age": {
+    "clock": "added",
+    "op": "less",
+    "n": 2,
+    "unit": "days"
+   },
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200,
+   "added": 0
+  },
+  "now": 1800000000,
+  "want": false
+ },
+ {
+  "name": "added over a month 31d",
+  "sentence": {
+   "label": "TV",
+   "state": "any",
+   "age": {
+    "clock": "added",
+    "op": "more",
+    "n": 1,
+    "unit": "months"
+   },
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200,
+   "added": 1797321600
+  },
+  "now": 1800000000,
+  "want": true
+ },
+ {
+  "name": "added over a month 29d",
+  "sentence": {
+   "label": "TV",
+   "state": "any",
+   "age": {
+    "clock": "added",
+    "op": "more",
+    "n": 1,
+    "unit": "months"
+   },
+   "ratio": null,
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200,
+   "added": 1797494400
+  },
+  "now": 1800000000,
+  "want": false
+ },
+ {
+  "name": "ratio 2 atLeast 2",
+  "sentence": {
+   "label": "TV",
+   "state": "any",
+   "age": null,
+   "ratio": {
+    "op": "atLeast",
+    "value": 2
+   },
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200,
+   "ratio": 2
+  },
+  "now": 1800000000,
+  "want": true
+ },
+ {
+  "name": "ratio 1.99 atLeast 2",
+  "sentence": {
+   "label": "TV",
+   "state": "any",
+   "age": null,
+   "ratio": {
+    "op": "atLeast",
+    "value": 2
+   },
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200,
+   "ratio": 1.99
+  },
+  "now": 1800000000,
+  "want": false
+ },
+ {
+  "name": "ratio 0.5 under 1",
+  "sentence": {
+   "label": "TV",
+   "state": "any",
+   "age": null,
+   "ratio": {
+    "op": "under",
+    "value": 1
+   },
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200,
+   "ratio": 0.5
+  },
+  "now": 1800000000,
+  "want": true
+ },
+ {
+  "name": "name matches case-insensitively",
+  "sentence": {
+   "label": null,
+   "state": "any",
+   "age": null,
+   "ratio": null,
+   "name": "rawr"
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200,
+   "name": "Show.S01.1080p-RAWR.mkv"
+  },
+  "now": 1800000000,
+  "want": true
+ },
+ {
+  "name": "name does not match",
+  "sentence": {
+   "label": null,
+   "state": "any",
+   "age": null,
+   "ratio": null,
+   "name": "rawr"
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200,
+   "name": "Show.S01-NTb"
+  },
+  "now": 1800000000,
+  "want": false
+ },
+ {
+  "name": "only one of two conditions holds",
+  "sentence": {
+   "label": "TV",
+   "state": "finished",
+   "age": {
+    "clock": "finished",
+    "op": "more",
+    "n": 3,
+    "unit": "weeks"
+   },
+   "ratio": {
+    "op": "atLeast",
+    "value": 2
+   },
+   "name": ""
+  },
+  "torrent": {
+   "label": "TV",
+   "complete": true,
+   "status": "seeding",
+   "finished": 1798099200,
+   "ratio": 1
+  },
+  "now": 1800000000,
+  "want": false
+ }
+]

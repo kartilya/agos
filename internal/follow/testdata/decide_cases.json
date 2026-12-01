@@ -1,0 +1,2375 @@
+[
+ {
+  "name": "three copies, window open",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795708200
+   },
+   {
+    "id": 3,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | DV | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.DV.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795708800
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795711200,
+  "want": [
+   {
+    "id": 1,
+    "do": "wait",
+    "reason": "Waiting until 9:40 pm in case a better copy is listed"
+   },
+   {
+    "id": 2,
+    "do": "wait",
+    "reason": "Waiting until 9:40 pm in case a better copy is listed"
+   },
+   {
+    "id": 3,
+    "do": "wait",
+    "reason": "Waiting until 9:40 pm in case a better copy is listed"
+   }
+  ]
+ },
+ {
+  "name": "three copies, at closing",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795708200
+   },
+   {
+    "id": 3,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | DV | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.DV.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795708800
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795729200,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "A better copy came 10 min later"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "Best of 3"
+   },
+   {
+    "id": 3,
+    "do": "skip",
+    "reason": "A better copy was already listed"
+   }
+  ]
+ },
+ {
+  "name": "three copies, after closing",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795708200
+   },
+   {
+    "id": 3,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | DV | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.DV.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795708800
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795732800,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "A better copy came 10 min later"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "Best of 3"
+   },
+   {
+    "id": 3,
+    "do": "skip",
+    "reason": "A better copy was already listed"
+   }
+  ]
+ },
+ {
+  "name": "unbeatable copy is grabbed inside the window",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 1080p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.1080p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | DV | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.DV.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707900
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795708200,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "A better copy came 5 min later"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "It cannot be bettered (2160p DV.HDR)"
+   }
+  ]
+ },
+ {
+  "name": "usual best remembered, plain 2160p waits",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [],
+  "best": {
+   "severance": {
+    "Resolution": "2160p",
+    "HDR": "DV.HDR"
+   }
+  },
+  "now": 1795708200,
+  "want": [
+   {
+    "id": 1,
+    "do": "wait",
+    "reason": "Waiting for the 2160p DV.HDR copy until 9:40 pm"
+   }
+  ]
+ },
+ {
+  "name": "usual best remembered, DV.HDR arrives 25 minutes later",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795708200
+   },
+   {
+    "id": 3,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | DV | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.DV.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795709100
+   }
+  ],
+  "had": [],
+  "best": {
+   "severance": {
+    "Resolution": "2160p",
+    "HDR": "DV.HDR"
+   }
+  },
+  "now": 1795709400,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "A better copy came 25 min later"
+   },
+   {
+    "id": 2,
+    "do": "skip",
+    "reason": "A better copy came 15 min later"
+   },
+   {
+    "id": 3,
+    "do": "grab",
+    "reason": "The usual best copy (2160p DV.HDR)"
+   }
+  ]
+ },
+ {
+  "name": "usual best remembered but it never arrives",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795708200
+   }
+  ],
+  "had": [],
+  "best": {
+   "severance": {
+    "Resolution": "2160p",
+    "HDR": "DV.HDR"
+   }
+  },
+  "now": 1795729200,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "A better copy came 10 min later"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "Best of 2"
+   }
+  ]
+ },
+ {
+  "name": "usual best 2160p DV.HDR but only 1080p allowed",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [
+    "1080p"
+   ],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 1080p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.1080p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | DV | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.DV.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707900
+   }
+  ],
+  "had": [],
+  "best": {
+   "severance": {
+    "Resolution": "2160p",
+    "HDR": "DV.HDR"
+   }
+  },
+  "now": 1795708200,
+  "want": [
+   {
+    "id": 1,
+    "do": "grab",
+    "reason": "The usual best copy (1080p)"
+   },
+   {
+    "id": 2,
+    "do": "skip",
+    "reason": "2160p is switched off"
+   }
+  ]
+ },
+ {
+  "name": "a single copy after the window",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795732800,
+  "want": [
+   {
+    "id": 1,
+    "do": "grab",
+    "reason": "The only copy"
+   }
+  ]
+ },
+ {
+  "name": "first copy",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "first",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795708200
+   },
+   {
+    "id": 3,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | DV | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.DV.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795708800
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795707660,
+  "want": [
+   {
+    "id": 1,
+    "do": "grab",
+    "reason": "The first copy"
+   },
+   {
+    "id": 2,
+    "do": "skip",
+    "reason": "Another copy was taken first"
+   },
+   {
+    "id": 3,
+    "do": "skip",
+    "reason": "Another copy was taken first"
+   }
+  ]
+ },
+ {
+  "name": "every copy",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "every",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795708200
+   },
+   {
+    "id": 3,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | DV | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.DV.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795708800
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795707660,
+  "want": [
+   {
+    "id": 1,
+    "do": "grab",
+    "reason": "You asked for every copy"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "You asked for every copy"
+   },
+   {
+    "id": 3,
+    "do": "grab",
+    "reason": "You asked for every copy"
+   }
+  ]
+ },
+ {
+  "name": "best with no wait takes the top one so far",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 0,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795708200
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795708260,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "A better copy was listed"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "Best of 2"
+   }
+  ]
+ },
+ {
+  "name": "720p is switched off",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [
+    "2160p",
+    "1080p"
+   ],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 720p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.720p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795711200,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "720p is switched off"
+   }
+  ]
+ },
+ {
+  "name": "unknown quality is switched off",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [
+    "2160p"
+   ],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.264 | WEB-DL ] [ Uploader: Anonymous ] [ Severance.S01E02.WEB-DL.H.264-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795711200,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "Unknown quality is switched off"
+   }
+  ]
+ },
+ {
+  "name": "pack when following the next episodes: a new release like any other",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "next",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - Season 2 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.Season2.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707605
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795711200,
+  "want": [
+   {
+    "id": 1,
+    "do": "wait",
+    "reason": "Waiting until 9:40 pm in case a better copy is listed"
+   }
+  ]
+ },
+ {
+  "name": "pack from this season on: the pack is taken instead of its episodes",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "season",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - Season 2 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.Season2.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S02E01 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S02E01.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 3,
+    "title": "Severance - S01E05 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E05.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795732800,
+  "want": [
+   {
+    "id": 1,
+    "do": "grab",
+    "reason": "The only copy"
+   },
+   {
+    "id": 2,
+    "do": "skip",
+    "reason": "The season pack is being taken instead"
+   },
+   {
+    "id": 3,
+    "do": "skip",
+    "reason": "Before your starting point"
+   }
+  ]
+ },
+ {
+  "name": "pack held: its episodes are had",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "season",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 2,
+    "title": "Severance - S02E01 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S02E01.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 4,
+    "title": "Severance - S02E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S02E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [
+   {
+    "episode": "severance|s02",
+    "link": "https://feed.example/old-pack",
+    "hash": "",
+    "at": 5
+   }
+  ],
+  "best": {},
+  "now": 1795732800,
+  "want": [
+   {
+    "id": 2,
+    "do": "skip",
+    "reason": "You already have this season's pack"
+   },
+   {
+    "id": 4,
+    "do": "skip",
+    "reason": "You already have this season's pack"
+   }
+  ]
+ },
+ {
+  "name": "an episode held: the season pack is still taken",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "season",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - Season 2 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.Season2.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [
+   {
+    "episode": "severance|s02e01",
+    "link": "https://feed.example/old-ep",
+    "hash": "",
+    "at": 5
+   }
+  ],
+  "best": {},
+  "now": 1795732800,
+  "want": [
+   {
+    "id": 1,
+    "do": "grab",
+    "reason": "The only copy"
+   }
+  ]
+ },
+ {
+  "name": "every copy takes the pack and the episodes",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "every",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "season",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - Season 2 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.Season2.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S02E01 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S02E01.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [
+   {
+    "episode": "severance|s02e01",
+    "link": "https://feed.example/old-ep",
+    "hash": "",
+    "at": 5
+   }
+  ],
+  "best": {},
+  "now": 1795732800,
+  "want": [
+   {
+    "id": 1,
+    "do": "grab",
+    "reason": "You asked for every copy"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "You asked for every copy"
+   }
+  ]
+ },
+ {
+  "name": "first copy: an episode held does not keep the pack away",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "first",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "season",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - Season 2 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.Season2.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [
+   {
+    "episode": "severance|s02e01",
+    "link": "https://feed.example/old-ep",
+    "hash": "",
+    "at": 5
+   }
+  ],
+  "best": {},
+  "now": 1795732800,
+  "want": [
+   {
+    "id": 1,
+    "do": "grab",
+    "reason": "The only copy"
+   }
+  ]
+ },
+ {
+  "name": "before the starting point",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "next",
+   "later": "ignore",
+   "label": "",
+   "since": 1795707700
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S01E03 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E03.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707800
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795732800,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "Before your starting point"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "The only copy"
+   }
+  ]
+ },
+ {
+  "name": "link already in history",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [
+   {
+    "episode": "severance|s01e02",
+    "link": "https://feed.example/t/1",
+    "hash": "AA",
+    "at": 1795707600
+   }
+  ],
+  "best": {},
+  "now": 1795732800,
+  "want": [
+   {
+    "id": 1,
+    "do": "had",
+    "reason": "Already grabbed"
+   }
+  ]
+ },
+ {
+  "name": "episode in history, ignore, held copy ranks higher",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 1080p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.1080p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795711200
+   }
+  ],
+  "had": [
+   {
+    "episode": "severance|s01e02",
+    "link": "https://feed.example/t/1",
+    "hash": "AA",
+    "at": 1795707600
+   }
+  ],
+  "best": {},
+  "now": 1795732800,
+  "want": [
+   {
+    "id": 1,
+    "do": "had",
+    "reason": "Already grabbed"
+   },
+   {
+    "id": 2,
+    "do": "skip",
+    "reason": "A better copy was already here"
+   }
+  ]
+ },
+ {
+  "name": "episode in history from elsewhere, ignore",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 2,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 1080p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.1080p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795711200
+   }
+  ],
+  "had": [
+   {
+    "episode": "severance|s01e02",
+    "link": "",
+    "hash": "BB",
+    "at": 1795707600
+   }
+  ],
+  "best": {},
+  "now": 1795732800,
+  "want": [
+   {
+    "id": 2,
+    "do": "skip",
+    "reason": "You already have this episode"
+   }
+  ]
+ },
+ {
+  "name": "episode in history, also, real step up",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "also",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 1080p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.1080p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | DV | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.DV.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795711200
+   },
+   {
+    "id": 3,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 1080p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.1080p.WEB-DL.REPACK.DDP5.1.H.265-GRP ]",
+    "seen": 1795714800
+   }
+  ],
+  "had": [
+   {
+    "episode": "severance|s01e02",
+    "link": "https://feed.example/t/1",
+    "hash": "AA",
+    "at": 1795707600
+   }
+  ],
+  "best": {},
+  "now": 1795732800,
+  "want": [
+   {
+    "id": 1,
+    "do": "had",
+    "reason": "Already grabbed"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "A better copy than the one you have"
+   },
+   {
+    "id": 3,
+    "do": "skip",
+    "reason": "You already have this episode"
+   }
+  ]
+ },
+ {
+  "name": "a loose match decides each series on its own",
+  "show": {
+   "match": {
+    "mode": "contains",
+    "words": [
+     "love",
+     "island"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 0,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Love Island (US) - S08E01 [ 2026 ] [ MKV | H.265 | WEB-DL | 1080p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Love.Island.US.S08E01.1080p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Love Island (UK) - S08E01 [ 2026 ] [ MKV | H.265 | WEB-DL | 1080p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Love.Island.UK.S08E01.1080p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707660
+   },
+   {
+    "id": 3,
+    "title": "Love Island VIPS - S08E01 [ 2026 ] [ MKV | H.265 | WEB-DL | 1080p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Love.Island.VIPS.S08E01.1080p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707720
+   },
+   {
+    "id": 4,
+    "title": "Love Island (US) - S08E01 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Love.Island.US.S08E01.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707780
+   },
+   {
+    "id": 5,
+    "title": "Severance - S01E02 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.S01E02.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795711200,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "A better copy was listed"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "The only copy"
+   },
+   {
+    "id": 3,
+    "do": "grab",
+    "reason": "The only copy"
+   },
+   {
+    "id": 4,
+    "do": "grab",
+    "reason": "Best of 2"
+   }
+  ]
+ },
+ {
+  "name": "a dated show",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "all",
+     "elite",
+     "wrestling",
+     "collision"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 0,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "All Elite Wrestling: Collision - 2026.11.21 [ 2026 ] [ MKV | H.265 | WEB-DL | 720p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ All.Elite.Wrestling:.Collision.2026.11.21.720p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "All Elite Wrestling: Collision - 2026.11.21 [ 2026 ] [ MKV | H.265 | WEB-DL | 1080p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ All.Elite.Wrestling:.Collision.2026.11.21.1080p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707660
+   },
+   {
+    "id": 3,
+    "title": "All Elite Wrestling: Collision - 2026.11.28 [ 2026 ] [ MKV | H.265 | WEB-DL | 720p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ All.Elite.Wrestling:.Collision.2026.11.28.720p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707720
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795711200,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "A better copy was listed"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "Best of 2"
+   },
+   {
+    "id": 3,
+    "do": "grab",
+    "reason": "The only copy"
+   }
+  ]
+ },
+ {
+  "name": "not an episode",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - Behind the Scenes [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p ] [ Uploader: Anonymous ] [ Severance.Behind.the.Scenes.1080p.WEB-DL.H.264-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795711200,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "Not an episode"
+   }
+  ]
+ },
+ {
+  "name": "a show's extra is its own release",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance - Behind the Scenes [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p ] [ Uploader: Anonymous ] [ Severance.Behind.the.Scenes.1080p.WEB-DL.H.264-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795711200,
+  "want": [
+   {
+    "id": 1,
+    "do": "wait",
+    "reason": "Waiting until 9:40 pm in case a better copy is listed"
+   }
+  ]
+ },
+ {
+  "name": "another show is not matched",
+  "show": {
+   "match": {
+    "mode": "is",
+    "words": [
+     "severance"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Severance Parody - S01E01 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Severance.Parody.S01E01.2160p.WEB-DL.DDP5.1.H.265-GRP ]",
+    "seen": 1795707600
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795711200,
+  "want": []
+ },
+ {
+  "name": "a film: three copies, window open",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "The.Odyssey.2026.2160p.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "The.Odyssey.2026.2160p.HDR.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795708200
+   },
+   {
+    "id": 3,
+    "title": "The.Odyssey.2026.2160p.DV.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795708800
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795711200,
+  "want": [
+   {
+    "id": 1,
+    "do": "wait",
+    "reason": "Waiting until 9:40 pm in case a better copy is listed"
+   },
+   {
+    "id": 2,
+    "do": "wait",
+    "reason": "Waiting until 9:40 pm in case a better copy is listed"
+   },
+   {
+    "id": 3,
+    "do": "wait",
+    "reason": "Waiting until 9:40 pm in case a better copy is listed"
+   }
+  ]
+ },
+ {
+  "name": "a film: three copies, after the window",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "The.Odyssey.2026.2160p.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "The.Odyssey.2026.2160p.HDR.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795708200
+   },
+   {
+    "id": 3,
+    "title": "The.Odyssey.2026.2160p.DV.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795708800
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795729200,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "A better copy of this release came 10 min later"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "Best of 3"
+   },
+   {
+    "id": 3,
+    "do": "skip",
+    "reason": "A better copy of this release was already listed"
+   }
+  ]
+ },
+ {
+  "name": "a film: a DV.HDR copy cannot be bettered",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "The.Odyssey.2026.2160p.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "The.Odyssey.2026.2160p.DV.HDR.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795707900
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795708200,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "A better copy of this release came 5 min later"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "It cannot be bettered (2160p DV.HDR)"
+   }
+  ]
+ },
+ {
+  "name": "a film: no wait",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 0,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "The.Odyssey.2026.2160p.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "The.Odyssey.2026.2160p.HDR.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795708200
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795708300,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "A better copy of this release was listed"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "Best of 2"
+   }
+  ]
+ },
+ {
+  "name": "a film: the usual of another series is not learned",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "The.Odyssey.2026.2160p.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795707600
+   }
+  ],
+  "had": [],
+  "best": {
+   "the odyssey 2026": {
+    "Resolution": "2160p",
+    "HDR": "SDR",
+    "Episode": "the odyssey 2026|s01e01"
+   }
+  },
+  "now": 1795707660,
+  "want": [
+   {
+    "id": 1,
+    "do": "wait",
+    "reason": "Waiting until 9:40 pm in case a better copy is listed"
+   }
+  ]
+ },
+ {
+  "name": "a film re-listed later is had",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "The.Odyssey.2026.2160p.HDR.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795797600
+   },
+   {
+    "id": 2,
+    "title": "The.Odyssey.2026.2160p.DV.HDR.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795797600
+   }
+  ],
+  "had": [
+   {
+    "episode": "the odyssey 2026|film",
+    "link": "https://feed.example/t/1",
+    "hash": "AA",
+    "at": 1795707600
+   }
+  ],
+  "best": {},
+  "now": 1795797660,
+  "want": [
+   {
+    "id": 1,
+    "do": "had",
+    "reason": "Already grabbed"
+   },
+   {
+    "id": 2,
+    "do": "skip",
+    "reason": "You already have this release"
+   }
+  ]
+ },
+ {
+  "name": "a film held elsewhere",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 2,
+    "title": "The.Odyssey.2026.2160p.DV.HDR.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795707600
+   }
+  ],
+  "had": [
+   {
+    "episode": "the odyssey 2026|film",
+    "link": "",
+    "hash": "BB",
+    "at": 1795707600
+   }
+  ],
+  "best": {},
+  "now": 1795707660,
+  "want": [
+   {
+    "id": 2,
+    "do": "skip",
+    "reason": "You already have this release"
+   }
+  ]
+ },
+ {
+  "name": "a film: a better copy later, also",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "also",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "The.Odyssey.2026.2160p.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "The.Odyssey.2026.2160p.DV.HDR.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795797600
+   }
+  ],
+  "had": [
+   {
+    "episode": "the odyssey 2026|film",
+    "link": "https://feed.example/t/1",
+    "hash": "AA",
+    "at": 1795707600
+   }
+  ],
+  "best": {},
+  "now": 1795797660,
+  "want": [
+   {
+    "id": 1,
+    "do": "had",
+    "reason": "Already grabbed"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "A better copy than the one you have"
+   }
+  ]
+ },
+ {
+  "name": "two films of one name are two releases",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 0,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "The.Odyssey.2026.2160p.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "The.Odyssey.1997.1080p.BluRay.x264-GRP",
+    "seen": 1795707660
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795707720,
+  "want": [
+   {
+    "id": 1,
+    "do": "grab",
+    "reason": "The only copy"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "The only copy"
+   }
+  ]
+ },
+ {
+  "name": "a film of unknown quality with a quality setting",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [
+    "2160p",
+    "1080p"
+   ],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "The.Odyssey.1997.DVDRip.x264-GRP",
+    "seen": 1795707600
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795707660,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "Unknown quality is switched off"
+   }
+  ]
+ },
+ {
+  "name": "an app: two versions, both taken, quality setting ignored",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [
+    "2160p",
+    "1080p"
+   ],
+   "extras": {},
+   "wait": 0,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Odyssey.Reader.v3.1.2.macOS-GRP",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Odyssey.Reader.v3.1.3.macOS-GRP",
+    "seen": 1795708200
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795708300,
+  "want": [
+   {
+    "id": 1,
+    "do": "grab",
+    "reason": "The only copy"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "The only copy"
+   }
+  ]
+ },
+ {
+  "name": "an app does not wait out the window: there is nothing to rank",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 21600,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Odyssey.Reader.v3.1.2.macOS-GRP",
+    "seen": 1795707600
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795707660,
+  "want": [
+   {
+    "id": 1,
+    "do": "grab",
+    "reason": "The only copy"
+   }
+  ]
+ },
+ {
+  "name": "an app re-listed twice: first listed wins",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 0,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Odyssey.Reader.v3.1.2.macOS-GRP",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Odyssey.Reader.v3.1.2.macOS-GRP",
+    "seen": 1795708200
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795708300,
+  "want": [
+   {
+    "id": 1,
+    "do": "grab",
+    "reason": "The first copy"
+   },
+   {
+    "id": 2,
+    "do": "skip",
+    "reason": "Another copy was taken first"
+   }
+  ]
+ },
+ {
+  "name": "an app re-listed after a grab takes nothing",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 0,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Odyssey.Reader.v3.1.2.macOS-GRP",
+    "seen": 1795707600
+   },
+   {
+    "id": 5,
+    "title": "Odyssey.Reader.v3.1.2.macOS-GRP",
+    "seen": 1795797600
+   }
+  ],
+  "had": [
+   {
+    "episode": "odyssey reader|release odyssey reader v3 1 2",
+    "link": "https://feed.example/t/1",
+    "hash": "AA",
+    "at": 1795707600
+   }
+  ],
+  "best": {},
+  "now": 1795797660,
+  "want": [
+   {
+    "id": 1,
+    "do": "had",
+    "reason": "Already grabbed"
+   },
+   {
+    "id": 5,
+    "do": "skip",
+    "reason": "You already have this release"
+   }
+  ]
+ },
+ {
+  "name": "an app re-listed, the old listing gone",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 0,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 5,
+    "title": "Odyssey.Reader.v3.1.2.macOS-GRP",
+    "seen": 1795797600
+   }
+  ],
+  "had": [
+   {
+    "episode": "odyssey reader|release odyssey reader v3 1 2",
+    "link": "https://feed.example/old",
+    "hash": "AA",
+    "at": 1795707600
+   }
+  ],
+  "best": {},
+  "now": 1795797660,
+  "want": [
+   {
+    "id": 5,
+    "do": "skip",
+    "reason": "You already have this release"
+   }
+  ]
+ },
+ {
+  "name": "next: a release before the follow was turned on",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 0,
+   "from": "next",
+   "later": "ignore",
+   "label": "",
+   "since": 1795707900
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "Odyssey.Reader.v3.1.2.macOS-GRP",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Odyssey.Reader.v3.1.3.macOS-GRP",
+    "seen": 1795708200
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795708300,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "Before your starting point"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "The only copy"
+   }
+  ]
+ },
+ {
+  "name": "season means next for a release that is not an episode",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 0,
+   "from": "season",
+   "later": "ignore",
+   "label": "",
+   "since": 1795707900
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "The.Odyssey.2026.2160p.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "The.Odyssey.1997.1080p.BluRay.x264-GRP",
+    "seen": 1795708200
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795708300,
+  "want": [
+   {
+    "id": 1,
+    "do": "skip",
+    "reason": "Before your starting point"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "The only copy"
+   }
+  ]
+ },
+ {
+  "name": "a contains follow takes the film and the app alike",
+  "show": {
+   "kind": "any",
+   "match": {
+    "mode": "contains",
+    "words": [
+     "odyssey"
+    ]
+   },
+   "feeds": [],
+   "copies": "best",
+   "quality": [],
+   "extras": {},
+   "wait": 0,
+   "from": "everything",
+   "later": "ignore",
+   "label": "",
+   "since": 0
+  },
+  "items": [
+   {
+    "id": 1,
+    "title": "The.Odyssey.2026.2160p.WEB-DL.DDP5.1.H.265-GRP",
+    "seen": 1795707600
+   },
+   {
+    "id": 2,
+    "title": "Odyssey.Reader.v3.1.2.macOS-GRP",
+    "seen": 1795707660
+   },
+   {
+    "id": 3,
+    "title": "Harbor.Stories.2026.1080p.WEB-DL-GRP",
+    "seen": 1795707720
+   }
+  ],
+  "had": [],
+  "best": {},
+  "now": 1795708300,
+  "want": [
+   {
+    "id": 1,
+    "do": "grab",
+    "reason": "The only copy"
+   },
+   {
+    "id": 2,
+    "do": "grab",
+    "reason": "The only copy"
+   }
+  ]
+ }
+]

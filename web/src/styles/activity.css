@@ -1,0 +1,38 @@
+/* Activity. The timeline row is Home's, made to wrap and to sit in a windowed list. */
+
+.activity { display: grid; gap: var(--space-3); max-width: 900px; }
+.activity .tools { margin-bottom: 0; }
+.seg { flex-wrap: wrap; }
+.seg button { min-height: 36px; }
+.card.feed { padding-block: var(--space-2); }
+.act-list { list-style: none; padding: 0; margin: 0; position: relative; }
+.act-row {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: grid; grid-template-columns: 96px 22px minmax(0, 1fr) auto; gap: 0 10px; align-items: start;
+  padding: 11px 0; border-top: 1px solid var(--line); min-height: 48px;
+}
+.act-row time { color: var(--mut); font-size: 11.5px; padding-top: 2px; }
+.act-row .av { width: 22px; height: 22px; border-radius: 7px; font-size: 10px; }
+.act-row p { overflow-wrap: anywhere; color: var(--mut); }
+.act-row p b { color: var(--ink); font-weight: 500; }
+.act-row .rowlink::after { content: ''; position: absolute; inset: 0; }
+.act-row .more-line { display: block; font-size: 12px; color: var(--mut); }
+.act-row[data-bad] .said { color: var(--bad-ink); }
+.act-row .tag.gone { align-self: start; margin-top: 1px; color: var(--mut); }
+.act-foot { padding: var(--space-3) 0 var(--space-2); text-align: center; border-top: 1px solid var(--line); }
+.act-sk { display: grid; gap: 0; }
+.act-skrow { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid var(--line); }
+.act-skrow:first-child { border-top: 0; }
+.newbar { position: sticky; top: var(--space-3); z-index: 5; display: flex; justify-content: center; height: 0; overflow: visible; }
+.newbar .btn { box-shadow: var(--shadow), 0 0 0 1px var(--line); min-height: var(--tap); }
+.activity .empty { padding-block: var(--space-6); }
+
+@media (max-width: 700px) {
+  .act-row { grid-template-columns: 22px minmax(0, 1fr) auto; min-height: var(--tap); }
+  .act-row time { grid-column: 2; grid-row: 2; padding-top: 0; }
+  .act-row .av { grid-row: 1 / span 2; }
+  .act-row p { grid-column: 2; grid-row: 1; }
+  .act-row .tag { grid-column: 3; grid-row: 1; }
+  .seg button { padding-inline: 10px; min-height: var(--tap); }
+  .activity .btn.sm { min-height: var(--tap); }
+}

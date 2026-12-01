@@ -1,0 +1,11 @@
+.git
+bin
+dist
+agos-data
+agos-demo
+web/node_modules
+web/dist
+test
+docs
+.env
+.env.*

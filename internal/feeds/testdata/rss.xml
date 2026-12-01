@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>Example tracker</title>
+<link>https://feed.example/</link>
+<item><title>Still a Family - S01E18 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | DV | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Still.A.Family.S01E18.DV.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]</title><link>https://feed.example/download/123/SECRETKEY/file.torrent</link><guid isPermaLink="false">https://feed.example/torrents/123</guid><pubDate>Thu, 26 Nov 2026 21:58:52 +0000</pubDate><description>Episode Name:&lt;br /&gt;</description></item>
+<item><title>Still a Family - S01E18 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Still.A.Family.S01E18.HDR.2160p.WEB-DL.DDP5.1.H.265-GRP ]</title><link>https://feed.example/download/124/SECRETKEY/file.torrent</link><guid isPermaLink="false">https://feed.example/torrents/124</guid><pubDate>Thu, 26 Nov 2026 20:10:00 +0000</pubDate><description>Bad character here: &#x1; and &#x2603;</description></item>
+<item><title>Still a Family - S01E18 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Still.A.Family.S01E18.2160p.WEB-DL.DDP5.1.H.265-GRP ]</title><link>https://feed.example/download/125/SECRETKEY/file.torrent</link><guid isPermaLink="false">https://feed.example/torrents/125</guid><pubDate>Thu, 26 Nov 2026 19:00:00 +0000</pubDate></item>
+<item><title>Another Show - S02E03 [ MKV | H.264 | HDTV | 720p | English ] [ Uploader: Anonymous ] [ Another.Show.S02E03.720p.HDTV.x264-GRP ]</title><link>https://feed.example/download/126/SECRETKEY/page</link><enclosure url="https://feed.example/download/126/SECRETKEY/file.torrent" type="application/x-bittorrent" length="0"/><pubDate>Thu, 26 Nov 2026 18:00:00 +0000</pubDate></item>
+<item><title>A Documentary About Bridges 2026 [ MKV | H.264 | WEB-DL | 1080p | English ] [ Uploader: Anonymous ] [ A.Documentary.About.Bridges.2026.1080p.WEB-DL.H.264-GRP ]</title><link>https://feed.example/download/127/SECRETKEY/file.torrent</link><guid isPermaLink="false">https://feed.example/torrents/127</guid><pubDate>Thu, 26 Nov 2026 17:00:00 +0000</pubDate></item>
+</channel>
+</rss>

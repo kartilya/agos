@@ -1,0 +1,103 @@
+/* The Add torrents dialog. Look from the "add dialog" block of
+   docs/mockups/all-screens.html. Status colours are fills (dots); text uses
+   the -ink tokens. */
+
+dialog.modal.add { width: min(640px, 92vw); padding: 0; }
+dialog.modal.add[open] { display: flex; flex-direction: column; max-height: min(780px, calc(100dvh - 48px)); overflow: hidden; }
+dialog.modal.add p { margin: 0; }
+dialog.modal.add h1 { padding: 22px 70px 0 22px; margin-bottom: var(--space-3); }
+.add-root { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.add-x { position: absolute; top: 14px; right: 14px; box-shadow: none; background: var(--sunk); }
+.add-form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.add-body { border: 0; margin: 0; min-width: 0; padding: 0 22px; overflow-y: auto; min-height: 0; flex: 1; display: block; }
+.add-body > * + * { margin-top: var(--space-3); }
+.add-body.busy { cursor: progress; }
+
+.drop { border: 1.5px dashed color-mix(in oklab, var(--ink) 24%, transparent); border-radius: 16px; padding: 18px; text-align: center; color: var(--mut); display: grid; justify-items: center; gap: 4px; transition: background-color 0.15s, border-color 0.15s; }
+.drop > b { color: var(--ink); font-weight: 600; font-size: 14px; }
+.drop .pick { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); }
+.drop.over { border-color: var(--ac); border-style: solid; background: var(--tint); }
+
+.add textarea { font: inherit; color: inherit; width: 100%; resize: vertical; min-height: 64px; border-radius: 12px; border: 0; background: var(--sunk); padding: var(--space-2) var(--space-3); box-shadow: inset 0 0 0 1px var(--line); }
+.add textarea::placeholder { color: var(--faint); }
+.add .field { margin-bottom: 0; }
+.add .opts { display: grid; gap: var(--space-2); }
+.add .opts .field + .chips, .add .opts .error { margin-top: 0; }
+.add .opts .error { min-height: 0; }
+.add .opts .error:empty { display: none; }
+.add .chips { margin-top: calc(-1 * var(--space-1)); }
+
+.add .hd { margin-bottom: var(--space-2); }
+.add .hd h2 { font-size: 14px; font-weight: 600; }
+.add .hd h2:focus { outline: none; }
+.add .hd .hint { font-size: 12px; }
+
+/* a scrolling box of rows that are placed by the virtual list, one under the other */
+.res { overflow: auto; border-radius: 12px; }
+.res.staged { max-height: 168px; }
+.add-body.results { display: flex; flex-direction: column; overflow: hidden; }
+.res.fill { flex: 1; min-height: 120px; }
+.res ul { list-style: none; margin: 0; padding: 0; position: relative; }
+.pv { position: absolute; inset: 0 0 auto 0; box-sizing: border-box; display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3); min-height: 36px; padding: 2px 4px; border-top: 1px solid var(--line); }
+.pv[data-index='0'] { border-top: 0; }
+.pv p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv .pn { min-width: 0; padding: 3px 0; }
+.pv .pn small { display: block; color: var(--mut); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv.no p { color: var(--mut); }
+.pv .size { color: var(--mut); font-size: 12px; }
+.pv .st { font-size: 12px; font-weight: 500; white-space: nowrap; }
+.pv .st.w { color: var(--warn-ink); }
+.pv .rm { box-shadow: none; background: none; width: 32px; height: 32px; }
+
+.foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) 22px 22px; }
+.foot .btn { height: var(--tap); }
+.foot .mr { margin-right: auto; }
+.foot .go { margin-left: auto; min-width: 44%; justify-content: center; height: var(--tap); }
+.foot .go[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+.foot.ask p { margin: 0; flex: 1 1 100%; }
+.foot.ask .btn { height: var(--tap); }
+/* No label: the line under the field turns amber once there is something to add, and Add asks first. */
+.opts .hint.nolabel { display: flex; gap: 6px; align-items: flex-start; color: var(--warn-ink); }
+.opts .hint.nolabel .ic { flex: none; width: 14px; height: 14px; margin-top: 1px; }
+.foot.ask.warn p { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-3); border-radius: 12px; background: var(--warn-wash); box-shadow: inset 0 0 0 1px var(--warn-edge); color: var(--ink); }
+.foot.ask.warn p .ic { flex: none; margin-top: 1px; color: var(--warn-ink); }
+.foot.ask.warn .btn { flex: 1; justify-content: center; }
+.add-form > .error { margin: var(--space-2) 22px 0; }
+.banner { display: flex; gap: var(--space-2); align-items: flex-start; margin: var(--space-3) 22px 0; padding: var(--space-3); border-radius: 12px; background: color-mix(in oklab, var(--bad) 12%, var(--card)); color: var(--bad-ink); font-weight: 500; }
+.banner p { margin: 0; }
+.banner .ic { margin-top: 1px; }
+.sendbar { display: grid; gap: 6px; margin: var(--space-3) 22px 0; font-size: 12.5px; color: var(--mut); }
+.sendbar:focus { outline: none; }
+.sendbar progress { width: 100%; height: 8px; appearance: none; border: 0 solid; border-radius: 4px; overflow: clip; background: var(--sunk); accent-color: var(--ac); }
+.sendbar progress::-webkit-progress-bar { background: var(--sunk); }
+.sendbar progress::-webkit-progress-value { background: var(--ac); transition: inline-size 0.1s linear; }
+.sendbar progress::-moz-progress-bar { background: var(--ac); }
+/* before the first byte is counted, and while Agos reads what it was sent */
+.sendbar progress:indeterminate, .sendbar progress:indeterminate::-webkit-progress-bar { background: var(--sunk) linear-gradient(90deg, transparent, var(--ac), transparent) no-repeat 50% 0 / 40% 100%; }
+@media (prefers-reduced-motion: no-preference) { .sendbar progress:indeterminate, .sendbar progress:indeterminate::-webkit-progress-bar { animation: add-slide 1.3s ease-in-out infinite alternate; } }
+@keyframes add-slide { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .sendbar progress::-webkit-progress-value { transition: none; } }
+
+/* a full-window target while files are dragged over the page */
+.dropveil { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: color-mix(in oklab, var(--bg) 72%, transparent); backdrop-filter: blur(4px); pointer-events: none; }
+.dropveil > div { display: grid; justify-items: center; gap: 6px; padding: 40px 56px; border: 2px dashed var(--ac); border-radius: 24px; background: var(--tint); color: var(--mut); }
+.dropveil b { color: var(--ink); font-size: 17px; font-weight: 600; }
+.dropveil .ic { width: 28px; height: 28px; color: var(--ac-ink); }
+
+@media (max-width: 700px) {
+  dialog.modal.add { width: 100%; height: 100dvh; margin: 0; border-radius: 0; }
+  dialog.modal.add[open] { max-height: none; }
+  dialog.modal.add h1 { padding: calc(18px + env(safe-area-inset-top)) 64px 0 var(--space-4); }
+  .add-x { top: calc(10px + env(safe-area-inset-top)); right: var(--space-2); }
+  .add-body { padding: 0 var(--space-4); }
+  .res.staged { max-height: 40dvh; }
+  .foot { padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); }
+  .foot .go { flex: 1; margin-left: 0; }
+  .foot .mr { flex: 1 1 100%; margin-right: 0; justify-content: center; }
+  .foot .mr ~ .btn { flex: 1; justify-content: center; }
+  .foot .btn { min-height: var(--tap); }
+  .drop .pick .btn, .add .hd .btn { min-height: var(--tap); }
+  .pv { min-height: var(--tap); }
+  .pv .rm { width: var(--tap); height: var(--tap); margin-right: -8px; }
+  .add-form > .error, .banner, .sendbar { margin-left: var(--space-4); margin-right: var(--space-4); }
+}

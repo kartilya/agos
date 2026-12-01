@@ -1,0 +1,45 @@
+/* The "Browse" dialog of a feed (Settings): a search field, the feed's items
+   newest first, and one quiet "Get" per row. Only tokens that exist already. */
+
+dialog.modal.browse { width: min(720px, 94vw); padding: 0; }
+dialog.modal.browse[open] { display: flex; flex-direction: column; max-height: min(760px, calc(100dvh - 48px)); overflow: hidden; }
+dialog.modal.browse h1 { padding: 22px 22px 0; margin-bottom: var(--space-3); overflow-wrap: anywhere; text-wrap: balance; }
+dialog.modal.browse p { margin: 0; }
+.fb-root { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.fb-find { display: block; padding: 0 22px var(--space-2); }
+.fb-find .field { margin-bottom: 0; }
+.fb-find input { width: 100%; }
+.fb-sum { min-height: 1.5em; margin-top: var(--space-2); color: var(--mut); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.fb-body { flex: 1; min-height: 160px; overflow-y: auto; overscroll-behavior: contain; padding: 0 22px; border-top: 1px solid var(--line); transition: opacity 0.15s; }
+.fb-body[data-stale] { opacity: 0.55; }
+.fb-list { list-style: none; margin: 0; padding: 0; }
+.fb-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 140px; align-items: center; gap: 2px var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line); min-height: 52px; }
+.fb-row:first-child { border-top: 0; }
+.fb-title { min-width: 0; overflow-wrap: anywhere; font-weight: 500; font-size: 13.5px; line-height: 1.35; }
+.fb-at { color: var(--mut); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fb-act { display: flex; justify-content: flex-end; }
+.fb-act .btn { min-inline-size: 64px; justify-content: center; }
+.fb-act .btn[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
+.fb-act .inlink { font-size: 12.5px; font-weight: 500; text-align: end; }
+.fb-note { grid-column: 1 / -1; color: var(--mut); font-size: 12px; }
+.fb-note[data-tone='warn'] { color: var(--warn-ink); font-weight: 500; }
+.fb-list.sk .fb-row { grid-template-columns: minmax(0, 1fr); border-top-color: transparent; }
+.fb-empty { display: grid; justify-items: start; gap: var(--space-3); padding: var(--space-5) 0; color: var(--mut); }
+.fb-foot { padding: var(--space-3) 22px 22px; margin-top: 0; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; }
+
+@media (prefers-reduced-motion: reduce) { .fb-body { transition: none; } }
+@media (pointer: coarse), (max-width: 700px) {
+  .fb-act .btn, .fb-foot .btn, .fb-empty .btn { min-height: var(--tap); }
+  .fb-act .inlink { display: inline-flex; align-items: center; min-height: var(--tap); }
+}
+@media (max-width: 700px) {
+  dialog.modal.browse { width: 100%; height: 100dvh; margin: 0; border-radius: 0; }
+  dialog.modal.browse[open] { max-height: none; }
+  dialog.modal.browse h1 { padding: calc(18px + env(safe-area-inset-top)) var(--space-4) 0; }
+  .fb-find, .fb-body { padding-inline: var(--space-4); }
+  .fb-foot { padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom)); }
+  .fb-foot .btn { width: 100%; justify-content: center; }
+  .fb-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .fb-title { grid-column: 1 / -1; }
+  .fb-at { align-self: center; }
+}

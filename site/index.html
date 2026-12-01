@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Agos: a modern web interface for rtorrent</title>
+    <meta
+      name="description"
+      content="Agos is a free, modern web interface for rtorrent. It follows your shows, picks the best copy, files what finishes, and stays quick when rtorrent stalls."
+    />
+    <meta name="theme-color" content="#244cff" />
+    <link rel="canonical" href="https://getagos.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://getagos.app/" />
+    <meta property="og:title" content="Agos: a modern web interface for rtorrent" />
+    <meta
+      property="og:description"
+      content="It follows your shows, picks the best copy, files what finishes, and stays quick when rtorrent stalls. Free, one file."
+    />
+    <meta property="og:image" content="https://getagos.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Agos. Keep rtorrent flowing." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="alternate" type="text/markdown" href="/llms.txt" title="Agos, as plain text for language models" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://getagos.app/#app",
+      "name": "Agos",
+      "description": "A free, modern web interface for rtorrent. It follows your shows, picks the best copy, files what finishes, and stays quick when rtorrent stalls.",
+      "url": "https://getagos.app/",
+      "applicationCategory": "UtilitiesApplication",
+      "applicationSubCategory": "BitTorrent client web interface",
+      "operatingSystem": "Linux, macOS",
+      "softwareVersion": "0.1.0",
+      "datePublished": "2026-11-28",
+      "softwareRequirements": "rtorrent",
+      "fileSize": "14 MB",
+      "downloadUrl": "https://getagos.app/#download",
+      "installUrl": "https://getagos.app/#install",
+      "image": "https://getagos.app/og.png",
+      "screenshot": "https://getagos.app/shots/desktop.webp",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://getagos.app/#site",
+      "name": "Agos",
+      "url": "https://getagos.app/",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://getagos.app/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is Agos?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Agos is a free, modern web interface for rtorrent, the BitTorrent client. You open it in a browser to add, watch and manage torrents. It is one file with nothing else to install, and it runs on Linux and on Apple Silicon Macs."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Agos a replacement for ruTorrent?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Agos covers the torrent list, labels, feeds and filing finished downloads, and needs no web server, PHP or plugins. It can run beside ruTorrent against the same rtorrent, so you can try it before you switch."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How is Agos different from Flood?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Flood also works with qBittorrent and Transmission; Agos works with rtorrent only. Agos follows a show and takes the best copy of each episode, and moves a finished download to its label's folder. In Flood you write download rules for a feed and move finished downloads by hand."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Agos work with qBittorrent, Transmission or Deluge?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Agos works with rtorrent only."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Agos free? Is it open source?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Agos is free to use. Its source code is not published. The terms are at https://dl.getagos.app/v0.1.0/LICENSE.txt"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What do I need to run Agos?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A running rtorrent that Agos can reach over its SCGI socket or port, and a 64-bit Linux machine (x86-64 or ARM64) or an Apple Silicon Mac. There is nothing else to install: no web server, PHP, Node.js or database server. It doesn't need root."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I run Agos on a seedbox or behind a reverse proxy?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Agos runs under your own user and listens on 127.0.0.1:8177 unless you set --listen. With --base /agos it serves under that path behind nginx or another proxy."
+          }
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/MonaSans-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#what">Skip to what Agos does</a>
+
+    <header class="hero" id="top">
+      <!-- The moving water. Decorative: everything it says is in the text beside it. -->
+      <div class="current" aria-hidden="true">
+        <svg class="current-still" viewBox="0 0 1200 420" preserveAspectRatio="none">
+          <g fill="none" stroke="#fff" stroke-linecap="round">
+            <path stroke-width="1.2" opacity=".16" d="M-20 60c100-26 200-26 300 0s200 26 300 0 200-26 300 0 200 26 340 0" />
+            <path stroke-width="1.5" opacity=".24" d="M-20 130c110-32 220-32 330 0s220 32 330 0 220-32 330 0 220 32 260 0" />
+            <path stroke-width="1.9" opacity=".34" d="M-20 215c120-40 240-40 360 0s240 40 360 0 240-40 360 0 240 40 160 0" />
+            <path stroke-width="2.4" opacity=".46" d="M-20 315c135-50 270-50 405 0s270 50 405 0 270-50 430 0" />
+          </g>
+        </svg>
+        <canvas class="current-live"></canvas>
+      </div>
+
+      <nav class="nav" aria-label="Sections">
+        <a class="brand" href="#top" aria-label="Agos, top of page">
+          <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+            <rect width="32" height="32" rx="9" fill="#fff" />
+            <path
+              d="M7 11.5c3-2.7 6-2.7 9 0s6 2.7 9 0M7 16.5c3-2.7 6-2.7 9 0s6 2.7 9 0M7 21.5c3-2.7 6-2.7 9 0s6 2.7 9 0"
+              fill="none"
+              stroke="#244cff"
+              stroke-width="2.4"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span>Agos</span>
+        </a>
+        <ul>
+          <li><a href="#what">What it does</a></li>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#download">Download</a></li>
+        </ul>
+      </nav>
+
+      <div class="hero-copy">
+        <h1>Keep rtorrent flowing.</h1>
+        <p class="lede">
+          Agos is a modern web interface for rtorrent. It follows your shows, picks the best copy, files what finishes, and
+          stays quick when rtorrent stalls.
+        </p>
+        <div class="actions">
+          <a class="btn" href="#download">Get Agos</a>
+          <a class="more" href="#what">See what it does</a>
+        </div>
+        <p class="terms">Free. One file. Linux and Mac.</p>
+      </div>
+
+      <p class="gloss"><i lang="tl">agos</i>, Tagalog: a current, the flow of water.</p>
+
+      <button class="motion" type="button" hidden>
+        <svg class="i-pause" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+        </svg>
+        <svg class="i-play" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+        </svg>
+        <span class="sr">Pause the animation</span>
+      </button>
+    </header>
+
+    <main>
+      <section class="band" id="what" aria-labelledby="what-h">
+        <h2 id="what-h">Less to watch over.</h2>
+        <dl class="claims">
+          <div>
+            <dt>It follows your shows.</dt>
+            <dd>
+              Tell Agos what you watch. It reads your feed, takes the best copy of each episode, and waits a while for a
+              better one instead of grabbing every release.
+            </dd>
+          </div>
+          <div>
+            <dt>It doesn't freeze when rtorrent does.</dt>
+            <dd>
+              rtorrent stalls under load. Agos shows the last state it knew, says so, and holds your clicks until
+              rtorrent answers again.
+            </dd>
+          </div>
+          <div>
+            <dt>A label is a destination.</dt>
+            <dd>
+              Give a download a label and Agos moves it to that folder when it finishes. It asks before you add one with
+              no label.
+            </dd>
+          </div>
+          <div>
+            <dt>Rules you can preview.</dt>
+            <dd>
+              Save a filter, then let it clear out what matches. Agos lists every torrent a rule would touch before it
+              runs.
+            </dd>
+          </div>
+          <div>
+            <dt>6,000 torrents, no waiting.</dt>
+            <dd>
+              With 6,000 torrents loaded, the list is on screen in under a tenth of a second. Measured in Chrome, with
+              Agos on the same machine.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="band" id="compare" aria-labelledby="compare-h">
+        <h2 id="compare-h">Beside Flood and ruTorrent.</h2>
+        <div class="compare" tabindex="0" role="region" aria-labelledby="compare-h">
+          <table>
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col">Agos</th>
+                <th scope="col">Flood</th>
+                <th scope="col">ruTorrent</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">To install</th>
+                <td>One file</td>
+                <td>One file, or Node.js</td>
+                <td>A web server and PHP</td>
+              </tr>
+              <tr>
+                <th scope="row">Works with</th>
+                <td>rtorrent</td>
+                <td>rtorrent, qBittorrent, Transmission</td>
+                <td>rtorrent</td>
+              </tr>
+              <tr>
+                <th scope="row">Shows from a feed</th>
+                <td>Follows a show and takes the best copy</td>
+                <td>Feeds with download rules</td>
+                <td>Feeds with filters, as a plugin</td>
+              </tr>
+              <tr>
+                <th scope="row">Finished downloads</th>
+                <td>Filed by label</td>
+                <td>Moved by hand</td>
+                <td>Filed by label, as a plugin</td>
+              </tr>
+              <tr>
+                <th scope="row">Add-ons</th>
+                <td>None</td>
+                <td>None</td>
+                <td>Plugins</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="fine">As of November 2026. Flood and ruTorrent are both good; this is where Agos differs.</p>
+      </section>
+
+      <section class="band shot" aria-labelledby="shot-h">
+        <h2 id="shot-h" class="sr">What it looks like</h2>
+        <figure>
+          <picture>
+            <source media="(max-width: 640px)" srcset="/shots/phone.webp" width="780" height="1688" />
+            <img src="/shots/desktop.webp" width="2880" height="1800" alt="The Agos torrent list, with a row of filters above a table of torrents showing each one's label, status, progress, size and ratio." loading="lazy" decoding="async" />
+          </picture>
+          <figcaption>The torrent list, with made-up torrents. It follows your light or dark setting, and fits a phone.</figcaption>
+        </figure>
+      </section>
+
+      <section class="band" id="install" aria-labelledby="install-h">
+        <h2 id="install-h">Running in a minute.</h2>
+        <ol class="steps">
+          <li>
+            <p>Download the file for your system and make it executable.</p>
+            <div class="cmd">
+              <pre><code id="fetch">curl -LO https://dl.getagos.app/v0.1.0/agos-linux-amd64 &amp;&amp; chmod +x agos-linux-amd64</code></pre>
+              <button class="copy" type="button" data-copy="fetch">Copy</button>
+            </div>
+          </li>
+          <li>
+            <p>Start it and tell it where rtorrent listens.</p>
+            <div class="cmd">
+              <pre><code id="run">./agos-linux-amd64 --rtorrent unix:/path/to/rtorrent.sock</code></pre>
+              <button class="copy" type="button" data-copy="run">Copy</button>
+            </div>
+          </li>
+          <li>
+            <p>Open <code>http://127.0.0.1:8177</code> and create your login.</p>
+          </li>
+        </ol>
+        <p class="aside">
+          Agos runs beside ruTorrent against the same rtorrent, so you can try it without switching. A label set in one
+          shows in the other.
+        </p>
+      </section>
+
+      <section class="band" id="download" aria-labelledby="download-h">
+        <h2 id="download-h">Download</h2>
+        <p class="aside">Agos is free. Version 0.1.0, one file of about 14 MB for each system.</p>
+        <ul class="builds">
+          <li>
+            <span class="os">Linux, x86-64 <small>Most servers and seedboxes</small></span>
+            <code>agos-linux-amd64</code>
+            <a class="get likely" href="https://dl.getagos.app/v0.1.0/agos-linux-amd64" download>Download<span class="sr"> for Linux, x86-64</span></a>
+          </li>
+          <li>
+            <span class="os">Linux, ARM64</span>
+            <code>agos-linux-arm64</code>
+            <a class="get" href="https://dl.getagos.app/v0.1.0/agos-linux-arm64" download>Download<span class="sr"> for Linux, ARM64</span></a>
+          </li>
+          <li>
+            <span class="os">Mac, Apple Silicon</span>
+            <code>agos-darwin-arm64</code>
+            <a class="get" href="https://dl.getagos.app/v0.1.0/agos-darwin-arm64" download>Download<span class="sr"> for Mac, Apple Silicon</span></a>
+          </li>
+        </ul>
+        <p class="fine">
+          Check a download against its <a href="https://dl.getagos.app/v0.1.0/SHA256SUMS">SHA-256 checksum</a>. Read the
+          <a href="https://dl.getagos.app/v0.1.0/LICENSE.txt">terms</a> and the
+          <a href="https://dl.getagos.app/v0.1.0/THIRD-PARTY-NOTICES.txt">licences of the software inside</a>.
+        </p>
+        <p class="fine">
+          On a Mac, fetch the file with <code>curl</code> as above. One saved by a browser is blocked until you clear
+          the mark: <code>xattr -d com.apple.quarantine agos-darwin-arm64</code>
+        </p>
+      </section>
+      <section class="band" id="faq" aria-labelledby="faq-h">
+        <h2 id="faq-h">Questions</h2>
+        <dl class="claims">
+          <div>
+            <dt>What is Agos?</dt>
+            <dd>Agos is a free, modern web interface for rtorrent, the BitTorrent client. You open it in a browser to add, watch and manage torrents. It is one file with nothing else to install, and it runs on Linux and on Apple Silicon Macs.</dd>
+          </div>
+          <div>
+            <dt>Is Agos a replacement for ruTorrent?</dt>
+            <dd>Yes. Agos covers the torrent list, labels, feeds and filing finished downloads, and needs no web server, PHP or plugins. It can run beside ruTorrent against the same rtorrent, so you can try it before you switch.</dd>
+          </div>
+          <div>
+            <dt>How is Agos different from Flood?</dt>
+            <dd>Flood also works with qBittorrent and Transmission; Agos works with rtorrent only. Agos follows a show and takes the best copy of each episode, and moves a finished download to its label's folder. In Flood you write download rules for a feed and move finished downloads by hand.</dd>
+          </div>
+          <div>
+            <dt>Does Agos work with qBittorrent, Transmission or Deluge?</dt>
+            <dd>No. Agos works with rtorrent only.</dd>
+          </div>
+          <div>
+            <dt>Is Agos free? Is it open source?</dt>
+            <dd>Agos is free to use. Its source code is not published. The <a href="https://dl.getagos.app/v0.1.0/LICENSE.txt">terms</a> are short.</dd>
+          </div>
+          <div>
+            <dt>What do I need to run Agos?</dt>
+            <dd>A running rtorrent that Agos can reach over its SCGI socket or port, and a 64-bit Linux machine (x86-64 or ARM64) or an Apple Silicon Mac. There is nothing else to install: no web server, PHP, Node.js or database server. It doesn't need root.</dd>
+          </div>
+          <div>
+            <dt>Can I run Agos on a seedbox or behind a reverse proxy?</dt>
+            <dd>Yes. Agos runs under your own user and listens on <code>127.0.0.1:8177</code> unless you set <code>--listen</code>. With <code>--base /agos</code> it serves under that path behind nginx or another proxy.</dd>
+          </div>
+        </dl>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Agos. Free to use.</p>
+      <p>Not affiliated with rtorrent or ruTorrent.</p>
+      <p>This site counts visits without cookies.</p>
+    </footer>
+
+    <p class="sr" role="status" id="said"></p>
+    <script type="module" src="/src/main.js"></script>
+    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "8b9e2a76650f4649bebb1041b571a9c2"}'></script>
+  </body>
+</html>

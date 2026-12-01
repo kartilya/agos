@@ -1,0 +1,11 @@
+.DS_Store
+bin/
+web/dist/
+web/node_modules/
+agos-data/
+agos-demo/
+/dist/
+
+# Local, box-specific values (never committed)
+.env
+.env.*

@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en" data-trio="mono" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Direction 4, all screens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+html{--ql:#E8EBED;--qd:#17191D;--ac:#244CFF}
+html[data-trio=leica]{--ql:#C9DFEA;--qd:#082E43;--ac:#FF4F31}
+html[data-trio=arca]{--ql:#E5E5DE;--qd:#303B2E;--ac:#FF4F8B}
+html[data-trio=borough]{--ql:#F0E5DB;--qd:#474329;--ac:#FC75B4}
+html{
+  --bg:var(--ql);--ink:var(--qd);
+  --card:color-mix(in oklab,var(--ql),#fff 74%);
+  --sunk:color-mix(in oklab,var(--ql),var(--qd) 5%);
+  --btn:var(--qd);--btnink:#fff;
+  --shadow:0 1px 2px rgb(0 0 0/.04),0 10px 28px -14px rgb(0 0 0/.16);
+}
+html[data-mode=dark]{
+  --bg:color-mix(in oklab,var(--qd),#000 30%);--ink:var(--ql);
+  --card:color-mix(in oklab,var(--qd),var(--ql) 5%);
+  --sunk:color-mix(in oklab,var(--qd),var(--ql) 11%);
+  --btn:var(--ql);--btnink:var(--qd);
+  --shadow:0 0 0 1px color-mix(in oklab,var(--ql) 7%,transparent);
+}
+html{
+  --mut:color-mix(in oklab,var(--ink),var(--bg) 42%);
+  --faint:color-mix(in oklab,var(--ink),var(--bg) 66%);
+  --line:color-mix(in oklab,var(--ink) 9%,transparent);
+  --tint:color-mix(in oklab,var(--ac) 11%,var(--card));
+  --ok:#1F9D6B;--warn:#C98A14;--bad:#D64545;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:13px/1.45 Geist,-apple-system,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;display:grid;grid-template-columns:78px 1fr;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;white-space:nowrap}
+svg{display:block}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* rail */
+.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 0}
+.logo{width:36px;height:36px;border-radius:11px;background:var(--btn);color:var(--btnink);display:grid;place-items:center;margin-bottom:14px}
+.nav{width:62px;padding:8px 0 6px;border-radius:12px;display:grid;justify-items:center;gap:4px;font-size:10.5px;color:var(--mut)}
+.nav .pill{width:40px;height:28px;border-radius:14px;display:grid;place-items:center}
+.nav.on{color:var(--ink);font-weight:500}
+.nav.on .pill{background:var(--btn);color:var(--btnink)}
+.nav:hover .pill{background:var(--sunk)}.nav.on:hover .pill{background:var(--btn)}
+.rail .sp{flex:1}
+
+main{padding:20px 28px 110px 8px;max-width:1420px;width:100%}
+.top{display:flex;align-items:flex-end;gap:14px;margin-bottom:18px}
+.top h1{font-size:23px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.top .sub{color:var(--mut);margin-top:2px}
+.top .r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);box-shadow:var(--shadow);height:36px;padding:0 12px;border-radius:18px;color:var(--faint);width:260px}
+.search kbd{margin-left:auto;font:inherit;font-size:11px;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.round{width:36px;height:36px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;position:relative}
+.round i{position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--ac)}
+.btn{height:36px;padding:0 15px;border-radius:18px;background:var(--btn);color:var(--btnink);font-weight:500;display:inline-flex;align-items:center;gap:7px}
+.btn.sm{height:30px;padding:0 12px;border-radius:15px;font-size:12.5px}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.txt{background:none;color:var(--ink);padding:0 8px}
+
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:16px 18px}
+.card h3{font-size:14px;font-weight:600;letter-spacing:-.005em}
+.card .hint{color:var(--mut);font-size:12px}
+.hd{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+.hd .r{margin-left:auto;color:var(--faint);font-size:11.5px}
+.grid{display:grid;gap:14px}
+
+/* stat cards */
+.stats{grid-template-columns:repeat(4,1fr);margin-bottom:14px}
+.stat .l{display:flex;align-items:center;gap:9px;color:var(--mut);font-size:12.5px}
+.tile{width:28px;height:28px;border-radius:9px;background:var(--sunk);display:grid;place-items:center;color:var(--ink)}
+.tile.a{background:var(--tint);color:var(--ac)}
+.stat .row{display:flex;align-items:flex-end;gap:12px;margin-top:10px}
+.stat b{font-size:26px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.stat .s{color:var(--faint);font-size:11.5px;margin-top:6px}
+.mini{flex:1;display:flex;flex-direction:column;gap:5px;padding-bottom:3px}
+.bar{height:4px;border-radius:2px;background:var(--sunk);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:2px;background:var(--ink)}
+.bar.a>i{background:var(--ac)}.bar.g>i{background:var(--ok)}.bar.w>i{background:var(--warn)}
+
+/* today */
+.mid{grid-template-columns:1.55fr 1fr;margin-bottom:14px}
+.today{display:grid;grid-template-columns:230px 1fr;gap:22px;align-items:center}
+.legend{display:flex;gap:6px;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;background:var(--sunk);font-size:11.5px;color:var(--mut)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ink);flex:none}
+.dot.g{background:var(--ok)}.dot.w{background:var(--warn)}.dot.b{background:var(--bad)}.dot.a{background:var(--ac)}.dot.o{background:none;box-shadow:inset 0 0 0 1.5px var(--faint)}
+.tl{display:grid;grid-template-columns:42px 22px 1fr auto;gap:0 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+.tl:first-of-type{border-top:0}
+.tl time{color:var(--faint);font-size:11.5px}
+.av{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:10px;font-weight:600;color:#fff}
+.tl p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)}
+.tl p b{color:var(--ink);font-weight:500}
+.st{font-size:11.5px;font-weight:500}
+.st.g{color:var(--ok)}.st.w{color:var(--warn)}.st.b{color:var(--bad)}
+
+/* waiting */
+.wait{background:var(--sunk);border-radius:14px;padding:12px 13px;margin-top:8px}
+.wait .t{display:flex;gap:10px;align-items:flex-start}
+.wait .t b{font-weight:600;display:block}
+.wait .t span{color:var(--mut);font-size:12px}
+.wait .age{margin-left:auto;color:var(--warn);font-size:11.5px;font-weight:500;white-space:nowrap}
+.wait .a{display:flex;align-items:center;gap:6px;margin-top:10px;padding-left:32px}
+.fact{height:26px;padding:0 9px;border-radius:8px;background:var(--card);font-size:11.5px;display:inline-flex;align-items:center;gap:6px;margin-right:auto}
+
+/* bottom */
+.bot{grid-template-columns:1.1fr 1fr .9fr}
+.arr{padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.arr:first-of-type{border-top:0;padding-top:0}
+.arr .n{display:flex;gap:9px;align-items:center;margin-bottom:7px}
+.arr .n b{font-weight:500}
+.arr .n span:last-child{margin-left:auto;color:var(--mut);font-size:11.5px}
+.big{font-size:26px;font-weight:600;letter-spacing:-.03em}
+.cols{display:flex;align-items:flex-end;gap:7px;height:74px;margin-top:14px}
+.cols div{flex:1;border-radius:5px 5px 2px 2px;background:var(--sunk)}
+.cols div.k{background:var(--ink)}.cols div.a{background:var(--ac)}
+.days{display:flex;gap:7px;margin-top:5px;color:var(--faint);font-size:10.5px;text-align:center}.days span{flex:1}
+
+/* torrents */
+.tools{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.seg{display:inline-flex;background:var(--sunk);border-radius:16px;padding:3px}
+.seg button{height:26px;padding:0 12px;border-radius:13px;color:var(--mut);font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:500;box-shadow:var(--shadow)}
+.tools .r{margin-left:auto;display:flex;gap:8px;align-items:center;color:var(--faint);font-size:12px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:400;color:var(--faint);font-size:11.5px;padding:0 10px 9px}
+td{padding:9px 10px;border-top:1px solid var(--line);white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover td{background:var(--sunk)}
+tbody tr:hover td:first-child{border-radius:10px 0 0 10px}tbody tr:hover td:last-child{border-radius:0 10px 10px 0}
+.nm{display:flex;align-items:center;gap:10px}
+.nm .av{width:28px;height:28px;border-radius:9px;font-size:11px}
+.nm b{font-weight:500;display:block}.nm span{color:var(--faint);font-size:11.5px}
+.tag{display:inline-flex;height:21px;align-items:center;padding:0 8px;border-radius:7px;background:var(--sunk);font-size:11.5px}
+.tag.a{background:var(--tint);color:var(--ac);font-weight:500}
+.prog{display:flex;align-items:center;gap:8px}.prog .bar{width:70px}
+td.m{color:var(--mut)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.tc{cursor:pointer;padding:10px 10px 14px}
+.art{height:132px;border-radius:12px;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:12px;color:#fff;font-size:20px;font-weight:600;letter-spacing:-.03em;line-height:1.05}
+.art::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 85% 0,rgb(255 255 255/.34),transparent 60%)}
+.art span{position:relative;z-index:1}
+.tc .b{padding:11px 6px 0}
+.tc .b .x{display:flex;align-items:center;gap:7px;margin:3px 0 10px;color:var(--mut);font-size:12px}
+.kv{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
+.kv div{font-size:12.5px;font-weight:500}.kv small{display:block;color:var(--faint);font-size:10.5px;font-weight:400}
+
+/* detail */
+.crumb{display:flex;align-items:center;gap:9px;margin-bottom:16px}
+.crumb h1{font-size:19px;font-weight:600;letter-spacing:-.02em}
+.crumb .m{color:var(--faint)}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.det{grid-template-columns:1.7fr 1fr;align-items:start}
+.heroD{display:grid;grid-template-columns:300px 1fr;gap:26px;align-items:center}
+.heroD .art{height:190px;font-size:30px;padding:16px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:7px 20px;font-size:12.5px}
+.facts dt{color:var(--faint)}.facts dd{text-align:right;font-weight:500}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin:20px 0 16px}
+.tabs button{padding:0 0 9px;color:var(--faint);font-size:12.5px;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);font-weight:500;border-bottom:2px solid var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.two h4{font-size:12.5px;font-weight:600;margin-bottom:8px;display:flex}
+.two h4 em{margin-left:auto;font-style:normal;font-weight:500;color:var(--ac);font-size:11.5px}
+.chk{display:grid;grid-template-columns:24px 1fr auto;gap:0 10px;padding:8px 8px;border-radius:10px;align-items:center}
+.chk b{font-weight:500;display:block}.chk span{color:var(--faint);font-size:11.5px}
+.chk .when{color:var(--faint);font-size:11px}
+.chk .ck{color:var(--faint)}
+.chk.warn{background:var(--tint)}.chk.warn b,.chk.warn span,.chk.warn .ck{color:var(--ac)}
+.step{display:grid;grid-template-columns:18px 1fr;gap:0 12px;position:relative;padding-bottom:14px}
+.step::before{content:"";position:absolute;left:8.5px;top:18px;bottom:0;width:1px;background:var(--line)}
+.step:last-child::before{display:none}
+.step .o{width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center}
+.step .o svg{width:10px;height:10px;stroke-width:2.4}
+.step.todo .o{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+.step.now .o{background:var(--ac)}
+.step small{color:var(--faint);font-size:11px;display:block}
+.step b{font-weight:500;display:block}.step span{color:var(--faint);font-size:11.5px}
+.load{background:var(--sunk);border-radius:14px;padding:13px 14px}
+.load .ab{display:flex;justify-content:space-between;margin:10px 0 8px}
+.load .ab b{font-weight:600;display:block}.load .ab span{color:var(--faint);font-size:11.5px}
+.load .ab div:last-child{text-align:right}
+.route{height:3px;border-radius:2px;background:var(--line);position:relative;margin:4px 0 12px}
+.route i{position:absolute;left:0;top:0;height:100%;background:var(--ink);border-radius:2px}
+.route u{position:absolute;top:-3.5px;width:10px;height:10px;border-radius:5px;background:var(--ac);margin-left:-5px}
+.eta{display:flex;justify-content:space-between;align-items:baseline}.eta b{font-size:15px;font-weight:600}.eta span{color:var(--mut);font-size:12px}
+.note{background:var(--tint);border-radius:12px;padding:11px 13px;display:flex;gap:10px;margin-top:12px;font-size:12.5px}
+.note .ic{color:var(--ac);margin-top:1px}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.four div{background:var(--sunk);border-radius:12px;padding:10px 12px}
+.four small{color:var(--faint);font-size:11px;display:block}.four b{font-size:15px;font-weight:600;display:block;margin:2px 0}.four span{color:var(--faint);font-size:11px}
+
+
+/* shows + follow */
+.follow{grid-template-columns:1fr 1fr;align-items:start}
+.fld{padding:14px 0;border-top:1px solid var(--line)}
+.fld:first-of-type{border-top:0;padding-top:0}
+.fld label{display:block;font-weight:600;margin-bottom:1px}
+.fld .hint{display:block;margin-bottom:9px}
+.opt{display:flex;flex-wrap:wrap;gap:6px}
+.opt button{height:32px;padding:0 13px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px}
+.opt button.on{background:var(--btn);color:var(--btnink);box-shadow:none;font-weight:500}
+.inp{display:flex;align-items:center;gap:9px;height:40px;border-radius:12px;background:var(--sunk);padding:0 12px;font-weight:500}
+.inp span{margin-left:auto;color:var(--faint);font-weight:400;font-size:12px}
+.sum{background:var(--tint);border-radius:14px;padding:13px 15px;font-size:14px;line-height:1.5;margin-bottom:14px}
+.sum b{color:var(--ac);font-weight:600}
+.pv{display:grid;grid-template-columns:20px 1fr auto;gap:0 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pv:first-of-type{border-top:0}
+.pv p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv .why{font-size:11.5px;color:var(--faint)}
+.pv.no p{color:var(--faint)}.pv.no .ic{color:var(--faint)}
+.pv.yes .ic{color:var(--ok)}.pv.yes .why{color:var(--ok);font-weight:500}
+/* add dialog */
+.ov{position:fixed;inset:0;background:color-mix(in oklab,var(--qd) 38%,transparent);backdrop-filter:blur(6px);display:grid;place-items:center;z-index:8}
+.dlg{width:min(640px,92vw);background:var(--card);border-radius:22px;padding:22px;box-shadow:0 30px 80px -20px rgb(0 0 0/.45)}
+.dlg h2{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.drop{border:1.5px dashed color-mix(in oklab,var(--ink) 24%,transparent);border-radius:16px;padding:20px;text-align:center;color:var(--mut);margin:14px 0}
+.drop b{color:var(--ink);font-weight:600;display:block;font-size:14px}
+.res{max-height:236px;overflow:auto;margin-bottom:14px}
+.foot{display:flex;align-items:center;gap:8px}
+.foot .fact{background:var(--sunk)}
+/* phone */
+.phones{display:flex;gap:46px;justify-content:center;flex-wrap:wrap;padding:16px 0}
+.ph{width:340px;height:704px;border-radius:46px;background:var(--bg);box-shadow:0 0 0 10px var(--qd),0 0 0 11px color-mix(in oklab,var(--ql) 30%,transparent),0 30px 60px -20px rgb(0 0 0/.4);padding:56px 14px 0;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:11px}
+.ph::before{content:"";position:absolute;top:13px;left:50%;translate:-50% 0;width:96px;height:27px;border-radius:14px;background:#000;z-index:2}
+.ph h2{font-size:23px;font-weight:600;letter-spacing:-.02em;padding:0 4px}
+.ph .sub{color:var(--mut);padding:0 4px;margin-top:-9px}
+.ph .card{padding:13px 14px;border-radius:20px}
+.ph .tl{grid-template-columns:22px 1fr auto;padding:9px 0}
+.dock{position:absolute;left:14px;right:14px;bottom:16px;height:60px;border-radius:30px;background:var(--card);box-shadow:var(--shadow),0 12px 30px -10px rgb(0 0 0/.25);display:flex;align-items:center;justify-content:space-around;color:var(--mut)}
+.dock span{width:46px;height:46px;border-radius:23px;display:grid;place-items:center}
+.dock .on{background:var(--btn);color:var(--btnink)}
+.lock{background:linear-gradient(165deg,color-mix(in oklab,var(--qd),var(--ac) 22%),color-mix(in oklab,var(--qd),#000 35%));color:#fff}
+.lock .clock{text-align:center;font-size:74px;font-weight:600;letter-spacing:-.04em;line-height:1;margin-top:26px}
+.lock .date{text-align:center;opacity:.75;margin-bottom:auto;padding-top:4px}
+.nt{background:rgb(255 255 255/.16);backdrop-filter:blur(20px);border-radius:20px;padding:12px 13px;display:grid;grid-template-columns:34px 1fr;gap:0 11px}
+.nt .lg{width:34px;height:34px;border-radius:10px;background:#fff;color:#111;display:grid;place-items:center}
+.nt b{font-weight:600;display:flex}.nt b small{margin-left:auto;font-weight:400;opacity:.7;font-size:11.5px}
+.nt span{opacity:.85;font-size:12.5px}
+.nt .acts{display:flex;gap:6px;margin-top:8px}.nt .acts i{font-style:normal;font-size:12px;font-weight:500;height:28px;padding:0 12px;border-radius:14px;background:rgb(255 255 255/.2);display:inline-flex;align-items:center}
+.cap{text-align:center;color:var(--mut);margin-top:22px;font-size:12.5px}
+/* switcher (not part of the app) */
+.sw{position:fixed;left:50%;bottom:16px;translate:-50% 0;display:flex;align-items:center;gap:10px;background:#111;color:#fff;border-radius:22px;padding:6px 8px 6px 14px;font-size:12px;z-index:9;box-shadow:0 12px 30px -8px rgb(0 0 0/.5)}
+.sw button{height:28px;padding:0 11px;border-radius:14px;color:#bbb;display:inline-flex;align-items:center;gap:6px}
+.sw button.on{background:#fff;color:#111;font-weight:500}
+.sw .sws{display:inline-flex;gap:2px}.sw .sws i{width:9px;height:9px;border-radius:50%}
+.sw hr{width:1px;height:18px;border:0;background:#444}
+@media (max-width:1100px){.stats{grid-template-columns:1fr 1fr}.mid,.bot,.det{grid-template-columns:1fr}.search{display:none}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
+</style>
+</head>
+<body>
+<aside class="rail" id="rail"></aside>
+<main id="view"></main>
+
+<div class="sw">
+  <span>Mockup controls</span>
+  <span id="pals"></span><hr>
+  <button id="mode">Dark</button><hr><button data-go="phone">Phone</button>
+</div>
+
+<script>
+var P={home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+list:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+tv:'<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+pulse:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',
+bolt:'<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>',
+hour:'<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
+down:'<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
+disk:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+warn:'<path d="M12 4l9 16H3zM12 10v4M12 17v.5"/>',
+grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+back:'<path d="M14 6l-6 6 6 6"/>',
+spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>'};
+function ic(n){return '<svg class="ic" viewBox="0 0 24 24">'+P[n]+'</svg>'}
+var HUE={S:'#5B6CF0',D:'#E0668A',T:'#2E9E8F',B:'#C98A14',M:'#8A5BD6',A:'#3B82C4',F:'#D9623B'};
+function av(t){return '<span class="av" style="background:'+(HUE[t[0]]||'#777')+'">'+t[0]+'</span>'}
+function art(t,i){var c=HUE[t[0]]||'#777';return '<div class="art" style="background:linear-gradient(140deg,'+c+',color-mix(in oklab,'+c+',#000 45%));'+(i!=null?'view-transition-name:art'+i:'')+'"><span>'+t+'</span></div>'}
+
+var T=[
+ {n:'Severance',e:'S03E04 · 2160p DV WEB-DL',tag:'Followed',st:'Downloading',d:'a',p:21,size:'58.0 GB',ratio:'—',when:'8 min ago',eta:'1:36 PM'},
+ {n:'The Diplomat',e:'S03E06 · 1080p WEB-DL',tag:'Followed',st:'Downloading',d:'a',p:74,size:'4.1 GB',ratio:'—',when:'58 min ago',eta:'9:02 AM'},
+ {n:'Slow Horses',e:'S05E02 · 2160p WEB-DL',tag:'Followed',st:'Seeding',d:'g',p:100,size:'9.6 GB',ratio:'0.42',when:'1 h ago'},
+ {n:'Taskmaster',e:'S20E09 · 1080p WEB',tag:'Followed',st:'Seeding',d:'g',p:100,size:'2.2 GB',ratio:'1.88',when:'5 h ago'},
+ {n:'Drag Race España',e:'S06E07 · 1080p WEB',tag:'Followed',st:'Couldn’t fetch',d:'b',p:0,size:'—',ratio:'—',when:'9 min ago'},
+ {n:'Monkey Man',e:'2024 · 2160p REMUX',tag:'Movies',st:'Seeding',d:'g',p:100,size:'61.4 GB',ratio:'3.10',when:'Nov 12'},
+ {n:'The Abyss',e:'1989 · 2160p UHD BluRay',tag:'Movies',st:'Stopped',d:'o',p:100,size:'72.8 GB',ratio:'0.91',when:'Oct 30'},
+ {n:'Mayfair Witches',e:'S02 · 1080p pack, 8 files',tag:'TV',st:'Seeding',d:'g',p:100,size:'21.3 GB',ratio:'2.05',when:'Oct 21'}
+];
+
+function hdr(h,sub){return '<div class="top"><div><h1>'+h+'</h1><div class="sub">'+sub+'</div></div><div class="r"><div class="search">'+ic('search')+'Search torrents and shows<kbd>/</kbd></div><button class="round">'+ic('bell')+'<i></i></button><button class="btn" data-add>'+ic('plus')+'Add torrents</button></div></div>'}
+
+function dial(){
+  var ev=[[3.33,'g'],[4.17,'g'],[6.88,'g'],[7.7,'g'],[8.5,'w'],[8.52,'b']],s='';
+  for(var h=0;h<24;h++){var a=h/24*2*Math.PI,r1=h%6?101:97;s+='<line x1="'+(115+Math.sin(a)*r1)+'" y1="'+(115-Math.cos(a)*r1)+'" x2="'+(115+Math.sin(a)*106)+'" y2="'+(115-Math.cos(a)*106)+'" style="stroke:var(--faint)" stroke-width="1"/>'}
+  var col={g:'var(--ok)',w:'var(--warn)',b:'var(--bad)'};
+  ev.forEach(function(e,i){var a=e[0]/24*2*Math.PI,r=58+(i%3)*13;s+='<circle cx="'+(115+Math.sin(a)*r)+'" cy="'+(115-Math.cos(a)*r)+'" r="5" style="fill:'+col[e[1]]+';stroke:var(--sunk)" stroke-width="2"/>'});
+  var n=8.67/24*2*Math.PI;
+  return '<svg viewBox="0 0 230 230" width="230" height="230"><circle cx="115" cy="115" r="92" style="fill:var(--sunk)"/>'+s+
+  '<line x1="115" y1="115" x2="'+(115+Math.sin(n)*92)+'" y2="'+(115-Math.cos(n)*92)+'" style="stroke:var(--ink)" stroke-width="1.5"/>'+
+  '<circle cx="115" cy="115" r="27" style="fill:var(--card)"/><text x="115" y="113" text-anchor="middle" font-size="13" font-weight="600" style="fill:var(--ink)">08:40</text><text x="115" y="126" text-anchor="middle" font-size="9.5" style="fill:var(--faint)">Now</text>'+
+  '<text x="115" y="8" text-anchor="middle" font-size="9" style="fill:var(--faint)">00</text><text x="226" y="118" text-anchor="end" font-size="9" style="fill:var(--faint)">06</text><text x="115" y="229" text-anchor="middle" font-size="9" style="fill:var(--faint)">12</text><text x="4" y="118" font-size="9" style="fill:var(--faint)">18</text></svg>'}
+
+function home(){
+  var tl=[['08:31','Drag Race España','S06E07 couldn’t be fetched, tried 3 times','Needs you','b',4],
+   ['08:30','Severance','S03E04 in 2160p DV found, downloading','Arriving','w',0],
+   ['07:42','The Diplomat','S03E06 grabbed, best of 3 copies','Arriving','w',1],
+   ['06:53','Slow Horses','S05E02 finished in 4 min','Done','g',2],
+   ['04:10','Bulk add','42 of 42 torrents added','Done','g',null],
+   ['03:20','Taskmaster','S20E09 finished in 2 min','Done','g',3]];
+  return hdr('Good morning','Wednesday, Nov 25 · your shows grabbed 5 episodes since midnight')+
+  '<div class="grid stats">'+
+   '<div class="card stat"><div class="l"><span class="tile a">'+ic('bolt')+'</span>Grabbed today</div><div class="row"><b>5</b><div class="mini"><div class="bar g"><i style="width:80%"></i></div><div class="bar"><i style="width:20%"></i></div></div></div><div class="s">4 by followed shows, 1 by you</div></div>'+
+   '<div class="card stat"><div class="l"><span class="tile">'+ic('hour')+'</span>Waiting for you</div><div class="row"><b>2</b><div class="mini"><div class="bar w"><i style="width:55%"></i></div><div class="bar w"><i style="width:18%"></i></div></div></div><div class="s">Oldest waiting 3 h 10 min</div></div>'+
+   '<div class="card stat"><div class="l"><span class="tile">'+ic('down')+'</span>Arriving now</div><div class="row"><b>2</b><div class="mini"><div class="bar a"><i style="width:21%"></i></div><div class="bar a"><i style="width:74%"></i></div></div></div><div class="s">41.2 MB/s · last one lands 1:36 PM</div></div>'+
+   '<div class="card stat"><div class="l"><span class="tile">'+ic('disk')+'</span>Disk</div><div class="row"><b>14.3 <small style="font-size:13px;font-weight:500">TiB free</small></b></div><div class="bar" style="margin-top:9px"><i style="width:89%"></i></div><div class="s">89% of 131 TiB · 6,000 torrents</div></div>'+
+  '</div>'+
+  '<div class="grid mid">'+
+   '<div class="card"><div class="hd"><h3>Today</h3><span class="hint">Everything it did on one clock. Each dot is one torrent.</span><span class="r">Today</span></div>'+
+    '<div class="today">'+dial()+'<div><div class="legend"><span class="chip"><i class="dot g"></i>Done on its own</span><span class="chip"><i class="dot w"></i>Arriving</span><span class="chip"><i class="dot b"></i>Needs you</span></div>'+
+    tl.map(function(r){return '<div class="tl" '+(r[5]!=null?'data-open="'+r[5]+'"':'')+'><time>'+r[0]+'</time>'+av(r[1])+'<p><b>'+r[1]+'</b> '+r[2]+'</p><span class="st '+r[4]+'">'+r[3]+'</span></div>'}).join('')+
+    '</div></div></div>'+
+   '<div class="card"><div class="hd"><h3>Waiting for you</h3><span class="r">2 open</span></div>'+
+    '<div class="wait"><div class="t">'+av('Drag')+'<div><b>Drag Race España S06E07</b><span>The tracker refused the download three times</span></div><span class="age">9 min</span></div><div class="a"><span class="fact">Another copy is listed</span><button class="btn sm txt">Skip</button><button class="btn sm">Try the other copy</button></div></div>'+
+    '<div class="wait"><div class="t">'+av('The Abyss')+'<div><b>The Abyss stopped by itself</b><span>Its files moved; the torrent can’t find them</span></div><span class="age">3 h 10 m</span></div><div class="a"><span class="fact">72.8 GB · ratio 0.91</span><button class="btn sm txt">Remove</button><button class="btn sm">Find files</button></div></div>'+
+    '<div class="wait" style="background:var(--tint)"><div class="t">'+av('Severance')+'<div><b>Severance S03E04, better copy</b><span>2160p DV replaces the 1080p once its 72 h of seeding are up</span></div><span class="age" style="color:var(--ac)">61 h left</span></div><div class="a"><span class="fact">Nothing to do</span><button class="btn sm txt">Keep both</button></div></div>'+
+   '</div>'+
+  '</div>'+
+  '<div class="grid bot">'+
+   '<div class="card"><div class="hd"><h3>Arriving</h3><span class="hint">Fuller bar means closer</span><span class="r"><span class="live"><i class="dot a"></i>Live</span></span></div>'+
+    [0,1].map(function(i){var t=T[i];return '<div class="arr" data-open="'+i+'"><div class="n">'+av(t.n)+'<b>'+t.n+'</b> '+t.e.split(' · ')[0]+'<span>'+t.p+'% · lands '+t.eta+'</span></div><div class="bar a"><i style="width:'+t.p+'%"></i></div></div>'}).join('')+
+   '</div>'+
+   '<div class="card"><div class="hd"><h3>Expected next</h3><span class="hint">From the shows you follow</span></div>'+
+    [['Taskmaster','S20E10','Tomorrow, about 2 PM'],['Slow Horses','S05E03','Wed Dec 2'],['The Diplomat','S03E07','Thu Dec 3']].map(function(r){return '<div class="tl" style="grid-template-columns:22px 1fr auto"><span>'+av(r[0])+'</span><p><b>'+r[0]+'</b> '+r[1]+'</p><span class="st" style="color:var(--mut);font-weight:400">'+r[2]+'</span></div>'}).join('')+
+   '</div>'+
+   '<div class="card"><div class="hd"><h3>This week</h3><span class="r">7 days</span></div><div class="big">38 episodes</div><div class="hint">212 GiB in · 1.4 TiB uploaded · nothing missed</div>'+
+    '<div class="cols">'+[38,62,45,80,55,70,30].map(function(h,i){return '<div class="'+(i==6?'a':'k')+'" style="height:'+h+'%"></div>'}).join('')+'</div><div class="days"><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span></div></div>'+
+  '</div>'}
+
+var layout='table';
+function torrents(){
+  var body=layout=='table'?
+   '<div class="card"><table><thead><tr><th>Name</th><th>Label</th><th>Status</th><th>Progress</th><th>Size</th><th>Ratio</th><th>Added</th></tr></thead><tbody>'+
+   T.map(function(t,i){return '<tr data-open="'+i+'"><td><div class="nm">'+av(t.n)+'<div><b>'+t.n+'</b><span>'+t.e+'</span></div></div></td><td><span class="tag '+(t.tag=='Followed'?'a':'')+'">'+t.tag+'</span></td><td><span class="live" style="color:var(--ink)"><i class="dot '+t.d+'"></i>'+t.st+'</span></td><td><div class="prog"><div class="bar '+(t.p<100?'a':'')+'"><i style="width:'+t.p+'%"></i></div>'+t.p+'%</div></td><td class="m">'+t.size+'</td><td class="m">'+t.ratio+'</td><td class="m">'+t.when+'</td></tr>'}).join('')+'</tbody></table></div>'
+   :'<div class="cards">'+T.map(function(t,i){return '<div class="card tc" data-open="'+i+'">'+art(t.n,i)+'<div class="b"><b style="font-weight:600">'+t.n+'</b><div class="x"><span class="tag '+(t.tag=='Followed'?'a':'')+'">'+t.tag+'</span><i class="dot '+t.d+'"></i>'+t.st+'</div><div class="bar '+(t.p<100?'a':'')+'"><i style="width:'+t.p+'%"></i></div><div class="kv"><div><small>Size</small>'+t.size+'</div><div><small>Ratio</small>'+t.ratio+'</div><div><small>Added</small>'+t.when+'</div></div></div></div>'}).join('')+'</div>';
+  return hdr('Torrents','6,000 torrents · 2 arriving · 5,979 seeding · 19 stopped')+
+  '<div class="tools"><div class="seg"><button class="on">All</button><button>Arriving</button><button>Seeding</button><button>Stopped</button><button>Needs you</button></div>'+
+  '<div class="r">Sorted by newest<div class="seg"><button data-lay="table" class="'+(layout=='table'?'on':'')+'">'+ic('list')+'Table</button><button data-lay="cards" class="'+(layout=='cards'?'on':'')+'">'+ic('grid')+'Cards</button></div></div></div>'+body}
+
+function detail(i){var t=T[i],dl=t.p<100;
+  function chk(w,b,s,when){return '<div class="chk '+(w?'warn':'')+'"><span class="ck">'+ic(w?'warn':'check')+'</span><div><b>'+b+'</b><span>'+s+'</span></div><span class="when">'+when+'</span></div>'}
+  function step(c,sm,b,s){return '<div class="step '+c+'"><span class="o">'+(c=='todo'?'':ic('check'))+'</span><div><small>'+sm+'</small><b>'+b+'</b><span>'+s+'</span></div></div>'}
+  return '<div class="crumb"><button class="round" data-go="torrents">'+ic('back')+'</button><h1>'+t.n+'</h1><span class="m">Torrents</span><span class="m">'+t.e+'</span><span class="live"><i class="dot a"></i>Live, updated 2 s ago</span><div style="margin-left:auto;display:flex;gap:8px"><button class="btn ghost">Pause</button><button class="btn">'+ic('spark')+'Follow settings</button></div></div>'+
+  '<div class="grid det"><div class="card">'+
+   '<div class="heroD">'+art(t.n,i)+'<div><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><b style="font-size:17px;font-weight:600">'+t.e.split(' · ')[0]+'</b><span class="live"><i class="dot '+t.d+'"></i>'+t.st+'</span></div>'+
+   '<dl class="facts"><dt>Quality</dt><dd>'+(t.e.split(' · ')[1]||'—')+'</dd><dt>Size</dt><dd>'+t.size+'</dd><dt>Label</dt><dd>'+t.tag+'</dd><dt>Tracker</dt><dd>tracker.example</dd><dt>Saved to</dt><dd>/data/Media/TV</dd><dt>Added</dt><dd>'+t.when+'</dd></dl></div></div>'+
+   '<div class="tabs"><button class="on">Overview</button><button>Files</button><button>Peers</button><button>Trackers</button><button>History</button></div>'+
+   '<div class="two"><div><h4>Health<em>1 needs attention</em></h4>'+
+    chk(1,'Seeding rule','Needs 61 h more before it can be replaced','72 h rule')+
+    chk(0,'Tracker','Announcing, no errors','4 min ago')+
+    chk(0,'Files','1 of 1 present, sizes match','Checked 08:30')+
+    chk(0,'Peers','12 connected, 3 sending','Now')+
+    chk(0,'Disk','14.3 TiB free where it saves','Now')+
+   '</div><div><h4>Its story</h4>'+
+    step('','08:30 · Followed show','A 2160p DV copy appeared','Scored higher than the 1080p you have')+
+    step('now','Now','Downloading, '+t.p+'%','Lands '+(t.eta||'—'))+
+    step('todo','After it lands','Announced as ready','Notification to your phone')+
+    step('todo','In 61 h','The 1080p copy is removed','Once its seeding rule is met')+
+   '</div></div></div>'+
+   '<div class="grid"><div class="card"><div class="hd"><h3>'+(dl?'Download':'Upload')+'</h3><span class="r">'+t.size+'</span></div>'+
+    '<div class="load"><div style="display:flex;justify-content:space-between"><b style="font-weight:600">'+(dl?'12.2 GB of '+t.size:t.size+' complete')+'</b><span style="color:var(--mut)">'+(dl?'38.4 MB/s':'1.2 MB/s up')+'</span></div><div class="ab"><div><b>Swarm</b><span>12 peers, 3 sending</span></div><div><b>Your disk</b><span>/data/Media/TV</span></div></div><div class="route"><i style="width:'+t.p+'%"></i><u style="left:'+t.p+'%"></u></div><div class="eta"><b>'+(dl?'Lands '+t.eta:'Seeding')+'</b><span>'+(dl?'20 min sooner than first guess':'ratio '+t.ratio)+'</span></div></div>'+
+    '<div class="note">'+ic('spark')+'<div><b style="font-weight:600">Followed show:</b> this copy replaces the 1080p one. The old one stays until its 72 hours of seeding are up, then goes by itself.</div></div></div>'+
+   '<div class="card"><div class="hd"><h3>This torrent</h3></div><div class="four"><div><small>Uploaded</small><b>0 GB</b><span>ratio —</span></div><div><small>Seeding time</small><b>0 h</b><span>rule is 72 h</span></div><div><small>Speed now</small><b>38.4 MB/s</b><span>peak 44.0</span></div><div><small>Score</small><b>4,612</b><span>1080p copy: 3,105</span></div></div></div>'+
+   '<div class="card"><div class="hd"><h3>Download speed, last 6 min</h3><span class="r">MB/s</span></div><div class="cols" style="height:60px;margin-top:4px">'+[30,52,61,58,70,66].map(function(h,k){return '<div class="'+(k==5?'a':'k')+'" style="height:'+h+'%"></div>'}).join('')+'</div></div>'+
+  '</div></div>'}
+
+
+var S=[['Severance','Next: S03E05, Fri Nov 27','Best copy only','2160p or 1080p'],['Slow Horses','Next: S05E03, Wed Dec 2','Best copy only','2160p'],['Taskmaster','Next: S20E10, tomorrow','First to arrive','1080p'],['The Diplomat','Next: S03E07, Thu Dec 3','Best copy only','1080p'],['Drag Race España','Next: S06E08, Sun Nov 29','Best copy only','1080p'],['Mayfair Witches','Between seasons','Best copy only','2160p or 1080p'],['Abbott Elementary','Next: S05E08, Wed Dec 2','First to arrive','1080p'],['Fallout','Returns Dec 17','Best copy only','2160p']];
+function shows(){
+  return hdr('Shows','59 followed · 4 grabbed today · 1 needs you')+
+  '<div class="tools"><div class="seg"><button class="on">All</button><button>Airing</button><button>Between seasons</button><button>Paused</button></div><div class="r"><button class="btn sm" data-go="follow">'+ic('plus')+'Follow a show</button></div></div>'+
+  '<div class="cards">'+S.map(function(r,i){return '<div class="card tc" data-go="follow">'+art(r[0])+'<div class="b"><b style="font-weight:600">'+r[0]+'</b><div class="x">'+r[1]+'</div><span class="tag a">'+r[2]+'</span> <span class="tag">'+r[3]+'</span></div></div>'}).join('')+'</div>'}
+function fld(l,h,body){return '<div class="fld"><label>'+l+'</label><span class="hint">'+h+'</span>'+body+'</div>'}
+function opt(a,on,multi){return '<div class="opt" '+(multi?'data-multi':'')+'>'+a.map(function(x,i){return '<button class="'+(on.indexOf(i)>-1?'on':'')+'">'+x+'</button>'}).join('')+'</div>'}
+function follow(){
+  var pv=[[1,'Severance S03E04 2160p DV WEB-DL','Grabbed · best of 3'],[0,'Severance S03E04 1080p WEB-DL','A better copy came 40 min later'],[0,'Severance S03E04 720p WEB','720p is switched off'],[1,'Severance S03E03 2160p DV WEB-DL','Grabbed · best of 4'],[0,'Severance S03E03 1080p HDTV','A better copy was already here'],[0,'Severance S02 1080p BluRay, season pack','Before your starting point'],[0,'Severance: The Lexington Letter (audiobook)','Not an episode']];
+  return '<div class="crumb"><button class="round" data-go="shows">'+ic('back')+'</button><h1>Follow a show</h1><span class="m">Shows</span><div style="margin-left:auto;display:flex;gap:8px"><button class="btn ghost" data-go="shows">Cancel</button><button class="btn" data-go="shows">'+ic('check')+'Follow Severance</button></div></div>'+
+  '<div class="grid follow"><div class="card">'+
+   fld('Show','Type a name. It is matched against what your tracker lists.','<div class="inp">'+ic('search')+'Severance<span>212 releases found on your feed</span></div>')+
+   fld('Which copies','When several releases of one episode appear.',opt(['Best copy only','First to arrive','Every copy'],[0]))+
+   fld('Quality','Pick every size you would accept. The best one available wins.',opt(['2160p','1080p','720p','Anything'],[0,1],1))+
+   fld('Extras worth more','Used to rank copies, never to skip an episode.',opt(['Dolby Vision / HDR','Remux','Surround audio'],[0],1))+
+   fld('Wait for a better copy','The first release is often not the best one.',opt(['Don’t wait','2 hours','6 hours','A day'],[2]))+
+   fld('Start from','',opt(['Next new episode','This season','Everything'],[0]))+
+   fld('When a better copy shows up later','',opt(['Swap it in once the seeding rule is met','Keep both','Ignore it'],[0]))+
+   '</div><div class="grid"><div class="card"><div class="sum">Grab the <b>best 2160p or 1080p</b> copy of each <b>new Severance episode</b>, waiting up to <b>6 hours</b> for a better one, and swap in a better copy if one turns up later.</div>'+
+   '<div class="hd"><h3>What this would have done</h3><span class="hint">Tried on your feed’s last 30 days</span><span class="r">2 grabbed · 5 skipped</span></div>'+
+   pv.map(function(r){return '<div class="pv '+(r[0]?'yes':'no')+'">'+ic(r[0]?'check':'hour')+'<p>'+r[1]+'</p><span class="why">'+r[2]+'</span></div>'}).join('')+
+   '</div><div class="card"><div class="hd"><h3>Where it goes</h3></div><dl class="facts"><dt>Label</dt><dd>TV</dd><dt>Saved to</dt><dd>/data/Media/TV</dd><dt>Tell me when it finishes</dt><dd>Phone notification</dd></dl></div></div></div>'}
+
+function addDlg(){
+  var r=[['Severance.S03E04.2160p.DV.WEB-DL.torrent','Added','g'],['Slow.Horses.S05.1080p.torrent','Added','g'],['Monkey.Man.2024.2160p.REMUX.torrent','Already here','w'],['The.Abyss.1989.UHD.BluRay.torrent','Added','g'],['holiday_photos.zip','Not a torrent file','b'],['Fallout.S02E01.2160p.torrent','Added','g'],['Taskmaster.S20E09.1080p.torrent','Added','g']];
+  return '<div class="ov"><div class="dlg"><div style="display:flex;align-items:center"><h2>Add torrents</h2><button class="round" data-close style="margin-left:auto;box-shadow:none;background:var(--sunk)">✕</button></div>'+
+  '<div class="drop"><b>Drop files, folders or links here</b>As many as you like at once. 42 files dropped.</div>'+
+  '<div class="hd"><h3>42 files</h3><span class="hint">39 added · 2 already here · 1 couldn’t be read</span><span class="r"><span class="live"><i class="dot g"></i>Finished in 3 s</span></span></div>'+
+  '<div class="res">'+r.map(function(x){return '<div class="pv" style="grid-template-columns:8px 1fr auto"><i class="dot '+x[2]+'"></i><p>'+x[0]+'</p><span class="st '+x[2]+'">'+x[1]+'</span></div>'}).join('')+'<div class="pv" style="grid-template-columns:1fr"><p style="color:var(--faint)">35 more, all added</p></div></div>'+
+  '<div class="foot"><span class="fact">Label: sorted by name</span><span class="fact" style="margin-right:auto">Start right away</span><button class="btn sm ghost" data-close>Show the 3 that weren’t added</button><button class="btn sm" data-close>Done</button></div></div></div>'}
+function phone(){
+  function row(n,t,r,c){return '<div class="tl">'+av(n)+'<p><b>'+n+'</b> '+t+'</p><span class="st '+c+'">'+r+'</span></div>'}
+  return '<div class="phones"><div><div class="ph"><h2>Good evening</h2><div class="sub">3 finished today · 2 arriving</div>'+
+   '<div class="card"><div class="hd" style="margin-bottom:4px"><h3>Finished</h3><span class="r">Today</span></div>'+row('Slow Horses','S05E02','6:53 AM','g')+row('Taskmaster','S20E09','3:20 AM','g')+row('The Diplomat','S03E06','9:02 AM','g')+'</div>'+
+   '<div class="card"><div class="hd"><h3>Arriving</h3><span class="r"><span class="live"><i class="dot a"></i>Live</span></span></div><div class="arr"><div class="n">'+av('Severance')+'<b>Severance</b> S03E04<span>lands 1:36 PM</span></div><div class="bar a"><i style="width:21%"></i></div></div><div class="arr"><div class="n">'+av('Fallout')+'<b>Fallout</b> S02E01<span>lands 10:10 AM</span></div><div class="bar a"><i style="width:64%"></i></div></div></div>'+
+   '<div class="card" style="background:var(--tint)"><div class="hd" style="margin-bottom:6px"><h3>Waiting for you</h3><span class="r">1</span></div><div style="display:flex;align-items:center;gap:8px"><span style="flex:1"><b style="font-weight:500">Drag Race España S06E07</b><br><span class="hint">Tracker refused it three times</span></span><button class="btn sm">Try other copy</button></div></div>'+
+   '<div class="dock"><span class="on">'+ic('home')+'</span><span>'+ic('list')+'</span><span>'+ic('plus')+'</span><span>'+ic('tv')+'</span></div></div><div class="cap">Home on the phone: what finished comes first</div></div>'+
+   '<div><div class="ph lock"><div class="clock">9:02</div><div class="date">Wednesday, November 25</div>'+
+   '<div class="nt"><span class="lg">'+ic('down')+'</span><div><b>The Diplomat S03E06 finished<small>now</small></b><span>1080p WEB-DL · took 1 h 20 min</span></div></div>'+
+   '<div class="nt"><span class="lg">'+ic('down')+'</span><div><b>Drag Race España needs you<small>31 min</small></b><span>S06E07 couldn’t be fetched. Another copy is listed.</span><div class="acts"><i>Try the other copy</i><i>Skip</i></div></div></div>'+
+   '<div class="nt" style="margin-bottom:60px"><span class="lg">'+ic('down')+'</span><div><b>Slow Horses S05E02 finished<small>6:53 AM</small></b><span>2160p WEB-DL · took 4 min</span></div></div>'+
+   '</div><div class="cap">Notifications: finished, and anything that needs you</div></div></div>'}
+var adding=false;
+var cur='home',sel=null;
+function rail(){var items=[['home','home','Home'],['torrents','list','Torrents'],['shows','tv','Shows'],['activity','pulse','Activity']];
+  document.getElementById('rail').innerHTML='<div class="logo">'+ic('down')+'</div>'+items.map(function(r){return '<button class="nav '+(cur==r[0]||(cur=='detail'&&r[0]=='torrents')||(cur=='follow'&&r[0]=='shows')?'on':'')+'" data-go="'+r[0]+'"><span class="pill">'+ic(r[1])+'</span>'+r[2]+'</button>'}).join('')+'<div class="sp"></div><button class="nav"><span class="pill">'+ic('gear')+'</span>Settings</button>'}
+function paint(){rail();document.getElementById('view').innerHTML=(cur=='home'?home():cur=='detail'?detail(sel):cur=='shows'?shows():cur=='follow'?follow():cur=='phone'?phone():torrents())+(adding?addDlg():'');window.scrollTo(0,0)}
+function go(fn){if(document.startViewTransition){document.startViewTransition(function(){fn();paint()})}else{fn();paint()}}
+document.addEventListener('click',function(e){
+  var o=e.target.closest('[data-open]'),g=e.target.closest('[data-go]'),l=e.target.closest('[data-lay]');
+  var ob=e.target.closest('.opt button');
+  if(ob){if(ob.parentNode.hasAttribute('data-multi')){ob.classList.toggle('on')}else{[].forEach.call(ob.parentNode.children,function(x){x.classList.toggle('on',x==ob)})}return}
+  if(e.target.closest('[data-add]')){go(function(){adding=true});return}
+  if(e.target.closest('[data-close]')||e.target.classList.contains('ov')){go(function(){adding=false});return}
+  if(l){go(function(){layout=l.dataset.lay})}
+  else if(o){go(function(){sel=+o.dataset.open;cur='detail'})}
+  else if(g){var d=g.dataset.go;if(d!='activity')go(function(){cur=d;adding=false})}
+});
+var pals=[['mono','#E8EBED','#17191D','#244CFF'],['leica','#C9DFEA','#082E43','#FF4F31'],['arca','#E5E5DE','#303B2E','#FF4F8B'],['borough','#F0E5DB','#474329','#FC75B4']];
+function sw(){document.getElementById('pals').innerHTML=pals.map(function(p){return '<button data-pal="'+p[0]+'" class="'+(document.documentElement.dataset.trio==p[0]?'on':'')+'"><span class="sws"><i style="background:'+p[1]+'"></i><i style="background:'+p[2]+'"></i><i style="background:'+p[3]+'"></i></span>'+p[0]+'</button>'}).join('')}
+document.querySelector('.sw').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pal){document.documentElement.dataset.trio=b.dataset.pal;sw()}
+  else if(b.id=='mode'){var h=document.documentElement;h.dataset.mode=h.dataset.mode=='dark'?'light':'dark';b.textContent=h.dataset.mode=='dark'?'Light':'Dark'}});
+sw();paint();
+</script>
+</body>
+</html>

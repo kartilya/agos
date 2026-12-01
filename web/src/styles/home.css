@@ -1,0 +1,194 @@
+/* Home. Look from the Home section of docs/mockups/all-screens.html. Status
+   colours are fills (dots, bars); text uses the -ink tokens. */
+
+.home { display: grid; gap: 14px; }
+.lede { color: var(--mut); margin-top: calc(-1 * var(--space-2)); min-height: 1.45em; }
+.grid { display: grid; gap: 14px; }
+.stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* The left column's three cards keep their own heights; a long Waiting list on the right
+   stretches only the empty last row, so no gap opens between them. */
+/* Both columns end on one line: the last row takes the slack, and the two cards that reach it stretch. */
+.body { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-items: start; }
+.body > :nth-child(1) { grid-area: 1 / 1; }
+.body > :nth-child(2) { grid-area: 1 / 2 / -1 / 3; align-self: stretch; }
+.body > :nth-child(3) { grid-area: 2 / 1; }
+.body > :nth-child(4) { grid-area: 3 / 1; align-self: stretch; }
+
+.hd { display: flex; align-items: baseline; gap: var(--space-2); margin-bottom: var(--space-3); flex-wrap: wrap; }
+.card h2 { font-size: 14px; font-weight: 600; }
+.hd .r { margin-left: auto; color: var(--mut); font-size: 11.5px; }
+.quiet { padding: var(--space-2) 0; }
+.more { display: inline-flex; align-items: center; min-height: 32px; margin-top: var(--space-2); color: var(--ac-ink); font-weight: 500; }
+.more:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* a link that covers its whole row, so the row is one big target */
+.rowlink::after { content: ''; position: absolute; inset: 0; }
+.rowlink:focus-visible { outline: none; }
+.rowlink:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 12px; }
+
+/* stat cards */
+/* The title carries the card: the weight of the other cards' headings, in the text colour. */
+.stat .l { display: flex; align-items: center; gap: 9px; color: var(--ink); font-size: 14px; font-weight: 600; }
+.tile-ic { width: 28px; height: 28px; border-radius: 9px; background: var(--sunk); display: grid; place-items: center; color: var(--ink); }
+.stat .val { display: flex; align-items: baseline; gap: 6px; margin-top: 10px; }
+.stat .val b { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+.stat .val small { font-size: 13px; font-weight: 500; color: var(--mut); }
+.stat .s { color: var(--mut); font-size: 11.5px; margin-top: 6px; }
+/* a stat card that opens the list behind its number */
+.stat.go { position: relative; }
+.stat.go .rowlink { color: inherit; }
+/* Hover keeps the card's own surface (the sunk grey read as the card switching off) and rings it in the accent. */
+.stat.go:hover { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ac) 45%, var(--card)), var(--shadow); }
+.stat.go:hover .l { color: var(--ac-ink); }
+.stat.go:active { transform: scale(0.99); }
+.bar.wide { width: 100%; margin-top: 9px; }
+.bar.w > i { background: var(--warn); }
+
+/* today */
+.today { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 22px; align-items: start; }
+.dial { width: 230px; height: 230px; max-width: 100%; margin-top: 12px; }
+.dial-face { fill: var(--sunk); }
+.dial-tick { stroke: var(--faint); stroke-width: 1; }
+.dial-dot { stroke: var(--sunk); stroke-width: 2; }
+.dial-hand { stroke: var(--ink); stroke-width: 1.5; }
+.dial-hub { fill: var(--card); }
+.dial-now { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.dial-label { font-size: 9.5px; fill: var(--mut); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--space-2); padding: 0; list-style: none; }
+.chip.legendchip, .legend .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 10px; border-radius: 12px; background: var(--sunk); box-shadow: none; font-size: 11.5px; color: var(--mut); }
+.tl-list { list-style: none; padding: 0; margin: 0 0 var(--space-2); }
+.tl { position: relative; display: grid; grid-template-columns: 42px 22px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; min-height: 40px; padding: 7px 0; border-top: 1px solid var(--line); }
+.tl:first-child { border-top: 0; }
+.tl time { color: var(--mut); font-size: 11.5px; }
+.tl p { color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl p b { color: var(--ink); font-weight: 500; }
+.tl .st { font-size: 11.5px; font-weight: 500; }
+.st.g { color: var(--ok-ink); }
+.st.a { color: var(--ac-ink); }
+.st.b { color: var(--bad-ink); }
+.tl .av { width: 22px; height: 22px; border-radius: 7px; font-size: 10px; }
+.inline-fail { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+
+/* waiting */
+/* Positioned: a card that leaves is drawn once more over the section while it fades (lib/flip.ts). */
+.waiting { position: relative; }
+.wait-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.wait { position: relative; background: var(--sunk); border-radius: 14px; padding: 12px 13px; }
+.wait .t { display: flex; gap: 10px; align-items: flex-start; }
+.wait .t b { font-weight: 600; display: block; }
+.wait .t > div > span { display: block; color: var(--mut); font-size: 12px; }
+.wait .t > div > .cover { margin-top: 2px; overflow-wrap: anywhere; }
+.wait .age { margin-left: auto; color: var(--warn-ink); font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+.wait .a { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-left: 38px; }
+.wait .gone { padding-left: 38px; margin-top: 6px; }
+/* Text buttons sit almost flush, so one that wraps to a new line starts under the button above it. */
+.wait .btn.danger-text { color: var(--bad-ink); }
+.wait .btn:disabled { opacity: 0.55; cursor: progress; }
+/* Direct children only: a dialog opened from a card is also inside .waiting. */
+.waiting > .btn.ghost { margin-top: var(--space-2); }
+.wait .a .btn.ghost { margin-top: 0; background: var(--card); box-shadow: none; }
+.wait-all { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--mut); font-size: 12.5px; }
+/* The count takes its own line, so the two buttons always sit side by side under it. */
+.wait-all span { flex: 1 1 100%; }
+/* Removal buttons: a soft accent fill. Enough to read as a button, quieter than the primary; the confirm dialog carries the red. */
+.wait-all .btn.ghost, .wait .a .btn.ghost.danger-text {
+  margin-top: 0;
+  background: color-mix(in oklab, var(--ac) 14%, var(--card));
+  color: var(--ac-ink);
+  /* An inset line, so the button keeps its edge on the grey panel. */
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ac) 38%, var(--card));
+}
+.wait-all .btn.ghost:hover, .wait .a .btn.ghost.danger-text:hover { background: color-mix(in oklab, var(--ac) 22%, var(--card)); }
+.nothing { display: flex; align-items: center; gap: 10px; padding: var(--space-2) 0; font-weight: 500; }
+.ok-ic { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--sunk); color: var(--ok-ink); }
+
+/* arriving */
+.arr-list { list-style: none; padding: 0; margin: 0; }
+.arr { position: relative; padding: 9px 0; border-top: 1px solid var(--line); }
+.arr:first-child { border-top: 0; padding-top: 0; }
+.arr .n { display: flex; gap: 9px; align-items: center; margin-bottom: 7px; min-width: 0; }
+/* The name is inside a link; the link has to be allowed to shrink or a long name pushes out of the card. */
+.arr .n .rowlink { min-width: 0; }
+.arr .n b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.arr .when { margin-left: auto; flex: none; color: var(--mut); font-size: 11.5px; white-space: nowrap; }
+.arr .bar { width: 100%; margin: 0; }
+.arr .av { width: 22px; height: 22px; border-radius: 7px; font-size: 10px; }
+
+/* the week */
+.big { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; }
+/* When the card is stretched to line up with Waiting, the chart stays on the card's floor. */
+.week { display: flex; flex-direction: column; }
+.week .hint { margin-bottom: 14px; }
+.cols { list-style: none; padding: 0; display: flex; align-items: flex-end; gap: 7px; flex: none; height: 74px; margin: auto 0 0; }
+/* display is spelled out: the last li is also .today, which is a grid elsewhere on this page. */
+.cols li { flex: 1; display: block; height: 100%; position: relative; }
+/* The whole column is the target, not just the bar, so a short day is as easy to point at as a tall one. */
+.cols .colbtn { display: flex; align-items: flex-end; width: 100%; height: 100%; padding: 0; border: 0; background: none; border-radius: 6px; cursor: default; }
+.cols .col { display: block; width: 100%; height: var(--h); border-radius: 5px 5px 2px 2px; background: var(--ink); }
+.cols li.today .col { background: var(--ac); }
+/* While one day's count is showing, the others step back. */
+.cols:has(li.on) li:not(.on) .col { opacity: 0.4; }
+/* The readout sits on top of its bar and can be hovered itself; the end columns keep it inside the card. */
+.coltip { position: absolute; z-index: 2; bottom: calc(var(--h) + 7px); left: 50%; translate: -50% 0; display: grid; gap: 1px; padding: 7px 10px; border-radius: 9px; background: var(--ink); color: var(--bg); font-size: 12px; line-height: 1.3; white-space: nowrap; box-shadow: var(--shadow); }
+.coltip::after { content: ''; position: absolute; inset: 100% 0 auto; height: 7px; }
+.coltip.at-start { left: 0; translate: none; }
+.coltip.at-end { left: auto; right: 0; translate: none; }
+.coltip b { font-weight: 600; }
+.coltip span { color: color-mix(in oklab, var(--bg) 78%, var(--ink)); font-size: 11px; }
+@media (prefers-reduced-motion: no-preference) {
+  .cols .col { transition: opacity 0.12s; }
+}
+.days { display: flex; gap: 7px; margin: 6px 0 0; color: var(--mut); font-size: 11px; }
+.days span { flex: 1; text-align: center; }
+
+/* a plain, calm failure notice (not the shell's rtorrent banner) */
+.notice-inline { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3) var(--space-4); border-radius: var(--radius-card); background: var(--warn-wash); box-shadow: inset 0 0 0 1px var(--warn-edge); }
+.notice-inline p { flex: 1 1 260px; }
+
+/* skeletons, in the shape of what they stand for */
+.sk { display: grid; gap: 10px; }
+.sk-line { display: block; height: 10px; border-radius: 5px; background: var(--sunk); }
+.sk-line.big { height: 26px; width: 36%; }
+.sk-line.w40 { width: 40%; }
+.sk-line.w70 { width: 70%; }
+.sk-line.inline { display: inline-block; width: 220px; vertical-align: middle; }
+.sk-dial { display: block; width: 230px; height: 230px; max-width: 100%; border-radius: 50%; background: var(--sunk); }
+.sk-block-sm { display: block; height: 74px; border-radius: 8px; background: var(--sunk); }
+@media (prefers-reduced-motion: no-preference) {
+  .sk-line, .sk-dial, .sk-block-sm { animation: pulse 1.4s ease-in-out infinite; }
+}
+
+@media (max-width: 1100px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .body { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .body > :nth-child(n) { grid-area: auto; }
+}
+@media (max-width: 700px) {
+  .today { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .today-list { width: 100%; }
+  .stat .val b { font-size: 22px; }
+  .tl { grid-template-columns: 38px 22px minmax(0, 1fr); min-height: var(--tap); }
+  .tl .st { grid-column: 3; justify-self: start; margin-top: -4px; }
+  .tl p { white-space: normal; }
+  .wait .a { padding-left: 0; }
+  .wait .gone { padding-left: 0; }
+  .wait .btn, .home .btn.sm, .more { min-height: var(--tap); }
+  .arr .n { flex-wrap: wrap; }
+  .arr .when { margin-left: 31px; flex-basis: calc(100% - 31px); }
+  .arr { padding-block: 11px; }
+}
+.capnote { margin: 0 0 var(--space-2); }
+
+/* a rule's card: the action is the one filled button; Review is a link styled as a button */
+.wait.rule .a .btn { min-height: var(--tap); }
+.wait.rule .a .btn.danger { box-shadow: none; }
+.wait.rule .t > div { min-width: 0; overflow-wrap: anywhere; }
+.wait.rule .a a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* Progress of a big removal, where it was started. Ink, not blue: blue is for the one primary button. */
+.removal { margin: 0 0 12px; font-size: 13px; }
+.removal p { margin: 0; color: var(--ink); }
+.removal p[data-bad] { color: var(--warn-ink); }
+.removal .bar.wide { margin-top: 8px; }
+.removal .bar > i { transition: width 0.2s linear; }
+@media (prefers-reduced-motion: reduce) { .removal .bar > i { transition: none; } }

@@ -1,0 +1,119 @@
+/* Settings. Groups sit in their own cards with a short label above; the gap
+   between groups is wider than the gap between rows inside one. Status colours
+   are fills (dots, the left edge); text uses the -ink tokens. */
+
+.settings { display: grid; gap: var(--space-6); max-width: 760px; }
+.sgroup { display: grid; gap: var(--space-2); }
+.glabel { display: flex; align-items: baseline; gap: var(--space-2); padding-inline: var(--space-1); }
+.glabel h2 { font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--mut); }
+.gnote { font-size: 12px; color: var(--warn-ink); }
+.card.group { padding: 4px 18px; }
+.card.group[data-tone='risky'] { box-shadow: inset 0 0 0 1px var(--warn-edge), var(--shadow); }
+
+.srow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 0 var(--space-3); align-items: center; padding: 14px 0; border-top: 1px solid var(--line); width: 100%; text-align: start; }
+.group > :first-child { border-top: 0; }
+.srow[data-stack] { grid-template-columns: 32px minmax(0, 1fr); align-items: start; }
+.srow[data-stack] .sctl { grid-column: 2; margin-top: var(--space-2); }
+.sic { width: 32px; height: 32px; border-radius: 10px; background: var(--sunk); display: grid; place-items: center; color: var(--ink); }
+.srow[data-stack] .sic { align-self: start; }
+.stext { min-width: 0; display: grid; gap: 1px; }
+.stext b { font-weight: 600; font-size: 13.5px; }
+.stext small { color: var(--mut); font-size: 12px; line-height: 1.4; }
+.sctl { min-width: 0; display: flex; align-items: center; gap: var(--space-2); }
+.state { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+.state[data-ok] { color: var(--ok-ink); }
+.addr { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--sunk); border-radius: 10px; padding: 9px 12px; min-height: var(--tap); display: flex; align-items: center; flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: all; }
+
+/* a row that opens another view: a button, with a chevron */
+.rowbtn { background: none; border-inline: 0; border-bottom: 0; cursor: pointer; min-height: var(--tap); }
+.rowbtn:hover .sic { background: color-mix(in oklab, var(--sunk), var(--ink) 6%); }
+.chev { color: var(--faint); transition: rotate 0.15s; }
+.chev[data-open], details[open] > summary .chev { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+
+/* the switch: a real checkbox laid over its track */
+.switch { position: relative; display: inline-grid; place-items: center; width: 56px; height: var(--tap); cursor: pointer; flex: none; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.switch .track { width: 44px; height: 26px; border-radius: 13px; background: color-mix(in oklab, var(--ink) 28%, var(--card)); display: block; position: relative; transition: background-color 0.15s; }
+.switch .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); transition: translate 0.15s; }
+.switch input:checked + .track { background: var(--ac); }
+.switch input:checked + .track .knob { translate: 18px 0; }
+.switch input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 3px; }
+.switch input:disabled + .track { opacity: 0.45; }
+.switch input:disabled { cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .switch .track, .switch .knob { transition: none; } }
+
+.gstate { margin: -6px 0 var(--space-2) calc(32px + var(--space-3)); color: var(--mut); font-size: 12px; }
+.gwhy { margin: 0 0 var(--space-2) calc(32px + var(--space-3)); }
+
+/* a field with its own Save */
+.sfield { display: grid; gap: 2px; width: 100%; }
+.flabel { font-weight: 600; }
+.fline { display: flex; align-items: center; gap: var(--space-2); }
+.sfield input { flex: 1; min-width: 0; font: inherit; color: inherit; height: var(--tap); border: 0; border-radius: 12px; background: var(--sunk); padding: 0 var(--space-3); box-shadow: inset 0 0 0 1px var(--line); }
+.sfield input[aria-invalid='true'] { box-shadow: inset 0 0 0 2px var(--bad); }
+.sfield input::placeholder { color: var(--faint); }
+.suffix { color: var(--mut); white-space: nowrap; }
+.sfield .btn.sm { min-height: var(--tap); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.sfield .error, .pwform .error { min-height: 1.45em; margin: 0; }
+.saved { display: inline-flex; align-items: center; gap: 4px; min-height: 1.45em; margin: 0; color: var(--ok-ink); font-weight: 500; }
+.saved .ic { width: 14px; height: 14px; }
+.sfield > .saved { margin-top: -2px; }
+.sfield .hint { margin-bottom: var(--space-1); }
+
+/* the advanced part: one disclosure, closed until asked for */
+.more-rows { border-top: 1px solid var(--line); }
+.more-rows > summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-3); align-items: center; min-height: var(--tap); padding: 14px 0; cursor: pointer; }
+.more-rows > summary::-webkit-details-marker { display: none; }
+.more-rows > summary span { font-weight: 600; font-size: 13.5px; padding-inline-start: calc(32px + var(--space-3)); }
+.more-rows > summary small { grid-column: 1; color: var(--mut); padding-inline-start: calc(32px + var(--space-3)); margin-top: -4px; }
+.more-rows > summary .chev { grid-column: 2; grid-row: 1 / span 2; }
+.more-rows > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 12px; }
+.lrows { list-style: none; padding: 0; display: grid; gap: var(--space-2); margin: var(--space-2) 0; }
+.lrow { display: grid; gap: var(--space-1); padding: var(--space-3); background: var(--sunk); border-radius: 14px; }
+.lrow .sfield input { background: var(--card); }
+.lname { display: flex; align-items: baseline; gap: var(--space-2); }
+.lname small { color: var(--mut); }
+.lsearch { max-width: none; margin: var(--space-2) 0; background: var(--sunk); box-shadow: none; }
+.more-rows > .hint { margin: 0 0 var(--space-3); }
+
+.pwform { display: grid; gap: var(--space-3); padding: 0 0 var(--space-4) calc(32px + var(--space-3)); max-width: 440px; }
+.pwform .actions { margin-top: 0; justify-content: flex-start; }
+
+/* the confirmation for the switch */
+dialog.modal.confirm-move { width: min(520px, 92vw); border: 2px solid var(--warn-edge); }
+.confirm-move .big-line { font-size: 15px; }
+/* .dest: a list of paths in a confirmation (the mover's folders, what a removal deletes). */
+.confirm-move code, .dest code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--sunk); padding: 1px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+.dest { list-style: none; padding: 0; margin: 0 0 var(--space-2); display: grid; gap: 4px; }
+
+@media (max-width: 700px) {
+  .srow { grid-template-columns: 32px minmax(0, 1fr); }
+  .srow > .sctl { grid-column: 2; margin-top: var(--space-2); }
+  .srow:has(> .switch), .srow:has(.switch) { grid-template-columns: 32px minmax(0, 1fr) auto; }
+  .srow:has(.switch) > .sctl { grid-column: auto; margin-top: 0; }
+  .srow.rowbtn { grid-template-columns: 32px minmax(0, 1fr) auto; }
+  .settings .btn.sm, .settings .chip { min-height: var(--tap); }
+  .fline { flex-wrap: wrap; }
+  .fline .btn.sm { min-width: var(--tap); }
+  .pwform { padding-inline-start: 0; }
+  .gstate, .gwhy { margin-inline-start: 0; }
+  .more-rows > summary span, .more-rows > summary small { padding-inline-start: 0; }
+}
+
+/* "and 3 more": a plain text button inside a list. */
+.linkbtn {
+  background: none;
+  border: 0;
+  padding: 0.25rem 0;
+  font: inherit;
+  color: var(--accent-ink, inherit);
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: var(--tap, 44px);
+}
+
+/* What the browser said about installing or magnet links. Empty, it takes no room. */
+.devsaid { margin: 0; padding: 0 0 14px 44px; }
+.devsaid:empty { padding: 0; }

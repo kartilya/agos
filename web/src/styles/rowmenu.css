@@ -1,0 +1,96 @@
+/* The menu a right-click opens on a torrent row (components/RowMenu.tsx). */
+.rowmenu-anchor {
+  position: fixed;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+.rowmenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  padding: var(--space-2);
+  min-inline-size: 200px;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow), 0 0 0 1px var(--line);
+  font-size: 14px;
+}
+/* Its corner at the pointer, as a native menu; the browser flips it at the screen's edges. */
+@supports (position-area: block-end) {
+  .rowmenu {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+.rowmenu .rm-head {
+  margin: 0;
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  color: var(--mut);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.rowmenu button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-block-size: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.rowmenu button .ic {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--mut);
+}
+/* The pointer moves focus, so one rule marks the item under it and the item the arrow keys are on. */
+.rowmenu button:hover,
+.rowmenu button:focus {
+  background: var(--sunk);
+  outline: none;
+}
+.rowmenu button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.rowmenu button.danger,
+.rowmenu button.danger .ic {
+  color: var(--bad-ink);
+}
+.rowmenu hr {
+  margin: var(--space-1) var(--space-2);
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rowmenu {
+    opacity: 0;
+    transition: opacity 0.1s ease-out, display 0.1s allow-discrete, overlay 0.1s allow-discrete;
+  }
+  .rowmenu:popover-open {
+    opacity: 1;
+  }
+}
+@starting-style {
+  .rowmenu:popover-open {
+    opacity: 0;
+  }
+}
+/* A long press on a row selects it; the browser's link preview and text selection would fight that. */
+@media (pointer: coarse) {
+  .torrents [data-hash] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}

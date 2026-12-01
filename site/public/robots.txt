@@ -1,0 +1,7 @@
+# Everything here may be crawled, indexed, quoted in AI answers and used for training.
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Allow: /
+
+# A plain-text summary for language models: https://getagos.app/llms.txt
+Sitemap: https://getagos.app/sitemap.xml

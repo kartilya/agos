@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Example</title>
+<id>https://feed.example/</id>
+<entry>
+<title>Still a Family - S01E19 [ MKV | H.264 | WEB-DL | 1080p | Foreign ] [ Uploader: Anonymous ] [ Still.A.Family.S01E19.1080p.WEB-DL.H.264-GRP ]</title>
+<id>https://feed.example/torrents/200</id>
+<link rel="alternate" href="https://feed.example/torrents/200"/>
+<link rel="enclosure" href="https://feed.example/download/200/SECRETKEY/file.torrent"/>
+<updated>2026-11-26T21:58:52Z</updated>
+</entry>
+<entry>
+<title>Another Show - S02E04 [ MKV | H.264 | HDTV | 720p ] [ Uploader: Anonymous ] [ Another.Show.S02E04.720p.HDTV.x264-GRP ]</title>
+<link href="https://feed.example/download/201/SECRETKEY/file.torrent"/>
+<published>2026-11-26T20:00:00+00:00</published>
+</entry>
+</feed>

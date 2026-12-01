@@ -1,0 +1,15 @@
+# Minimal rtorrent for the contract test: no DHT, no peer exchange, no UDP
+# trackers, no incoming connections published. SCGI listens on TCP port 5000
+# inside the container; the test publishes it on 127.0.0.1 only.
+system.daemon.set = true
+directory.default.set = /data/dl
+session.path.set = /home/rt/session
+network.scgi.open_port = 0.0.0.0:5000
+dht.mode.set = disable
+protocol.pex.set = no
+trackers.use_udp.set = no
+
+# Sampling-free record of hash checks, for the move tests: a line per check that
+# completes (and per check queued), with how many chunks were hashed.
+method.set_key = event.download.hash_done, agos_hash_done, "execute.nothrow = sh, -c, \"echo done $0 hashed=$1 completed=$2 size=$3 hashing=$4 checking=$5 checked=$6 at=$(date +%s.%N) >> /home/rt/hash.log\", (d.hash), (d.chunks_hashed), (d.completed_chunks), (d.size_chunks), (d.hashing), (d.is_hash_checking), (d.is_hash_checked)"
+method.set_key = event.download.hash_queued, agos_hash_queued, "execute.nothrow = sh, -c, \"echo queued $0 hashed=$1 completed=$2 size=$3 hashing=$4 checking=$5 checked=$6 at=$(date +%s.%N) >> /home/rt/hash.log\", (d.hash), (d.chunks_hashed), (d.completed_chunks), (d.size_chunks), (d.hashing), (d.is_hash_checking), (d.is_hash_checked)"

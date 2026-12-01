@@ -1,0 +1,84 @@
+/* The sentence editor: a sentence of words, with the changeable parts as small controls. */
+.sed { display: grid; gap: var(--space-4); }
+.sed-read { display: grid; gap: var(--space-2); }
+.sed-row { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.sed-row input[type='text'] { flex: 1 1 16rem; min-width: 0; min-height: var(--tap, 44px); }
+.sed-err { color: var(--bad-ink); margin: 0; }
+.sed-ok { color: var(--mut); margin: 0; }
+.sed-sentence { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-1); line-height: 1.4; }
+.sed-sentence .sortctl select { max-width: 100%; }
+.sed-num {
+  width: 4.5em;
+  height: 36px;
+  border: 0;
+  border-radius: 18px;
+  padding: 0 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow);
+}
+.sed-name { width: 12em; font-variant-numeric: normal; }
+/* Inside the editor every control is a sunk field with a line, like the Name box above it:
+   the page's white pills on a shadow are lost against the dialog's white card. */
+.sed .sortctl select, .sed .sed-num { background-color: var(--sunk); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 22%, transparent); }
+.sed-then { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.sed-count { margin: 0; color: var(--mut); font-variant-numeric: tabular-nums; }
+@media (max-width: 700px), (pointer: coarse) {
+  .sed-num, .sed-sentence .sortctl select, .sed-then .sortctl select, .sed .linkbtn { min-height: var(--tap, 44px); height: var(--tap, 44px); }
+}
+
+/* Settings: the saved filters and rules. */
+.saved-line { display: block; overflow-wrap: anywhere; }
+.saved-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.saved-acts .btn { min-height: var(--tap, 44px); }
+.saved-acts .btn.danger-text { color: var(--bad-ink); }
+.saved-new { padding: var(--space-3) 0; border-top: 1px solid var(--line); }
+.saved-new .btn { width: 100%; min-height: var(--tap, 44px); }
+.saved-empty { margin: 0; padding: 14px 0; color: var(--mut); }
+.saved-sk { padding: 14px 0; }
+.sed-warn { margin: 0; color: var(--bad-ink); }
+@media (max-width: 700px) {
+  .srow[data-stack]:has(.saved-acts) { grid-template-columns: 32px minmax(0, 1fr); }
+  .srow[data-stack]:has(.saved-acts) > .sctl { grid-column: 2; margin-top: var(--space-2); }
+}
+
+/* The first-week report under a rule's sentence. */
+.saved-shadow { margin-top: var(--space-1); color: var(--mut); }
+.saved-shadow[data-ok] { color: var(--ok-ink); }
+.saved-shadow .linkbtn { display: inline-block; padding: 0; min-height: 0; text-align: start; color: var(--ac-ink); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+/* A 44 px tap target without 44 px lines: the hit area grows past the text. */
+.saved-shadow .linkbtn { position: relative; }
+@media (max-width: 700px), (pointer: coarse) {
+  .saved-shadow .linkbtn::after { content: ''; position: absolute; inset: -12px -4px; }
+}
+.pick-list { list-style: none; margin: 0 0 var(--space-3); padding: 0; max-height: 50vh; overflow: auto; }
+.pick-list li { display: flex; gap: var(--space-3); justify-content: space-between; align-items: baseline; padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+.pick-list li:first-child { border-top: 0; }
+.pick-name { min-width: 0; overflow-wrap: anywhere; }
+.pick-when { flex: none; color: var(--mut); font-variant-numeric: tabular-nums; }
+
+/* Torrents: the filter being written, in the page so the list under it shows what it matches.
+   Kept short so the list stays on screen: the name and the typed text share a row. */
+.builder { background: var(--card); border-radius: 20px; box-shadow: var(--shadow); padding: var(--space-3) var(--space-4); margin: 0 0 var(--space-3); }
+.builder-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-2); }
+.builder h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+.builder-lede { margin: 0; color: var(--mut); }
+.builder form { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr); gap: var(--space-2) var(--space-4); align-items: start; }
+.builder .sed { display: contents; }
+.builder .field { margin: 0; }
+.builder form > :not(.field), .builder .sed > :not(.sed-read) { grid-column: 1 / -1; }
+.builder .sed-read { gap: var(--space-1); }
+/* The note and the buttons share the last row. */
+.builder form > .sed-note { grid-column: 1; align-self: center; }
+.builder form > .actions { grid-column: 2; }
+.builder .error { margin: 0; }
+.builder .error:empty { display: none; }
+.builder .actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: 0; }
+.builder .actions .btn { min-height: var(--tap, 44px); }
+.sed-note { margin: 0; color: var(--mut); }
+@media (max-width: 700px) {
+  .builder form { grid-template-columns: minmax(0, 1fr); }
+  .builder form > .sed-note, .builder form > .actions { grid-column: 1 / -1; }
+}
