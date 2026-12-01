@@ -13,7 +13,7 @@ import (
 	"path"
 	"strings"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 // stagingPrefix names the hidden folder a cross-disk copy is made in, next to
@@ -93,7 +93,7 @@ func quoteLabel(l string) string {
 // Eligible reports whether the mover should move this torrent by itself: it
 // is switched on, the torrent is finished and not being checked, it sits in
 // the download folder, and its label names a folder other than where it is.
-func Eligible(t rt.Torrent, downloadDir string, s Settings) bool {
+func Eligible(t client.Torrent, downloadDir string, s Settings) bool {
 	if !s.Enabled || !t.Complete || t.Hashing || downloadDir == "" {
 		return false
 	}

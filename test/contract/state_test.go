@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 // bigSize is big enough that rtorrent takes visibly long to hash it, so a
@@ -38,7 +38,7 @@ func TestStopStartRecheckErase(t *testing.T) {
 			if err := b.c.Start(ctx, a.hash); err != nil {
 				t.Fatal(err)
 			}
-			b.waitFor(t, a.hash, "the torrent to be active again", func(x rt.Torrent) bool { return x.Active && x.Complete && !x.Hashing })
+			b.waitFor(t, a.hash, "the torrent to be active again", func(x client.Torrent) bool { return x.Active && x.Complete && !x.Hashing })
 		}
 	})
 
@@ -53,7 +53,7 @@ func TestStopStartRecheckErase(t *testing.T) {
 		}
 		b.call(t, "d.close", a.hash)
 		b.call(t, "d.start", a.hash)
-		b.waitFor(t, a.hash, "active", func(x rt.Torrent) bool { return x.Active })
+		b.waitFor(t, a.hash, "active", func(x client.Torrent) bool { return x.Active })
 	})
 
 	t.Run("Recheck of an active torrent hashes it and it comes back complete", func(t *testing.T) {
@@ -63,7 +63,7 @@ func TestStopStartRecheckErase(t *testing.T) {
 		if err := b.c.Recheck(ctx, a.hash); err != nil {
 			t.Fatal(err)
 		}
-		x := b.waitFor(t, a.hash, "the recheck to finish", func(x rt.Torrent) bool { return !x.Hashing && x.Complete && x.Done == x.Size })
+		x := b.waitFor(t, a.hash, "the recheck to finish", func(x client.Torrent) bool { return !x.Hashing && x.Complete && x.Done == x.Size })
 		time.Sleep(200 * time.Millisecond)
 		samples := w.stop()
 		t.Logf("after Recheck: %+v; %d samples, hashing seen: %v", x, len(samples), sawHashing(samples))
@@ -131,7 +131,7 @@ func TestDataPathInEveryState(t *testing.T) {
 			if err := b.c.LoadRaw(ctx, file, false, ""); err != nil {
 				t.Fatal(err)
 			}
-			x := b.waitFor(t, hash, "the torrent", func(rt.Torrent) bool { return true })
+			x := b.waitFor(t, hash, "the torrent", func(client.Torrent) bool { return true })
 			_ = x
 			want := dataPath(p, dlDir)
 			state := func(name string) {
@@ -144,7 +144,7 @@ func TestDataPathInEveryState(t *testing.T) {
 			}
 			state("never opened")
 			b.call(t, "d.start", hash)
-			b.waitFor(t, hash, "active", func(x rt.Torrent) bool { return x.Active && x.Complete })
+			b.waitFor(t, hash, "active", func(x client.Torrent) bool { return x.Active && x.Complete })
 			state("open and active")
 			b.call(t, "d.stop", hash)
 			state("d.stop only")
@@ -196,6 +196,6 @@ func TestDirectorySetOnAnOpenDownload(t *testing.T) {
 		b.call(t, "d.close", a.hash)
 		b.call(t, "d.directory.set", a.hash, dlDir)
 		b.call(t, "d.start", a.hash)
-		b.waitFor(t, a.hash, "active after stop, close, set, start", func(x rt.Torrent) bool { return x.Active && x.Complete })
+		b.waitFor(t, a.hash, "active after stop, close, set, start", func(x client.Torrent) bool { return x.Active && x.Complete })
 	}
 }

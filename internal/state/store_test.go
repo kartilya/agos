@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/rt/fake"
@@ -17,7 +18,7 @@ import (
 )
 
 type result struct {
-	list []rt.Torrent
+	list []client.Torrent
 	err  error
 }
 
@@ -28,21 +29,21 @@ type scripted struct {
 	last  result
 }
 
-func (s *scripted) push(list []rt.Torrent) { s.add(result{list: list}) }
-func (s *scripted) fail()                  { s.add(result{err: errors.New("down")}) }
+func (s *scripted) push(list []client.Torrent) { s.add(result{list: list}) }
+func (s *scripted) fail()                      { s.add(result{err: errors.New("down")}) }
 func (s *scripted) add(r result) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.queue = append(s.queue, r)
 }
 
-func (s *scripted) List(context.Context) ([]rt.Torrent, error) {
+func (s *scripted) List(context.Context) ([]client.Torrent, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if len(s.queue) > 0 {
 		s.last, s.queue = s.queue[0], s.queue[1:]
 	}
-	return append([]rt.Torrent(nil), s.last.list...), s.last.err
+	return append([]client.Torrent(nil), s.last.list...), s.last.err
 }
 
 type clock struct{ t time.Time }
@@ -70,7 +71,7 @@ func newRig(t *testing.T) *rig {
 }
 
 // poll queues a result and runs one poll.
-func (r *rig) poll(list ...rt.Torrent) {
+func (r *rig) poll(list ...client.Torrent) {
 	r.l.push(list)
 	r.s.Poll(context.Background())
 }
@@ -87,8 +88,8 @@ func (r *rig) kinds() []string {
 	return out
 }
 
-func tor(hash string, complete bool) rt.Torrent {
-	t := rt.Torrent{Hash: hash, Name: "n-" + hash, Size: 100, Complete: complete, Active: true, Added: 1000}
+func tor(hash string, complete bool) client.Torrent {
+	t := client.Torrent{Hash: hash, Name: "n-" + hash, Size: 100, Complete: complete, Active: true, Added: 1000}
 	if complete {
 		t.Done = 100
 	}
@@ -96,8 +97,8 @@ func tor(hash string, complete bool) rt.Torrent {
 	return t
 }
 
-func many(n int) []rt.Torrent {
-	out := make([]rt.Torrent, n)
+func many(n int) []client.Torrent {
+	out := make([]client.Torrent, n)
 	for i := range out {
 		out[i] = tor(fmt.Sprintf("H%05d", i), true)
 	}
@@ -167,7 +168,7 @@ func TestRevRisesByOnePerEvent(t *testing.T) {
 func TestFinishedNeedsAnEarlierIncompletePoll(t *testing.T) {
 	r := newRig(t)
 	var got []string
-	r.s.OnFinished(func(tt rt.Torrent) { got = append(got, tt.Hash) })
+	r.s.OnFinished(func(tt client.Torrent) { got = append(got, tt.Hash) })
 	r.poll(tor("OLD", true), tor("NEW", false))
 	r.poll(tor("OLD", true), tor("NEW", true), tor("LATE", true))
 	r.poll(tor("OLD", true), tor("NEW", true), tor("LATE", true))
@@ -189,7 +190,7 @@ func TestStartupReportsTorrentsFinishedWhileAgosWasDown(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got []string
-	r.s.OnFinished(func(tt rt.Torrent) { got = append(got, tt.Hash) })
+	r.s.OnFinished(func(tt client.Torrent) { got = append(got, tt.Hash) })
 	during, before := tor("DURING", true), tor("BEFORE", true)
 	during.Finished, before.Finished = 6000, 4000
 	r.poll(during, before)
@@ -205,7 +206,7 @@ func TestStartupReportsTorrentsFinishedWhileAgosWasDown(t *testing.T) {
 func TestStartupReportsNothingWithoutAStoredTime(t *testing.T) {
 	r := newRig(t)
 	var n int
-	r.s.OnFinished(func(rt.Torrent) { n++ })
+	r.s.OnFinished(func(client.Torrent) { n++ })
 	c := tor("C", true)
 	c.Finished = 6000
 	r.poll(c)
@@ -353,7 +354,7 @@ func TestSuspectPollsEveryoneAgreeOnTheSmallerList(t *testing.T) {
 func TestTorrentsThatReappearAreNotFinishedOrAdded(t *testing.T) {
 	r := newRig(t)
 	var got []string
-	r.s.OnFinished(func(tt rt.Torrent) { got = append(got, tt.Hash) })
+	r.s.OnFinished(func(tt client.Torrent) { got = append(got, tt.Hash) })
 	r.poll(tor("A", false), tor("B", true))
 	ch, cancel := r.s.Subscribe()
 	defer cancel()
@@ -374,7 +375,7 @@ func TestTorrentsThatReappearAreNotFinishedOrAdded(t *testing.T) {
 func TestARemovedThenReAddedCompleteTorrentIsNotFinished(t *testing.T) {
 	r := newRig(t)
 	var n int
-	r.s.OnFinished(func(rt.Torrent) { n++ })
+	r.s.OnFinished(func(client.Torrent) { n++ })
 	r.poll(tor("A", false), tor("B", false))
 	r.poll(tor("B", false)) // A removed, accepted at once
 	r.poll(tor("A", true), tor("B", false))
@@ -407,31 +408,31 @@ func TestMovingOverridesStatusUntilCleared(t *testing.T) {
 
 	r.s.SetMoving("A", true)
 	ev := next(t, ch)
-	if len(ev.Upsert) != 1 || ev.Upsert[0].Hash != "A" || ev.Upsert[0].Status != rt.StatusMoving {
+	if len(ev.Upsert) != 1 || ev.Upsert[0].Hash != "A" || ev.Upsert[0].Status != client.StatusMoving {
 		t.Fatalf("event %+v", ev)
 	}
 	if ev.Totals.Seeding != 1 || ev.Totals.Count != 2 {
 		t.Fatalf("totals %+v", ev.Totals)
 	}
-	if got, _ := r.s.Get("A"); got.Status != rt.StatusMoving {
+	if got, _ := r.s.Get("A"); got.Status != client.StatusMoving {
 		t.Fatalf("get %s", got.Status)
 	}
 
 	a.UpRate = 9
 	r.poll(a, tor("B", true))
 	ev = next(t, ch)
-	if ev.Upsert[0].Status != rt.StatusMoving {
+	if ev.Upsert[0].Status != client.StatusMoving {
 		t.Fatalf("poll lost the override: %+v", ev.Upsert[0])
 	}
 	for _, tt := range r.s.Snapshot().Torrents {
-		if tt.Hash == "A" && tt.Status != rt.StatusMoving {
+		if tt.Hash == "A" && tt.Status != client.StatusMoving {
 			t.Fatalf("snapshot %s", tt.Status)
 		}
 	}
 
 	r.s.SetMoving("A", false)
 	ev = next(t, ch)
-	if ev.Upsert[0].Status != rt.StatusSeeding || ev.Totals.Seeding != 2 {
+	if ev.Upsert[0].Status != client.StatusSeeding || ev.Totals.Seeding != 2 {
 		t.Fatalf("clear event %+v", ev)
 	}
 }
@@ -445,7 +446,7 @@ func TestTotalsCountEachStatus(t *testing.T) {
 	er.Message = "boom"
 	ck := tor("C", false)
 	ck.Hashing = true
-	for _, p := range []*rt.Torrent{&dl, &seed, &st, &er, &ck} {
+	for _, p := range []*client.Torrent{&dl, &seed, &st, &er, &ck} {
 		p.Status = rt.DeriveStatus(*p)
 		p.DownRate, p.UpRate = 3, 2
 	}
@@ -506,8 +507,8 @@ func TestSlowSubscriberIsDroppedAndNeverBlocksThePoller(t *testing.T) {
 func TestFinishedCallbacksRunInOrderOutsideTheLockAndPanicsAreRecovered(t *testing.T) {
 	r := newRig(t)
 	var order []string
-	r.s.OnFinished(func(rt.Torrent) { order = append(order, "first"); panic("boom") })
-	r.s.OnFinished(func(tt rt.Torrent) {
+	r.s.OnFinished(func(client.Torrent) { order = append(order, "first"); panic("boom") })
+	r.s.OnFinished(func(tt client.Torrent) {
 		order = append(order, "second")
 		r.s.Snapshot() // would deadlock if the lock were held
 		r.s.SetMoving(tt.Hash, true)
@@ -517,14 +518,14 @@ func TestFinishedCallbacksRunInOrderOutsideTheLockAndPanicsAreRecovered(t *testi
 	if len(order) != 2 || order[0] != "first" || order[1] != "second" {
 		t.Fatalf("order %v", order)
 	}
-	if got, _ := r.s.Get("A"); got.Status != rt.StatusMoving {
+	if got, _ := r.s.Get("A"); got.Status != client.StatusMoving {
 		t.Fatal("second callback's SetMoving did not apply")
 	}
 }
 
 func TestRunPollsAtOnceThenOnTheTickerAndStopsWithTheContext(t *testing.T) {
 	r := newRig(t)
-	r.l.push([]rt.Torrent{tor("A", false)})
+	r.l.push([]client.Torrent{tor("A", false)})
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { r.s.Run(ctx, 10*time.Millisecond); close(done) }()
@@ -535,7 +536,7 @@ func TestRunPollsAtOnceThenOnTheTickerAndStopsWithTheContext(t *testing.T) {
 	if len(r.s.Snapshot().Torrents) != 1 {
 		t.Fatal("no poll")
 	}
-	r.l.push([]rt.Torrent{tor("A", false), tor("B", false)})
+	r.l.push([]client.Torrent{tor("A", false), tor("B", false)})
 	for len(r.s.Snapshot().Torrents) < 2 && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
 	}
@@ -557,7 +558,7 @@ type blockingLister struct {
 	release     chan struct{}
 }
 
-func (b *blockingLister) List(context.Context) ([]rt.Torrent, error) {
+func (b *blockingLister) List(context.Context) ([]client.Torrent, error) {
 	b.mu.Lock()
 	b.inFlight++
 	b.maxInFlight = max(b.maxInFlight, b.inFlight)
@@ -639,7 +640,7 @@ func BenchmarkPoll6000(b *testing.B) {
 	}
 	defer d.Close()
 	base := many(6000)
-	variants := [2][]rt.Torrent{append([]rt.Torrent(nil), base...), append([]rt.Torrent(nil), base...)}
+	variants := [2][]client.Torrent{append([]client.Torrent(nil), base...), append([]client.Torrent(nil), base...)}
 	for i := 0; i < 50; i++ {
 		variants[1][i*100].UpRate = 1234
 	}
@@ -671,7 +672,7 @@ func TestSetMovingForAnUnknownTorrentLeavesNoMark(t *testing.T) {
 	none(t, ch)
 	// The torrent shows up later: it must not arrive already "moving".
 	r.poll(tor("GONE", true))
-	if got, _ := r.s.Get("GONE"); got.Status == rt.StatusMoving {
+	if got, _ := r.s.Get("GONE"); got.Status == client.StatusMoving {
 		t.Fatalf("a mark set before the torrent existed survived: %s", got.Status)
 	}
 }
@@ -682,7 +683,7 @@ func TestARemovedTorrentLosesItsMovingMark(t *testing.T) {
 	r.s.SetMoving("A", true)
 	r.poll(tor("B", true))
 	r.poll(tor("A", true), tor("B", true))
-	if got, _ := r.s.Get("A"); got.Status == rt.StatusMoving {
+	if got, _ := r.s.Get("A"); got.Status == client.StatusMoving {
 		t.Fatal("a torrent that was removed and re-added is still marked moving")
 	}
 }

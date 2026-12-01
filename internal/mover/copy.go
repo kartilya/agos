@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 // The cross-disk path: stop, copy, check the copy against the original, switch
@@ -245,7 +245,7 @@ func (j *job) mayRemoveSource() string {
 			return "it is, or holds, a folder Agos never deletes."
 		}
 	}
-	if rt.SharedFolder(src, j.hash, m.st.Snapshot().Torrents) {
+	if client.SharedFolder(src, j.hash, m.st.Snapshot().Torrents) {
 		return "other torrents keep files there."
 	}
 	return ""

@@ -27,8 +27,8 @@ import (
 	"time"
 
 	"getagos.app/agos/internal/attention"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/queue"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/rt/fake"
 )
 
@@ -335,7 +335,7 @@ func (r *rig) seed(hash, name string, active bool) {
 // --- the event stream ---
 
 type view struct {
-	torrents  map[string]rt.Torrent
+	torrents  map[string]client.Torrent
 	rtOK      bool
 	sawDown   int // times rtOK went from true to false
 	sawUp     int // times it went from false to true
@@ -354,7 +354,7 @@ type observer struct {
 }
 
 func newObserver(r *rig) *observer {
-	o := &observer{r: r, stop: make(chan struct{}), v: view{torrents: map[string]rt.Torrent{}, actions: map[string]queue.Update{}}}
+	o := &observer{r: r, stop: make(chan struct{}), v: view{torrents: map[string]client.Torrent{}, actions: map[string]queue.Update{}}}
 	go o.run()
 	r.t.Cleanup(func() { close(o.stop) })
 	o.until(15*time.Second, "the first snapshot", func(v *view) bool { return v.snapshots > 0 })
@@ -421,14 +421,14 @@ func (o *observer) apply(event string, data []byte) {
 	switch event {
 	case "snapshot":
 		var m struct {
-			Torrents []rt.Torrent   `json:"torrents"`
-			RtOK     bool           `json:"rtOK"`
-			Pending  []queue.Update `json:"pending"`
+			Torrents []client.Torrent `json:"torrents"`
+			RtOK     bool             `json:"rtOK"`
+			Pending  []queue.Update   `json:"pending"`
 		}
 		if json.Unmarshal(data, &m) != nil {
 			return
 		}
-		v.torrents = map[string]rt.Torrent{}
+		v.torrents = map[string]client.Torrent{}
 		for _, t := range m.Torrents {
 			v.torrents[t.Hash] = t
 		}
@@ -440,9 +440,9 @@ func (o *observer) apply(event string, data []byte) {
 		}
 	case "patch":
 		var m struct {
-			Upsert []rt.Torrent `json:"upsert"`
-			Remove []string     `json:"remove"`
-			RtOK   bool         `json:"rtOK"`
+			Upsert []client.Torrent `json:"upsert"`
+			Remove []string         `json:"remove"`
+			RtOK   bool             `json:"rtOK"`
 		}
 		if json.Unmarshal(data, &m) != nil {
 			return
@@ -503,7 +503,7 @@ func (o *observer) snapshot() view {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	v := o.v
-	v.torrents = map[string]rt.Torrent{}
+	v.torrents = map[string]client.Torrent{}
 	for k, t := range o.v.torrents {
 		v.torrents[k] = t
 	}

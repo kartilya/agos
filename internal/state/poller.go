@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
-	"getagos.app/agos/internal/rt"
 )
 
 const (
@@ -87,7 +87,7 @@ func (s *Store) Poll(ctx context.Context) {
 	}
 
 	now := s.clock()
-	fresh := make(map[string]rt.Torrent, len(list))
+	fresh := make(map[string]client.Torrent, len(list))
 	for _, t := range list {
 		fresh[t.Hash] = t
 	}
@@ -112,9 +112,9 @@ func (s *Store) Poll(ctx context.Context) {
 	}
 	s.suspectStreak = 0
 
-	var upsert []rt.Torrent
+	var upsert []client.Torrent
 	var remove []string
-	var done []rt.Torrent
+	var done []client.Torrent
 	for h, t := range fresh {
 		if t.UpRate > 0 || t.DownRate > 0 {
 			s.lastActive[h] = now.Unix()
@@ -165,7 +165,7 @@ func (s *Store) Poll(ctx context.Context) {
 	if changed {
 		s.emit(upsert, remove)
 	}
-	cbs := append([]func(rt.Torrent){}, s.finished...)
+	cbs := append([]func(client.Torrent){}, s.finished...)
 	pcbs := append([]func(int, func(string) bool){}, s.polled...)
 	s.mu.Unlock()
 
@@ -249,7 +249,7 @@ func (s *Store) activity(a db.Activity) {
 	}
 }
 
-func (s *Store) callFinished(fn func(rt.Torrent), t rt.Torrent) {
+func (s *Store) callFinished(fn func(client.Torrent), t client.Torrent) {
 	defer func() {
 		if r := recover(); r != nil {
 			slog.Error("state: finished callback panicked", "panic", r)

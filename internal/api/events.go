@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"getagos.app/agos/internal/auth"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/queue"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/state"
 )
 
@@ -95,7 +95,7 @@ func (s *server) stream(w http.ResponseWriter, r *http.Request, snap state.Snaps
 	}
 
 	if snap.Torrents == nil {
-		snap.Torrents = []rt.Torrent{}
+		snap.Torrents = []client.Torrent{}
 	}
 	if pending == nil {
 		pending = []queue.Update{}
@@ -146,7 +146,7 @@ func (s *server) stream(w http.ResponseWriter, r *http.Request, snap state.Snaps
 				continue // the snapshot already includes it
 			}
 			if ev.Upsert == nil {
-				ev.Upsert = []rt.Torrent{}
+				ev.Upsert = []client.Torrent{}
 			}
 			if ev.Remove == nil {
 				ev.Remove = []string{}

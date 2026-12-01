@@ -7,9 +7,9 @@ import (
 	"testing"
 
 	"getagos.app/agos/internal/attention"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/queue"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/rules"
 	"getagos.app/agos/internal/shadow"
 	"getagos.app/agos/internal/state"
@@ -28,10 +28,10 @@ func TestJSONFieldNames(t *testing.T) {
 		v    any
 		keys string
 	}{
-		{rt.Torrent{}, "added appAdded basePath complete dir done downRate finished hash hashing label lastActive message multi name active peers ratio seeds size status tracker upRate upTotal"},
-		{rt.File{}, "done path priority size"},
-		{rt.Peer{}, "address client downRate encrypted incoming progress upRate"},
-		{rt.Tracker{}, "enabled lastAnnounce leechers message seeders url"},
+		{client.Torrent{}, "added appAdded basePath complete dir done downRate finished hash hashing label lastActive message multi name active peers ratio seeds size status tracker upRate upTotal"},
+		{client.File{}, "done path priority size"},
+		{client.Peer{}, "address client downRate encrypted incoming progress upRate"},
+		{client.Tracker{}, "enabled lastAnnounce leechers message seeders url"},
 		{state.Snapshot{}, "lastOKAt rev rtOK torrents totals"},
 		{state.Event{}, "lastOKAt remove rev rtOK totals upsert"},
 		{state.Totals{}, "count downRate downloading errors seeding stopped upRate"},

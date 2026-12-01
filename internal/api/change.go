@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"getagos.app/agos/internal/auth"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/mover"
 	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/scgi"
@@ -170,7 +171,7 @@ func (s *server) setFilePriority(w http.ResponseWriter, r *http.Request, _ auth.
 	}
 	s.change(w, r, func(ctx context.Context, c *rt.Client, hash string) (any, error) {
 		switch {
-		case req.Priority == nil || *req.Priority < rt.PrioritySkip || *req.Priority > rt.PriorityHigh:
+		case req.Priority == nil || *req.Priority < client.PrioritySkip || *req.Priority > client.PriorityHigh:
 			return nil, refuse(http.StatusBadRequest, "A file's priority is 0 (skip), 1 (normal) or 2 (high).")
 		case req.All == (len(req.Indexes) > 0):
 			return nil, refuse(http.StatusBadRequest, "Name the files, or ask for all of them.")

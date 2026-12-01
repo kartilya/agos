@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 // The tracker every test torrent names. Nothing listens on port 1, so the
@@ -53,7 +53,7 @@ func (b *box) add(t testing.TB, p payload, label string) torrentAdded {
 	if err := b.c.LoadRaw(t.Context(), file, true, label); err != nil {
 		t.Fatalf("LoadRaw: %v", err)
 	}
-	b.waitFor(t, hash, "complete and active", func(x rt.Torrent) bool { return x.Complete && x.Active && !x.Hashing })
+	b.waitFor(t, hash, "complete and active", func(x client.Torrent) bool { return x.Complete && x.Active && !x.Hashing })
 	return torrentAdded{hash, p}
 }
 

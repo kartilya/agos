@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/torrentfile"
 	"getagos.app/agos/internal/xmlrpc"
@@ -80,7 +81,7 @@ func TestList(t *testing.T) {
 			// The message is the tracker's complaint: nothing listens on port 1.
 			waitUntil(t, "the tracker message", func() bool { x, _ := b.find(t, a.hash); got = x; return x.Message != "" })
 			t.Logf("message %q gives status %q", got.Message, got.Status)
-			if got.Status != rt.StatusSeeding {
+			if got.Status != client.StatusSeeding {
 				t.Errorf("a seeding torrent whose tracker refused the connection has status %q (message %q)", got.Status, got.Message)
 			}
 		})
@@ -100,7 +101,7 @@ func TestListSurvivesBadText(t *testing.T) {
 		if err != nil {
 			t.Fatalf("load.raw of %q: %v", name, err)
 		}
-		var x rt.Torrent
+		var x client.Torrent
 		var found bool
 		waitUntil(t, "the odd torrent to appear", func() bool {
 			list, err := b.c.List(ctx)
@@ -147,7 +148,7 @@ func TestLoad(t *testing.T) {
 		if err := b.c.LoadRaw(ctx, file, false, "Stopped"); err != nil {
 			t.Fatal(err)
 		}
-		b.waitFor(t, hash, "the torrent", func(x rt.Torrent) bool { return x.Label == "Stopped" })
+		b.waitFor(t, hash, "the torrent", func(x client.Torrent) bool { return x.Label == "Stopped" })
 		time.Sleep(300 * time.Millisecond)
 		x, _ := b.find(t, hash)
 		t.Logf("loaded without start: %+v", x)
@@ -172,7 +173,7 @@ func TestLoad(t *testing.T) {
 		if _, err := b.callErr("load.raw_start", "", file, "d.custom1.set=TV Shows", "d.custom.set=agos,1"); err != nil {
 			t.Fatal(err)
 		}
-		b.waitFor(t, hash, "the torrent", func(x rt.Torrent) bool { return true })
+		b.waitFor(t, hash, "the torrent", func(x client.Torrent) bool { return true })
 		time.Sleep(500 * time.Millisecond)
 		x, _ := b.find(t, hash)
 		t.Logf("unquoted label with a space: %+v", x)
@@ -329,7 +330,7 @@ func TestXMLRPCLimit(t *testing.T) {
 	if err := b.c.LoadRaw(ctx, file, false, ""); err != nil {
 		t.Fatalf("LoadRaw after raising the limit: %v", err)
 	}
-	b.waitFor(t, hash, "the big torrent", func(rt.Torrent) bool { return true })
+	b.waitFor(t, hash, "the big torrent", func(client.Torrent) bool { return true })
 }
 
 // Speed limits: set in KiB, read back in bytes, 0 for none, and the largest

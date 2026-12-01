@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 func TestDestination(t *testing.T) {
@@ -69,8 +69,8 @@ func TestDestinationNeedsAUsableBaseOrOverride(t *testing.T) {
 	}
 }
 
-func torrentIn(dir, label string) rt.Torrent {
-	return rt.Torrent{Hash: "H", Name: "Show", Label: label, Dir: dir, BasePath: dir + "/Show", Complete: true}
+func torrentIn(dir, label string) client.Torrent {
+	return client.Torrent{Hash: "H", Name: "Show", Label: label, Dir: dir, BasePath: dir + "/Show", Complete: true}
 }
 
 func TestEligible(t *testing.T) {
@@ -88,16 +88,16 @@ func TestEligible(t *testing.T) {
 
 	off := s
 	off.Enabled = false
-	mod := func(f func(*rt.Torrent)) rt.Torrent { x := torrentIn(dl, "TV"); f(&x); return x }
+	mod := func(f func(*client.Torrent)) client.Torrent { x := torrentIn(dl, "TV"); f(&x); return x }
 	for name, tc := range map[string]struct {
-		t rt.Torrent
+		t client.Torrent
 		s Settings
 	}{
 		"disabled":     {ok, off},
-		"incomplete":   {mod(func(x *rt.Torrent) { x.Complete = false }), s},
-		"hashing":      {mod(func(x *rt.Torrent) { x.Hashing = true }), s},
-		"unlabelled":   {mod(func(x *rt.Torrent) { x.Label = "" }), s},
-		"unsafe label": {mod(func(x *rt.Torrent) { x.Label = "a/b" }), s},
+		"incomplete":   {mod(func(x *client.Torrent) { x.Complete = false }), s},
+		"hashing":      {mod(func(x *client.Torrent) { x.Hashing = true }), s},
+		"unlabelled":   {mod(func(x *client.Torrent) { x.Label = "" }), s},
+		"unsafe label": {mod(func(x *client.Torrent) { x.Label = "a/b" }), s},
 		"elsewhere":    {torrentIn("/data/other", "TV"), s},
 		"already home": {torrentIn(dl, "TV"), Settings{Enabled: true, Base: "/media", Overrides: map[string]string{"TV": dl}}},
 	} {

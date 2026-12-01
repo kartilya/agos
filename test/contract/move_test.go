@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/mover"
 	"getagos.app/agos/internal/queue"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/state"
 )
 
@@ -59,7 +59,7 @@ func TestSameDiskMoveSequence(t *testing.T) {
 			if err := b.c.Start(ctx, a.hash); err != nil {
 				t.Fatal(err)
 			}
-			end := b.waitFor(t, a.hash, "complete and active", func(x rt.Torrent) bool { return x.Complete && x.Active && !x.Hashing })
+			end := b.waitFor(t, a.hash, "complete and active", func(x client.Torrent) bool { return x.Complete && x.Active && !x.Hashing })
 			time.Sleep(300 * time.Millisecond) // a check that began late would show here
 			samples := w.stop()
 			noHashCheck(t, samples, p.size())
@@ -96,7 +96,7 @@ func moverRig(t *testing.T) (*mover.Mover, *state.Store, *queue.Queue) {
 // runMove moves a torrent with the mover. size is the torrent's data size.
 // Besides the watcher's samples it checks hash.log and the data files' sizes
 // and mtimes, and returns the CPU cost of the move and of a control Recheck.
-func runMove(t *testing.T, b *box, hash, dest string, size int64) (rt.Torrent, []sample, proofCost) {
+func runMove(t *testing.T, b *box, hash, dest string, size int64) (client.Torrent, []sample, proofCost) {
 	t.Helper()
 	m, st, q := moverRig(t)
 	st.Poll(t.Context())

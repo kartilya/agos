@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/scgi"
 )
 
@@ -85,7 +86,7 @@ func (c *Client) resolveListMethod(ctx context.Context) (string, error) {
 }
 
 // List returns every torrent in the main view.
-func (c *Client) List(ctx context.Context) ([]Torrent, error) {
+func (c *Client) List(ctx context.Context) ([]client.Torrent, error) {
 	method, err := c.resolveListMethod(ctx)
 	if err != nil {
 		return nil, err
@@ -98,7 +99,7 @@ func (c *Client) List(ctx context.Context) ([]Torrent, error) {
 	if !ok {
 		return nil, fmt.Errorf("rt: %s returned %T", method, res)
 	}
-	out := make([]Torrent, 0, len(rows))
+	out := make([]client.Torrent, 0, len(rows))
 	for i, r := range rows {
 		cols, ok := r.([]any)
 		if !ok || len(cols) != len(listFields) {
@@ -154,9 +155,9 @@ func (r *rowReader) int() int64 {
 
 func (r *rowReader) flag() bool { return r.int() != 0 }
 
-func parseRow(cols []any) (Torrent, error) {
+func parseRow(cols []any) (client.Torrent, error) {
 	r := &rowReader{cols: cols}
-	var t Torrent
+	var t client.Torrent
 	t.Hash, t.Name, t.Label = r.str(), r.str(), r.str()
 	t.Dir, t.BasePath, t.Message = r.str(), r.str(), r.str()
 	t.Size, t.Done, t.UpTotal = r.int(), r.int(), r.int()
@@ -169,7 +170,7 @@ func parseRow(cols []any) (Torrent, error) {
 	t.Multi, t.Complete, t.Active, t.Hashing = r.flag(), r.flag(), r.flag(), r.flag()
 	t.AppAdded = r.str() == "1"
 	if r.err != nil {
-		return Torrent{}, r.err
+		return client.Torrent{}, r.err
 	}
 	t.Status = DeriveStatus(t)
 	return t, nil

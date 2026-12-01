@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 // startCost is what one d.start of a closed, complete torrent cost rtorrent.
@@ -34,7 +34,7 @@ func (b *box) stopStart(t *testing.T, hash string, size int64, between func()) s
 		w.stop()
 		t.Fatal(err)
 	}
-	b.waitFor(t, hash, "complete and active", func(x rt.Torrent) bool { return x.Complete && x.Active && !x.Hashing })
+	b.waitFor(t, hash, "complete and active", func(x client.Torrent) bool { return x.Complete && x.Active && !x.Hashing })
 	time.Sleep(300 * time.Millisecond)
 	samples := w.stop()
 	sc := startCost{cpu: cpuMs(t, b) - c0, evs: hashEvents(t, b.hashLog(t)[n:], hash), min: size}
@@ -94,7 +94,7 @@ func TestMtimeChangeIsSeen(t *testing.T) {
 	if err := b.c.Recheck(t.Context(), a.hash); err != nil {
 		t.Fatal(err)
 	}
-	b.waitFor(t, a.hash, "the Recheck to finish", func(x rt.Torrent) bool { return !x.Hashing && x.Complete })
+	b.waitFor(t, a.hash, "the Recheck to finish", func(x client.Torrent) bool { return !x.Hashing && x.Complete })
 	time.Sleep(300 * time.Millisecond)
 	full := startCost{cpu: cpuMs(t, b) - c0, evs: hashEvents(t, b.hashLog(t)[n:], a.hash)}
 

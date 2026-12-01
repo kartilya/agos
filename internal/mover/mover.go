@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/queue"
-	"getagos.app/agos/internal/rt"
 	"getagos.app/agos/internal/scgi"
 	"getagos.app/agos/internal/state"
 )
@@ -356,13 +356,13 @@ func (e *retryErr) GiveUpMessage() string { return e.onGiveUp() }
 
 func isTimeout(err error) bool { return errors.Is(err, scgi.ErrTimeout) }
 
-func (m *Mover) activity(kind string, t rt.Torrent, detail string) {
+func (m *Mover) activity(kind string, t client.Torrent, detail string) {
 	if _, err := m.db.AddActivity(db.Activity{At: m.now().Unix(), Kind: kind, Hash: t.Hash, Name: t.Name, Detail: detail}); err != nil {
 		m.log.Error("mover: writing activity", "kind", kind, "hash", t.Hash, "err", err)
 	}
 }
 
-func (m *Mover) problem(t rt.Torrent, reason string) {
+func (m *Mover) problem(t client.Torrent, reason string) {
 	err := m.db.UpsertProblem(db.Problem{Kind: problemKind, Hash: t.Hash, Name: t.Name, Reason: reason, Since: m.now().Unix()})
 	if err != nil {
 		m.log.Error("mover: saving a problem", "hash", t.Hash, "err", err)
@@ -389,7 +389,7 @@ func (m *Mover) wasRecent(hash string) bool {
 
 // HandleFinished moves a torrent that has just finished, if the mover is on.
 // Register it with Store.OnFinished; it only enqueues.
-func (m *Mover) HandleFinished(t rt.Torrent) {
+func (m *Mover) HandleFinished(t client.Torrent) {
 	if !t.Complete || !m.Settings().Enabled {
 		return
 	}
@@ -397,7 +397,7 @@ func (m *Mover) HandleFinished(t rt.Torrent) {
 }
 
 // enqueueAuto queues a move of one torrent, unless one is already queued.
-func (m *Mover) enqueueAuto(t rt.Torrent) {
+func (m *Mover) enqueueAuto(t client.Torrent) {
 	m.mu.Lock()
 	if m.queuedAuto[t.Hash] {
 		m.mu.Unlock()
@@ -539,7 +539,7 @@ type moveRow struct {
 // problemOnce records a problem for a row that recovery could not finish, once
 // per reason: every Sweep meets the same row again, and saying the same thing
 // each time would bury the activity list.
-func (m *Mover) problemOnce(t rt.Torrent, reason string) {
+func (m *Mover) problemOnce(t client.Torrent, reason string) {
 	m.mu.Lock()
 	same := m.noted[t.Hash] == reason
 	m.noted[t.Hash] = reason
@@ -631,7 +631,7 @@ func (m *Mover) recoverRows(ctx context.Context) error {
 				return err
 			}
 			if v.stagingLeft { // keep the row so the next Sweep tries again
-				m.problemOnce(rt.Torrent{Hash: hash, Name: rowName(hash, src, srcOK)}, sentences("A move that was cut short can't be finished because the torrent is no longer in rtorrent", v.text()))
+				m.problemOnce(client.Torrent{Hash: hash, Name: rowName(hash, src, srcOK)}, sentences("A move that was cut short can't be finished because the torrent is no longer in rtorrent", v.text()))
 				continue
 			}
 			if err := m.db.DeleteSetting(key); err != nil {
@@ -639,7 +639,7 @@ func (m *Mover) recoverRows(ctx context.Context) error {
 			}
 			m.forget(hash)
 			if !here {
-				m.activity("move_failed", rt.Torrent{Hash: hash, Name: rowName(hash, src, srcOK)}, sentences(
+				m.activity("move_failed", client.Torrent{Hash: hash, Name: rowName(hash, src, srcOK)}, sentences(
 					"A move that was cut short was given up because the torrent is no longer in rtorrent",
 					goneNote(src, srcOK, dest)))
 			}

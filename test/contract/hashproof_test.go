@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 // A proof that does not depend on sampling or on timing. test/contract/rtorrent.rc
@@ -244,7 +244,7 @@ func (p hashProof) end(t testing.TB, size int64) proofCost {
 	if err := p.b.c.Recheck(t.Context(), p.hash); err != nil {
 		t.Fatalf("the positive control's Recheck: %v", err)
 	}
-	p.b.waitFor(t, p.hash, "the control Recheck to finish", func(x rt.Torrent) bool { return !x.Hashing && x.Complete })
+	p.b.waitFor(t, p.hash, "the control Recheck to finish", func(x client.Torrent) bool { return !x.Hashing && x.Complete })
 	time.Sleep(300 * time.Millisecond)
 	ctl := hashEvents(t, p.b.hashLog(t)[n:], p.hash)
 	for _, e := range ctl {

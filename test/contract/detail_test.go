@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"getagos.app/agos/internal/rt"
+	"getagos.app/agos/internal/client"
 )
 
 // Carry 17: Files, Peers and Trackers on real rtorrent, with real rows.
@@ -61,7 +61,7 @@ func TestDetail(t *testing.T) {
 
 	t.Run("trackers", func(t *testing.T) {
 		a := b.add(t, b.newPayload(false, smallSize), "")
-		b.waitFor(t, a.hash, "the tracker to be tried", func(x rt.Torrent) bool { return x.Message != "" })
+		b.waitFor(t, a.hash, "the tracker to be tried", func(x client.Torrent) bool { return x.Message != "" })
 		list, err := b.c.Trackers(ctx, a.hash)
 		if err != nil {
 			t.Fatal(err)
@@ -87,20 +87,20 @@ func TestDetail(t *testing.T) {
 				}
 			}
 		}
-		if err := b.c.SetFilePriorities(ctx, a.hash, []int{0}, rt.PrioritySkip); err != nil {
+		if err := b.c.SetFilePriorities(ctx, a.hash, []int{0}, client.PrioritySkip); err != nil {
 			t.Fatal(err)
 		}
 		want("after skipping the first", func(i int) int {
 			if i == 0 {
-				return rt.PrioritySkip
+				return client.PrioritySkip
 			}
-			return rt.PriorityNormal
+			return client.PriorityNormal
 		})
-		if err := b.c.SetAllFilePriorities(ctx, a.hash, rt.PriorityHigh); err != nil {
+		if err := b.c.SetAllFilePriorities(ctx, a.hash, client.PriorityHigh); err != nil {
 			t.Fatal(err)
 		}
-		want("after setting all high", func(int) int { return rt.PriorityHigh })
-		if err := b.c.SetFilePriorities(ctx, a.hash, []int{len(p.files)}, rt.PrioritySkip); err == nil {
+		want("after setting all high", func(int) int { return client.PriorityHigh })
+		if err := b.c.SetFilePriorities(ctx, a.hash, []int{len(p.files)}, client.PrioritySkip); err == nil {
 			t.Error("a priority for a file the torrent does not have was accepted")
 		}
 	})
@@ -150,7 +150,7 @@ func TestDetail(t *testing.T) {
 		script := fmt.Sprintf(`exec 3<>/dev/tcp/127.0.0.1/6999 && printf '\x13BitTorrent protocol\x00\x00\x00\x00\x00\x00\x00\x00%s-XX0001-abcdefghijkl' >&3 && head -c 68 <&3 >/dev/null; printf '\x00\x00\x00\x03\x05\x00\x00\x00\x00\x00\x01\x02' >&3; sleep 6`, esc.String())
 		done := make(chan error, 1)
 		go func() { out, err := b.exec(nil, false, "bash", "-c", script); _ = out; done <- err }()
-		var peers []rt.Peer
+		var peers []client.Peer
 		deadline := time.Now().Add(5 * time.Second)
 		for time.Now().Before(deadline) {
 			list, err := b.c.Peers(ctx, a.hash)

@@ -3,8 +3,8 @@ package attention
 import (
 	"sync"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/release"
-	"getagos.app/agos/internal/rt"
 )
 
 // Cover kinds.
@@ -62,11 +62,11 @@ type coverer struct {
 // whole-season pack (release.WholeSeason, read by the parser as Pack).
 type coverIndex map[string][]coverer
 
-func newCoverIndex(ts []rt.Torrent) coverIndex {
+func newCoverIndex(ts []client.Torrent) coverIndex {
 	idx := coverIndex{}
 	for _, t := range ts {
 		// A torrent being checked or moved may not have its data in place.
-		if !t.Complete || t.Hashing || t.Status == rt.StatusError || t.Status == rt.StatusChecking || t.Status == rt.StatusMoving {
+		if !t.Complete || t.Hashing || t.Status == client.StatusError || t.Status == client.StatusChecking || t.Status == client.StatusMoving {
 			continue
 		}
 		r := parse(t.Name)
@@ -135,7 +135,7 @@ func better(kind string, c *coverer, bestKind string, best *coverer) bool {
 
 // addCovers sets Cover on each error item whose torrent is one episode. The
 // snapshot is read only when there is such an item, and once.
-func addCovers(items []Item, ts []rt.Torrent, packs PackFiles) {
+func addCovers(items []Item, ts []client.Torrent, packs PackFiles) {
 	var idx coverIndex
 	for i := range items {
 		if items[i].Kind != KindError {
