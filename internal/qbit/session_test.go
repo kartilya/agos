@@ -1,0 +1,336 @@
+package qbit
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"log/slog"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"getagos.app/agos/internal/client"
+	"getagos.app/agos/internal/qbit/fake"
+)
+
+func newClient(t *testing.T, s *fake.Server, user, pass string) *Client {
+	t.Helper()
+	c, err := New(Config{BaseURL: s.URL(), User: user, Password: pass, Timeout: 2 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestConnectLogsInAndReadsVersion(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	s.SetLogin("admin", "pw")
+	c := newClient(t, s, "admin", "pw")
+	if err := c.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if s.Logins() != 1 {
+		t.Fatalf("logins = %d", s.Logins())
+	}
+	if a, b, p := c.APIVersion(); a != 2 || b != 11 || p != 2 {
+		t.Fatalf("version = %d.%d.%d", a, b, p)
+	}
+}
+
+func TestTooOldIsRefusedWithBothVersions(t *testing.T) {
+	s := fake.New("2.8.2")
+	defer s.Close()
+	err := newClient(t, s, "", "").Connect(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "2.8.2") || !strings.Contains(err.Error(), "2.8.3") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestLoginRefusedIsNotRetried(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	s.SetLogin("admin", "right")
+	c := newClient(t, s, "admin", "wrong")
+	if err := c.Connect(context.Background()); !errors.Is(err, client.ErrSignInRefused) {
+		t.Fatalf("Connect = %v", err)
+	}
+	for i := 0; i < 3; i++ {
+		if _, err := c.get(context.Background(), "torrents/info", nil); !errors.Is(err, client.ErrSignInRefused) {
+			t.Fatalf("call %d = %v", i, err)
+		}
+	}
+	if s.Logins() != 1 {
+		t.Fatalf("logins = %d", s.Logins())
+	}
+}
+
+func TestRetrySignInMakesExactlyOneAttempt(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	s.SetLogin("admin", "right")
+	c := newClient(t, s, "admin", "wrong")
+	_ = c.Connect(context.Background())
+	if err := c.RetrySignIn(context.Background()); !errors.Is(err, client.ErrSignInRefused) {
+		t.Fatalf("RetrySignIn with the wrong password = %v", err)
+	}
+	if s.Logins() != 2 {
+		t.Fatalf("logins = %d, want 2 after one retry", s.Logins())
+	}
+	s.SetLogin("admin", "wrong") // the fake now accepts what the client sends
+	if err := c.RetrySignIn(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if s.Logins() != 3 {
+		t.Fatalf("logins = %d, want 3", s.Logins())
+	}
+	if _, err := c.get(context.Background(), "app/webapiVersion", nil); err != nil {
+		t.Fatalf("call after a good retry = %v", err)
+	}
+}
+
+func TestExpiredSessionLogsInOnceAndRetries(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	s.SetLogin("admin", "pw")
+	c := newClient(t, s, "admin", "pw")
+	if err := c.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	s.ExpireSession()
+	if _, err := c.get(context.Background(), "app/webapiVersion", nil); err != nil {
+		t.Fatal(err)
+	}
+	if s.Logins() != 2 {
+		t.Fatalf("logins = %d", s.Logins())
+	}
+}
+
+func TestExpiredSessionWithRefusedLoginEntersRefusedState(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	s.SetLogin("admin", "pw")
+	c := newClient(t, s, "admin", "pw")
+	if err := c.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	s.SetLogin("admin", "changed")
+	s.ExpireSession()
+	for i := 0; i < 2; i++ {
+		if _, err := c.get(context.Background(), "app/webapiVersion", nil); !errors.Is(err, client.ErrSignInRefused) {
+			t.Fatalf("call %d = %v", i, err)
+		}
+	}
+	if s.Logins() != 2 {
+		t.Fatalf("logins = %d", s.Logins())
+	}
+}
+
+func TestNoUserSkipsLogin(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	if err := newClient(t, s, "", "").Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if s.Logins() != 0 {
+		t.Fatalf("logins = %d", s.Logins())
+	}
+}
+
+func TestTimeoutIsUnavailable(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	c, _ := New(Config{BaseURL: s.URL(), Timeout: 100 * time.Millisecond})
+	s.Slow(200 * time.Millisecond)
+	if err := c.Connect(context.Background()); !errors.Is(err, client.ErrUnavailable) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestRefusedConnectionIsUnavailable(t *testing.T) {
+	s := fake.New("2.11.2")
+	u := s.URL()
+	s.Close()
+	c, _ := New(Config{BaseURL: u, Timeout: time.Second})
+	if err := c.Connect(context.Background()); !errors.Is(err, client.ErrUnavailable) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestPasswordIsNeverInErrorsOrLogs(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	s.SetLogin("admin", "right")
+	var buf bytes.Buffer
+	log := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	c, _ := New(Config{BaseURL: s.URL(), User: "admin", Password: "hunter2-unique", Timeout: time.Second, Logger: log})
+	err := c.Connect(context.Background())
+	_, err2 := c.get(context.Background(), "torrents/info", url.Values{"filter": {"all"}})
+	rerr := c.RetrySignIn(context.Background())
+	for _, e := range []error{err, err2, rerr} {
+		if e == nil || strings.Contains(e.Error(), "hunter2-unique") {
+			t.Fatalf("error %v", e)
+		}
+	}
+	if strings.Contains(buf.String(), "hunter2-unique") {
+		t.Fatalf("log holds the password: %s", buf.String())
+	}
+}
+
+func TestBasePathIsKept(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	c, _ := New(Config{BaseURL: s.URL() + "/qbt", Timeout: time.Second})
+	if err := c.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	calls := s.Calls()
+	if len(calls) != 1 || calls[0].Path != "/qbt/api/v2/app/webapiVersion" {
+		t.Fatalf("calls = %+v", calls)
+	}
+}
+
+func TestNotFoundOnATorrentCall(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	c := newClient(t, s, "", "")
+	if _, err := c.get(context.Background(), "torrents/properties", nil); !errors.Is(err, client.ErrNotFound) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestNewRejectsBadURLs(t *testing.T) {
+	for _, u := range []string{"", "nothing", "ftp://x", "http://"} {
+		if _, err := New(Config{BaseURL: u}); err == nil {
+			t.Errorf("%q accepted", u)
+		}
+	}
+}
+
+func TestIdentityAndCapabilities(t *testing.T) {
+	for v, file := range map[string]bool{"2.8.3": false, "2.8.11": true, "2.11.2": true} {
+		s := fake.New(v)
+		c := newClient(t, s, "", "")
+		if err := c.Connect(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		caps := c.Capabilities()
+		if caps.TorrentFile != file || !caps.Comment || caps.Mover || caps.Disks {
+			t.Errorf("%s: caps %+v", v, caps)
+		}
+		s.Close()
+	}
+	c, _ := New(Config{BaseURL: "http://127.0.0.1:1"})
+	if c.Kind() != client.KindQbittorrent || c.Name() != "qBittorrent" {
+		t.Fatal("identity")
+	}
+}
+
+func TestCheckLabel(t *testing.T) {
+	c, _ := New(Config{BaseURL: "http://127.0.0.1:1"})
+	for _, bad := range []string{"", `a\b`, "a\nb", "a\x00b"} {
+		if err := c.CheckLabel(bad); !errors.Is(err, client.ErrBadLabel) {
+			t.Errorf("%q: %v", bad, err)
+		}
+	}
+	for _, ok := range []string{"tv", "Movies 4K", "a,b"} {
+		if err := c.CheckLabel(ok); err != nil {
+			t.Errorf("%q: %v", ok, err)
+		}
+	}
+}
+
+func fireGets(c *Client, n int) []error {
+	errs := make([]error, n)
+	var wg sync.WaitGroup
+	for i := range errs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, errs[i] = c.get(context.Background(), "app/webapiVersion", nil)
+		}()
+	}
+	wg.Wait()
+	return errs
+}
+
+func TestConcurrentExpiredCallsShareOneLogin(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	s.SetLogin("admin", "pw")
+	c := newClient(t, s, "admin", "pw")
+	if err := c.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	s.ExpireSession()
+	for i, err := range fireGets(c, 10) {
+		if err != nil {
+			t.Fatalf("call %d: %v", i, err)
+		}
+	}
+	if s.Logins() != 2 {
+		t.Fatalf("logins = %d, want 2", s.Logins())
+	}
+}
+
+func TestConcurrentExpiredCallsWithChangedPasswordSendOneRefusedLogin(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	s.SetLogin("admin", "pw")
+	c := newClient(t, s, "admin", "pw")
+	if err := c.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	s.SetLogin("admin", "changed")
+	s.ExpireSession()
+	for i, err := range fireGets(c, 10) {
+		if !errors.Is(err, client.ErrSignInRefused) {
+			t.Fatalf("call %d: %v", i, err)
+		}
+	}
+	if s.Logins() != 2 {
+		t.Fatalf("logins = %d, want 2", s.Logins())
+	}
+}
+
+func TestUnreadableVersionIsTruncated(t *testing.T) {
+	s := fake.New(strings.Repeat("x", 5000))
+	defer s.Close()
+	err := newClient(t, s, "", "").Connect(context.Background())
+	if err == nil || len(err.Error()) > 300 {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestCallerDeadlineIsUnavailableAndDeadlineExceeded(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	c := newClient(t, s, "", "")
+	s.Slow(300 * time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	_, err := c.get(ctx, "app/webapiVersion", nil)
+	if !errors.Is(err, client.ErrUnavailable) || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("err = %v", err)
+	}
+	ctx2, cancel2 := context.WithCancel(context.Background())
+	cancel2()
+	if _, err := c.get(ctx2, "app/webapiVersion", nil); !errors.Is(err, context.Canceled) || errors.Is(err, client.ErrUnavailable) {
+		t.Fatalf("cancel err = %v", err)
+	}
+}
+
+func TestOddLoginAnswerIsUnavailableNotRefused(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	s.SetLoginBody("<html>proxy</html>")
+	c := newClient(t, s, "admin", "pw")
+	if err := c.Connect(context.Background()); !errors.Is(err, client.ErrUnavailable) {
+		t.Fatalf("err = %v", err)
+	}
+	if c.isRefused() {
+		t.Fatal("refused state set")
+	}
+}
