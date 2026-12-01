@@ -218,6 +218,9 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	}
 	rtc := rt.New(&scgi.Transport{Network: cfg.Network, Address: cfg.Address, Timeout: cfg.Timeout})
 	store := state.New(rtc, database, time.Now)
+	// A removal with data judges from the current list whether another torrent
+	// keeps files in the same folder.
+	rtc.SetLister(func() []client.Torrent { return store.Snapshot().Torrents })
 	q := queue.New(queue.RealClock{})
 	// A torrent a removal took out is stale in the list until the next poll.
 	q.OnDone(api.MarkRemovedStale(store))

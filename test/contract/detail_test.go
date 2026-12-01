@@ -120,7 +120,7 @@ func TestDetail(t *testing.T) {
 			t.Error("switching off a tracker the torrent does not have was accepted")
 		}
 		const second = "http://127.0.0.1:9/second"
-		if err := b.c.AddTracker(ctx, a.hash, 1, second); err != nil {
+		if err := b.c.AddTracker(ctx, a.hash, second); err != nil {
 			t.Fatal(err)
 		}
 		list, err := b.c.Trackers(ctx, a.hash)

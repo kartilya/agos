@@ -116,7 +116,7 @@ func (s *server) addTracker(w http.ResponseWriter, r *http.Request, _ auth.User)
 				return nil, refuse(http.StatusConflict, "This torrent already has that tracker.")
 			}
 		}
-		if err := s.saved(hash, c.AddTracker(ctx, hash, len(have), addr)); err != nil {
+		if err := s.saved(hash, c.AddTracker(ctx, hash, addr)); err != nil {
 			return nil, err
 		}
 		s.deps.Store.ForgetTracker(hash)

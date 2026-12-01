@@ -478,7 +478,7 @@ func TestSharedFolderIsCheckedAgainOnARetryAfterTheErase(t *testing.T) {
 }
 
 func TestATimedOutDeleteStaysATimeoutButSaysWhereTheFilesAre(t *testing.T) {
-	err := error(&filesLeftError{path: "/data/dl/Show", err: scgi.ErrTimeout})
+	err := error(&rt.FilesLeftError{Path: "/data/dl/Show", Err: scgi.ErrTimeout})
 	if !errors.Is(err, scgi.ErrTimeout) {
 		t.Error("it must stay a timeout so the queue retries")
 	}

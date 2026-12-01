@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"path"
 
 	"getagos.app/agos/internal/auth"
 	"getagos.app/agos/internal/client"
@@ -13,8 +12,6 @@ import (
 	"getagos.app/agos/internal/mover"
 	"getagos.app/agos/internal/queue"
 	"getagos.app/agos/internal/rt"
-	"getagos.app/agos/internal/scgi"
-	"getagos.app/agos/internal/xmlrpc"
 )
 
 const maxActionHashes = 5000
@@ -124,7 +121,7 @@ func (s *server) actions(w http.ResponseWriter, r *http.Request, _ auth.User) {
 		}
 		a, err := s.action(req, t, all)
 		if err != nil {
-			writeError(w, http.StatusBadRequest, err.Error())
+			writeError(w, http.StatusBadRequest, userText(err))
 			return
 		}
 		actions = append(actions, a)
@@ -252,44 +249,16 @@ func (s *server) record(kind string, t client.Torrent, detail string) {
 // not know; see rt.IsNoSuchTorrent for the wording.
 func isNoSuchTorrent(err error) bool { return rt.IsNoSuchTorrent(err) }
 
-const (
-	startingMessage = "Agos hasn't finished starting; try again in a moment."
-	sharedMessage   = "Other torrents keep files in the same folder, so Agos won't delete it. Remove the torrent without its data."
-)
+const startingMessage = rt.StartingMessage
 
-// filesLeftError is a removal that got as far as erasing the torrent but not as
-// far as deleting its files. It stays a timeout (if err is one) so the queue
-// keeps retrying, and says where the files are if the queue gives up.
-type filesLeftError struct {
-	path string
-	err  error
+// userText is the sentence an error carries for the person, or its text.
+func userText(err error) string {
+	var u client.UserText
+	if errors.As(err, &u) {
+		return u.UserText()
+	}
+	return err.Error()
 }
-
-func (e *filesLeftError) Error() string {
-	return fmt.Sprintf("The torrent was removed, but its files were left at %s: %s", e.path, faultText(e.err))
-}
-
-func (e *filesLeftError) Unwrap() error { return e.err }
-
-// GiveUpMessage is what the queue shows when it stops retrying a timeout.
-func (e *filesLeftError) GiveUpMessage() string {
-	return fmt.Sprintf("The torrent was removed, but rtorrent didn't answer when asked to delete its files, so they are still at %s.", e.path)
-}
-
-// keptError is a removal with data that stopped before it changed anything:
-// the torrent is still in rtorrent (or was already gone) and no file was
-// deleted. msg says why and where the files are. A timeout stays a timeout so
-// the queue retries.
-type keptError struct {
-	msg string
-	err error // the timeout, if it is one
-}
-
-func (e *keptError) Error() string { return e.msg }
-func (e *keptError) Unwrap() error { return e.err }
-
-// GiveUpMessage is what the queue shows when it stops retrying a timeout.
-func (e *keptError) GiveUpMessage() string { return e.msg }
 
 // removeAction is removeActionAmong with the torrents as they are now.
 func (s *server) removeAction(t client.Torrent, withData bool) (queue.Action, error) {
@@ -319,143 +288,39 @@ func (s *server) removeAction(t client.Torrent, withData bool) (queue.Action, er
 // by is added to the activity detail, such as `, by the rule "Old TV"`; ""
 // for a removal the person asked for directly.
 func (s *server) removeActionAmong(t client.Torrent, withData bool, all []client.Torrent, by string) (queue.Action, error) {
-	var files string
-	if withData {
-		var err error
-		if files, err = s.checkDataPath(t, all); err != nil {
+	c := s.deps.RT
+	erased := func() {
+		s.adder.Forget(t.Hash)                // a deliberate remove and re-add must load again
+		s.deps.Store.SetMoving(t.Hash, false) // a removed torrent must not keep a moving mark
+	}
+	run := func(ctx context.Context) error { // a client with no plan: one call does it all
+		if err := c.Remove(ctx, t.Hash, withData); err != nil {
+			return err
+		}
+		erased()
+		return nil
+	}
+	if planner, ok := any(c).(client.RemovePlanner); ok {
+		plan, err := planner.PlanRemove(t, withData, all)
+		if err != nil {
 			return queue.Action{}, err
 		}
+		plan.OnErased(erased)
+		run = plan.Run
 	}
-	c := s.deps.RT
 	label := "Remove " + t.Name
 	if withData {
 		label += " and its files"
 	}
-	// How far earlier runs of this action got; the queue reruns one that
-	// timed out.
-	checked, eraseTried := false, false
 	return queue.Action{Kind: "remove", Hash: t.Hash, Label: label, Do: func(ctx context.Context) error {
-		if withData && !checked {
-			if err := s.recheckDataPath(ctx, t, files); err != nil {
-				return err
-			}
-			checked = true
-		}
-		if err := c.Stop(ctx, t.Hash); err != nil {
-			if !isNoSuchTorrent(err) {
-				return err
-			}
-			if withData && !eraseTried {
-				return &keptError{msg: fmt.Sprintf("%s was no longer in rtorrent, so Agos deleted nothing. Its files may still be at %s.", quote(t.Name), files)}
-			}
-		}
-		eraseTried = true
-		if err := c.Erase(ctx, t.Hash); err != nil && !isNoSuchTorrent(err) {
+		if err := run(ctx); err != nil {
 			return err
 		}
-		s.adder.Forget(t.Hash)                // a deliberate remove and re-add must load again
-		s.deps.Store.SetMoving(t.Hash, false) // a removed torrent must not keep a moving mark
 		detail := "files kept"
 		if withData {
-			// The store may have changed since the request was accepted.
-			if sharesFolder(files, t.Hash, s.deps.Store.Snapshot().Torrents) {
-				return &filesLeftError{path: files, err: errors.New(sharedMessage)}
-			}
-			if err := c.RemoveTree(ctx, files); err != nil {
-				return &filesLeftError{path: files, err: err}
-			}
 			detail = "files deleted"
 		}
 		s.record("removed", t, detail+by)
 		return nil
 	}}, nil
-}
-
-func faultText(err error) string {
-	var f *xmlrpc.Fault
-	if errors.As(err, &f) {
-		return f.Message
-	}
-	return err.Error()
-}
-
-// sharesFolder reports whether any torrent other than hash keeps files at,
-// inside or around the path (see client.SharedFolder).
-func sharesFolder(files, hash string, all []client.Torrent) bool {
-	return client.SharedFolder(files, hash, all)
-}
-
-// checkDataPath returns the cleaned path to delete for a torrent, or says why
-// Agos won't. It must wait until the default download folder is protected; the
-// path must be absolute, must not be a protected path, must lie strictly
-// inside the folder the torrent was saved in, and must not be shared with any
-// other torrent.
-func (s *server) checkDataPath(t client.Torrent, all []client.Torrent) (string, error) {
-	refuse := func(why string) (string, error) {
-		return "", fmt.Errorf("Agos won't delete the files of %s: %s.", quote(t.Name), why)
-	}
-	if !s.deps.RT.DefaultProtected() {
-		// main protects the default folder as soon as rtorrent names it; until
-		// then a torrent saved in that folder could not be told apart. The
-		// mover's folders are protected earlier, so the list being non-empty
-		// says nothing about this.
-		return "", errors.New(startingMessage)
-	}
-	switch {
-	case t.DataPath() == "":
-		return refuse("rtorrent doesn't say where they are")
-	case !path.IsAbs(t.DataPath()):
-		return refuse("their location isn't a full path")
-	}
-	// The mover's rule too: the path must be named after the torrent, in the
-	// folder it was saved in. Otherwise it may be a folder of other files.
-	files, err := t.OwnDataPath()
-	switch {
-	case errors.Is(err, client.ErrNotNamed):
-		p := path.Clean(t.DataPath())
-		return "", fmt.Errorf("Agos won't delete the files of %s: rtorrent says they are %s, which isn't named after the torrent, so it may hold other files. Nothing was removed; the files are still at %s.", quote(t.Name), p, p)
-	case err != nil:
-		return refuse("they are not inside the folder it was saved in")
-	}
-	for _, p := range s.deps.RT.Protected() {
-		if files == p {
-			return refuse("that location is a folder Agos never deletes")
-		}
-	}
-	if parent := path.Dir(files); parent == "/" {
-		return refuse("the folder it was saved in is unknown")
-	}
-	if sharesFolder(files, t.Hash, all) {
-		return "", errors.New(sharedMessage)
-	}
-	return files, nil
-}
-
-// recheckDataPath runs as a remove with data starts, before anything is
-// changed. Actions queued ahead of it (a move of the same torrent) may have
-// changed where its files are, so it reads rtorrent's list again and checks
-// the path the request accepted against the path now. Any difference, or a
-// path no longer safe, stops the removal with the torrent kept and nothing
-// deleted. A torrent no longer listed is left to the stop, which tells.
-func (s *server) recheckDataPath(ctx context.Context, t client.Torrent, accepted string) error {
-	s.deps.Store.Poll(ctx)
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	snap := s.deps.Store.Snapshot()
-	if !snap.RtOK {
-		return &keptError{err: scgi.ErrTimeout, msg: fmt.Sprintf("rtorrent didn't answer when Agos checked where the files of %s are, so nothing was removed. They were at %s.", quote(t.Name), accepted)}
-	}
-	cur, ok := s.deps.Store.Get(t.Hash)
-	if !ok {
-		return nil
-	}
-	now, err := s.checkDataPath(cur, snap.Torrents)
-	if err != nil {
-		return &keptError{msg: err.Error() + " The torrent wasn't removed."}
-	}
-	if now != accepted {
-		return &keptError{msg: fmt.Sprintf("The files of %s moved to %s after you asked to remove them, so Agos deleted nothing and kept the torrent. Ask again to remove it with its files.", quote(t.Name), now)}
-	}
-	return nil
 }

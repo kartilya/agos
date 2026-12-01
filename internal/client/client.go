@@ -95,6 +95,20 @@ type FS interface {
 	Protected() []string
 }
 
+// RemovePlanner is implemented by a client whose remove-with-data has refusals
+// to give before anything is queued, and state to keep across retries.
+type RemovePlanner interface {
+	PlanRemove(t Torrent, withData bool, all []Torrent) (RemovePlan, error)
+}
+
+// RemovePlan is one accepted remove. Run may be called again after a timeout.
+// OnErased sets a function Run calls once the client no longer has the
+// torrent, before its files are deleted.
+type RemovePlan interface {
+	Run(ctx context.Context) error
+	OnErased(fn func())
+}
+
 // CheckRestarter reads and restarts a hash check.
 type CheckRestarter interface {
 	CheckState(ctx context.Context, hash string) (CheckState, error)

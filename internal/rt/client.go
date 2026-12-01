@@ -35,6 +35,7 @@ type Client struct {
 	// Other folders (the mover's) are protected earlier, so a non-empty list
 	// does not mean this.
 	defaultKnown bool
+	lister       func() []client.Torrent // the current torrents; see SetLister
 }
 
 // New returns a client that calls rtorrent through tr.

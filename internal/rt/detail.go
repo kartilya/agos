@@ -2,9 +2,13 @@ package rt
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"net/url"
+	"os"
 	"path"
+	"path/filepath"
 	"strings"
 
 	"getagos.app/agos/internal/client"
@@ -167,9 +171,9 @@ func (c *Client) Info(ctx context.Context, hash string) (client.Info, error) {
 	return in, nil
 }
 
-// TorrentFile is the path of the .torrent file rtorrent keeps for a torrent,
-// on rtorrent's machine.
-func (c *Client) TorrentFile(ctx context.Context, hash string) (string, error) {
+// torrentFilePath is the path of the .torrent file rtorrent keeps for a
+// torrent, on rtorrent's machine.
+func (c *Client) torrentFilePath(ctx context.Context, hash string) (string, error) {
 	res, err := c.call(ctx, "d.loaded_file", hash)
 	if err != nil {
 		return "", err
@@ -189,6 +193,42 @@ func (c *Client) TorrentFile(ctx context.Context, hash string) (string, error) {
 		return "", nil
 	}
 	return path.Join(dir, strings.ToUpper(hash)+".torrent"), nil
+}
+
+// maxTorrentFile is far above any real .torrent file.
+const maxTorrentFile = 64 << 20
+
+// ErrNoTorrentFile means the .torrent file isn't there to be read from where
+// Agos runs: rtorrent names no file, or one that isn't named after the hash,
+// or one that is missing, too big or not a regular file.
+var ErrNoTorrentFile = errors.New("rt: the .torrent file can't be read")
+
+// TorrentFile is the .torrent file rtorrent keeps for a torrent. Agos reads it
+// from disk, so it works only where Agos can see rtorrent's session folder.
+// The file is read only when it is named after the hash: rtorrent says where
+// the file is, and nothing else it could name is read.
+func (c *Client) TorrentFile(ctx context.Context, hash string) ([]byte, error) {
+	p, err := c.torrentFilePath(ctx, hash)
+	if err != nil {
+		return nil, err
+	}
+	if !strings.EqualFold(filepath.Base(p), hash+".torrent") {
+		return nil, ErrNoTorrentFile
+	}
+	f, err := os.Open(p)
+	if err != nil {
+		return nil, ErrNoTorrentFile
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() || st.Size() > maxTorrentFile {
+		return nil, ErrNoTorrentFile
+	}
+	data, err := io.ReadAll(io.LimitReader(f, st.Size()))
+	if err != nil {
+		return nil, ErrNoTorrentFile
+	}
+	return data, nil
 }
 
 // item names one file or tracker of a torrent the way rtorrent's f.* and t.*
@@ -226,10 +266,15 @@ func (c *Client) SetTrackerEnabled(ctx context.Context, hash string, index int, 
 	return c.saveSession(ctx, hash)
 }
 
-// AddTracker adds a tracker to a torrent in the given group (tier). rtorrent
-// has no command that removes one.
-func (c *Client) AddTracker(ctx context.Context, hash string, group int, url string) error {
-	if _, err := c.call(ctx, "d.tracker.insert", hash, int64(group), url); err != nil {
+// AddTracker adds a tracker to a torrent in a group (tier) of its own after
+// the ones it has, so it is asked when those fail. rtorrent has no command
+// that removes one.
+func (c *Client) AddTracker(ctx context.Context, hash, url string) error {
+	have, err := c.Trackers(ctx, hash)
+	if err != nil {
+		return err
+	}
+	if _, err := c.call(ctx, "d.tracker.insert", hash, int64(len(have)), url); err != nil {
 		return err
 	}
 	return c.saveSession(ctx, hash)

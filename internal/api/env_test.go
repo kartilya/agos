@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	clientpkg "getagos.app/agos/internal/client"
 	"io"
 	"log/slog"
 	"net/http"
@@ -89,6 +90,7 @@ func newEnvFake(t *testing.T, fakeOpts []fake.Option, mods ...func(*Deps)) *env 
 	}
 	clk := &testClock{t: time.Unix(1_700_000_000, 0)}
 	store := state.New(client, d, clk.Now)
+	client.SetLister(func() []clientpkg.Torrent { return store.Snapshot().Torrents })
 	q := queue.New(queue.RealClock{})
 	// A torrent a removal took out is stale in the list until the next poll.
 	q.OnDone(MarkRemovedStale(store))
