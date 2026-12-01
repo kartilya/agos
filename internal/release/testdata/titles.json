@@ -1,0 +1,1348 @@
+[
+ {
+  "title": "The Lowdown (2025) - S02E08 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | FastTorrent | Internal | Subs | 5.1ch ] [ Uploader: Anonymous ] [ The.Lowdown.2025.S02E08.2160p.DSNP.WEB-DL.DDP5.1.H.265-RAWR ]",
+  "want": {
+   "title": "The Lowdown (2025)",
+   "key": "the lowdown 2025",
+   "season": 2,
+   "episode": 8,
+   "episodeEnd": 8,
+   "resolution": "2160p",
+   "hdr": "SDR",
+   "format": "WEB-DL",
+   "source": "DSNP",
+   "surround": true,
+   "pack": false,
+   "episodeKey": "the lowdown 2025|s02e08"
+  }
+ },
+ {
+  "title": "Still a Family - S01E18 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | DV | 5.1ch ] [ Uploader: Anonymous ] [ Still.A.Family.S01E18.DV.2160p.WEB-DL.DDP5.1.H.265-CHDWEB ]",
+  "want": {
+   "hdr": "DV",
+   "resolution": "2160p"
+  }
+ },
+ {
+  "title": "Still a Family - S01E18 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Still.A.Family.S01E18.HDR.2160p.WEB-DL.DDP5.1.H.265-CHDWEB ]",
+  "want": {
+   "hdr": "HDR"
+  }
+ },
+ {
+  "title": "Still a Family - S01E18 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Still.A.Family.S01E18.2160p.WEB-DL.DDP5.1.H.265-CHDWEB ]",
+  "want": {
+   "hdr": "SDR"
+  }
+ },
+ {
+  "title": "Toos: The Van der Valk Kidnapping - Season 1 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign ] [ Uploader: Anonymous ] [ Toos.The.Van.der.Valk.Kidnapping.S01.DV.HDR.2160p.NF.WEB-DL.DDPA5.1.H.265-XEBEC ]",
+  "want": {
+   "pack": true,
+   "season": 1,
+   "episode": -1,
+   "hdr": "DV.HDR",
+   "episodeKey": "toos the van der valk kidnapping|s01",
+   "source": "NF",
+   "surround": true
+  }
+ },
+ {
+  "title": "Paramedics (AU) - S07E07 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p ] [ Uploader: Anonymous ] [ Paramedics.AU.S07E07.720p.WEB-DL.AAC2.0.H.264-WH ]",
+  "want": {
+   "title": "Paramedics (AU)",
+   "key": "paramedics au",
+   "surround": false
+  }
+ },
+ {
+  "title": "All Elite Wrestling: Collision - 2026.11.21 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p | Scene ] [ Uploader: Anonymous ] [ All.Elite.Wrestling.Collision.2026.11.21.720p.WEB.h264-RAAWWW ]",
+  "want": {
+   "airDate": "2026-11-21",
+   "season": -1,
+   "episodeKey": "all elite wrestling collision|2026-11-21"
+  }
+ },
+ {
+  "title": "Ghosts (2019) - Ghosts: The Possession of Button House [ 2026 ] [ MKV | H.264 | WEB-DL | 720p ] [ Uploader: Anonymous ] [ Ghosts.2019.S00E17.Ghosts.The.Possession.of.Button.House.720p.AMZN.WEB-DL.DDP5.1.H.264-cinepth ]",
+  "want": {
+   "title": "Ghosts (2019)",
+   "season": 0,
+   "episode": 17
+  }
+ },
+ {
+  "title": "TETSURYO! Meet With Tetsudou Musume - S01E08 [ 2026 ] [ MKV | H.264 | WEB-DL | SD | Foreign | Subs ] [ Uploader: Anonymous ] [ [SubsPlease] Tetsuryou! Meet with Tetsudou Musume - 08 (480p) [F8DE74E8] ]",
+  "want": {
+   "title": "TETSURYO! Meet With Tetsudou Musume",
+   "season": 1,
+   "episode": 8,
+   "resolution": "480p"
+  }
+ },
+ {
+  "title": "Mike Judge's Beavis and Butt-Head - S04E16 - Put Down [ 2026 ] [ MKV | H.264 | WEB-DL | 720p ] [ Uploader: Anonymous ] [ Mike.Judges.Beavis.and.Butt-Head.S04E16.Put.Down.720p.HULU.WEB-DL.AAC2.0.H.264-NTb ]",
+  "want": {
+   "key": "mike judges beavis and butt head",
+   "source": "HULU"
+  }
+ },
+ {
+  "title": "Show.Name.S01E01E02.1080p.BluRay.REMUX.AVC.DTS-HD.MA.5.1-GRP",
+  "want": {
+   "title": "Show Name",
+   "episode": 1,
+   "episodeEnd": 2,
+   "remux": true,
+   "format": "BluRay",
+   "source": "",
+   "surround": true,
+   "episodeKey": "show name|s01e01"
+  }
+ },
+ {
+  "title": "Show.Name.S03E04.REPACK.1080p.HDTV.x264-GRP",
+  "want": {
+   "repack": true,
+   "format": "HDTV",
+   "resolution": "1080p"
+  }
+ },
+ {
+  "title": "Show.Name.S03E04.PROPER.720p.WEB.h264-GRP",
+  "want": {
+   "repack": true,
+   "format": "WEB-DL"
+  }
+ },
+ {
+  "title": "Site news: maintenance tonight",
+  "want": {
+   "season": -1,
+   "airDate": "",
+   "episodeKey": ""
+  }
+ },
+ {
+  "title": "",
+  "want": {
+   "episodeKey": "",
+   "season": -1
+  }
+ },
+ {
+  "title": "Show.Name.S01E01-E02.2160p.WEB-DL.DV.HDR10.H.265-GRP",
+  "want": {
+   "episode": 1,
+   "episodeEnd": 2,
+   "hdr": "DV.HDR"
+  }
+ },
+ {
+  "title": "Show.Name.S01E05.2160p.UHD.BluRay.REMUX.DV.HEVC.TrueHD.Atmos.7.1-GRP",
+  "want": {
+   "hdr": "DV.HDR",
+   "remux": true,
+   "surround": true,
+   "format": "BluRay"
+  }
+ },
+ {
+  "title": "Show.Name.S01E05.UHD.WEB-DL.HDR10+.H.265-GRP",
+  "want": {
+   "resolution": "2160p",
+   "hdr": "HDR"
+  }
+ },
+ {
+  "title": "S.W.A.T.2017.S08E03.1080p.WEB.h264-GRP",
+  "want": {
+   "title": "S.W.A.T. (2017)",
+   "key": "swat 2017"
+  }
+ },
+ {
+  "title": "Law.and.Order.SVU.S27E01.720p.WEB.h264-GRP",
+  "want": {
+   "title": "Law and Order SVU",
+   "key": "law and order svu"
+  }
+ },
+ {
+  "title": "Show.Name.2026.S01.COMPLETE.1080p.NF.WEB-DL.DDP5.1.H.264-GRP",
+  "want": {
+   "pack": true,
+   "title": "Show Name (2026)",
+   "season": 1
+  }
+ },
+ {
+  "title": "Show Name Season 2 720p WEB-DL",
+  "want": {
+   "pack": true,
+   "season": 2,
+   "title": "Show Name",
+   "resolution": "720p"
+  }
+ },
+ {
+  "title": "Show.Name.2026.11.25.1080p.WEB.h264-GRP [ extra ]",
+  "want": {
+   "airDate": "2026-11-25"
+  }
+ },
+ {
+  "title": "Show.Name.S01E01.1080p.DD+5.1.WEB-DL.H.264-GRP",
+  "want": {
+   "surround": true
+  }
+ },
+ {
+  "title": "Show.Name.S01E01.1080p.WEB-DL.AAC2.0.H.264-GRP",
+  "want": {
+   "surround": false
+  }
+ },
+ {
+  "title": "The Lowdown (2025) - S02E08 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | FastTorrent | Internal | Subs | 5.1ch ] [ Uploader: Anonymous ] [ The.Lowdown.2025.S02E08.2160p.DSNP.WEB-DL.DDP5.1.H.265-RAWR ]",
+  "want": {
+   "airDate": "",
+   "episode": 8,
+   "episodeEnd": 8,
+   "episodeKey": "the lowdown 2025|s02e08",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "the lowdown 2025",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "2160p",
+   "season": 2,
+   "source": "DSNP",
+   "surround": true,
+   "title": "The Lowdown (2025)"
+  }
+ },
+ {
+  "title": "The Lowdown (2025) - S02E08 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | FastTorrent | Internal | Subs | DV | HDR | 5.1ch ] [ Uploader: Anonymous ] [ The.Lowdown.2025.S02E08.DV.HDR.2160p.DSNP.WEB-DL.DDP5.1.H.265-RAWR ]",
+  "want": {
+   "airDate": "",
+   "episode": 8,
+   "episodeEnd": 8,
+   "episodeKey": "the lowdown 2025|s02e08",
+   "format": "WEB-DL",
+   "hdr": "DV.HDR",
+   "key": "the lowdown 2025",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "2160p",
+   "season": 2,
+   "source": "DSNP",
+   "surround": true,
+   "title": "The Lowdown (2025)"
+  }
+ },
+ {
+  "title": "The Lowdown (2025) - S02E08 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | FastTorrent | Internal | Subs | DV | 5.1ch ] [ Uploader: Anonymous ] [ The.Lowdown.2025.S02E08.DV.2160p.DSNP.WEB-DL.DDP5.1.H.265-RAWR ]",
+  "want": {
+   "airDate": "",
+   "episode": 8,
+   "episodeEnd": 8,
+   "episodeKey": "the lowdown 2025|s02e08",
+   "format": "WEB-DL",
+   "hdr": "DV",
+   "key": "the lowdown 2025",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "2160p",
+   "season": 2,
+   "source": "DSNP",
+   "surround": true,
+   "title": "The Lowdown (2025)"
+  }
+ },
+ {
+  "title": "The Lowdown (2025) - S02E08 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p | FastTorrent | Internal | Subs | 5.1ch ] [ Uploader: Anonymous ] [ The.Lowdown.2025.S02E08.720p.AMZN.WEB-DL.DDP5.1.H.264-RAWR ]",
+  "want": {
+   "airDate": "",
+   "episode": 8,
+   "episodeEnd": 8,
+   "episodeKey": "the lowdown 2025|s02e08",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "the lowdown 2025",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "720p",
+   "season": 2,
+   "source": "AMZN",
+   "surround": true,
+   "title": "The Lowdown (2025)"
+  }
+ },
+ {
+  "title": "Still a Family - S01E18 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | DV | 5.1ch ] [ Uploader: Anonymous ] [ Still.A.Family.S01E18.DV.2160p.WEB-DL.DDP5.1.H.265-CHDWEB ]",
+  "want": {
+   "airDate": "",
+   "episode": 18,
+   "episodeEnd": 18,
+   "episodeKey": "still a family|s01e18",
+   "format": "WEB-DL",
+   "hdr": "DV",
+   "key": "still a family",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "2160p",
+   "season": 1,
+   "source": "",
+   "surround": true,
+   "title": "Still a Family"
+  }
+ },
+ {
+  "title": "Still a Family - S01E18 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | HDR | 5.1ch ] [ Uploader: Anonymous ] [ Still.A.Family.S01E18.HDR.2160p.WEB-DL.DDP5.1.H.265-CHDWEB ]",
+  "want": {
+   "airDate": "",
+   "episode": 18,
+   "episodeEnd": 18,
+   "episodeKey": "still a family|s01e18",
+   "format": "WEB-DL",
+   "hdr": "HDR",
+   "key": "still a family",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "2160p",
+   "season": 1,
+   "source": "",
+   "surround": true,
+   "title": "Still a Family"
+  }
+ },
+ {
+  "title": "Still a Family - S01E18 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | 5.1ch ] [ Uploader: Anonymous ] [ Still.A.Family.S01E18.2160p.WEB-DL.DDP5.1.H.265-CHDWEB ]",
+  "want": {
+   "airDate": "",
+   "episode": 18,
+   "episodeEnd": 18,
+   "episodeKey": "still a family|s01e18",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "still a family",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "2160p",
+   "season": 1,
+   "source": "",
+   "surround": true,
+   "title": "Still a Family"
+  }
+ },
+ {
+  "title": "Toos: The Van der Valk Kidnapping - Season 1 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | FastTorrent | Foreign | Subs | DV | HDR | Atmos | 5.1ch | Dual ] [ Uploader: Anonymous ] [ Toos.The.Van.der.Valk.Kidnapping.S01.DV.HDR.2160p.NF.WEB-DL.DDPA5.1.H.265-XEBEC ]",
+  "want": {
+   "airDate": "",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "toos the van der valk kidnapping|s01",
+   "format": "WEB-DL",
+   "hdr": "DV.HDR",
+   "key": "toos the van der valk kidnapping",
+   "pack": true,
+   "remux": false,
+   "repack": false,
+   "resolution": "2160p",
+   "season": 1,
+   "source": "NF",
+   "surround": true,
+   "title": "Toos: The Van der Valk Kidnapping"
+  }
+ },
+ {
+  "title": "Paramedics (AU) - S07E07 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p | Subs ] [ Uploader: Anonymous ] [ Paramedics.AU.S07E07.720p.WEB-DL.AAC2.0.H.264-WH ]",
+  "want": {
+   "airDate": "",
+   "episode": 7,
+   "episodeEnd": 7,
+   "episodeKey": "paramedics au|s07e07",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "paramedics au",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "720p",
+   "season": 7,
+   "source": "",
+   "surround": false,
+   "title": "Paramedics (AU)"
+  }
+ },
+ {
+  "title": "All Elite Wrestling: Collision - 2026.11.21 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p | Scene ] [ Uploader: Anonymous ] [ All.Elite.Wrestling.Collision.2026.11.21.720p.WEB.h264-RAAWWW ]",
+  "want": {
+   "airDate": "2026-11-21",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "all elite wrestling collision|2026-11-21",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "all elite wrestling collision",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "720p",
+   "season": -1,
+   "source": "",
+   "surround": false,
+   "title": "All Elite Wrestling: Collision"
+  }
+ },
+ {
+  "title": "Ghosts (2019) - Ghosts: The Possession of Button House [ 2026 ] [ MKV | H.264 | WEB-DL | 720p | Subs | 5.1ch ] [ Uploader: Anonymous ] [ Ghosts.2019.S00E17.Ghosts.The.Possession.of.Button.House.720p.AMZN.WEB-DL.DDP5.1.H.264-cinepth ]",
+  "want": {
+   "airDate": "",
+   "episode": 17,
+   "episodeEnd": 17,
+   "episodeKey": "ghosts 2019|s00e17",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "ghosts 2019",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "720p",
+   "season": 0,
+   "source": "AMZN",
+   "surround": true,
+   "title": "Ghosts (2019)"
+  }
+ },
+ {
+  "title": "TETSURYO! Meet With Tetsudou Musume - S01E08 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p | Foreign | Subs ] [ Uploader: Anonymous ] [ [SubsPlease] Tetsuryou! Meet with Tetsudou Musume - 08 (1080p) [D3BD0CD3] ]",
+  "want": {
+   "airDate": "",
+   "episode": 8,
+   "episodeEnd": 8,
+   "episodeKey": "tetsuryo meet with tetsudou musume|s01e08",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "tetsuryo meet with tetsudou musume",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": 1,
+   "source": "",
+   "surround": false,
+   "title": "TETSURYO! Meet With Tetsudou Musume"
+  }
+ },
+ {
+  "title": "The Iceblade Sorcerer Shall Rule the World - S02E08 [ 2026 ] [ MKV | H.264 | WEB-DL | SD | Foreign | Subs ] [ Uploader: Anonymous ] [ [SubsPlease] Hyouken no Majutsushi ga Sekai wo Suberu S2 - 08 (480p) [307B83A8] ]",
+  "want": {
+   "airDate": "",
+   "episode": 8,
+   "episodeEnd": 8,
+   "episodeKey": "the iceblade sorcerer shall rule the world|s02e08",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "the iceblade sorcerer shall rule the world",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "480p",
+   "season": 2,
+   "source": "",
+   "surround": false,
+   "title": "The Iceblade Sorcerer Shall Rule the World"
+  }
+ },
+ {
+  "title": "Mike Judge's Beavis and Butt-Head - S04E16 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p | FastTorrent | Internal | Subs ] [ Uploader: Anonymous ] [ Mike.Judges.Beavis.and.Butt-Head.S04E16.Put.Down.720p.HULU.WEB-DL.AAC2.0.H.264-NTb ]",
+  "want": {
+   "airDate": "",
+   "episode": 16,
+   "episodeEnd": 16,
+   "episodeKey": "mike judges beavis and butt head|s04e16",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "mike judges beavis and butt head",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "720p",
+   "season": 4,
+   "source": "HULU",
+   "surround": false,
+   "title": "Mike Judge's Beavis and Butt-Head"
+  }
+ },
+ {
+  "title": "Church Wives - S01E01 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p | FastTorrent | Subs ] [ Uploader: Anonymous ] [ Church.Wives.S01E01.A.Prayer.for.the.Enemy.REPACK.720p.WEB-DL.AAC2.0.H.264-NoRBiT ]",
+  "want": {
+   "airDate": "",
+   "episode": 1,
+   "episodeEnd": 1,
+   "episodeKey": "church wives|s01e01",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "church wives",
+   "pack": false,
+   "remux": false,
+   "repack": true,
+   "resolution": "720p",
+   "season": 1,
+   "source": "",
+   "surround": false,
+   "title": "Church Wives"
+  }
+ },
+ {
+  "title": "Bnz Business Breakfast - 2026.11.26 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p ] [ Uploader: Anonymous ] [ Bnz.Business.Breakfast.S2026.11.26.720p.TVNZ.WEB-DL.AAC2.0.H.264-GRP ]",
+  "want": {
+   "airDate": "2026-11-26",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "bnz business breakfast|2026-11-26",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "bnz business breakfast",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "720p",
+   "season": -1,
+   "source": "TVNZ",
+   "surround": false,
+   "title": "Bnz Business Breakfast"
+  }
+ },
+ {
+  "title": "Eye Investigations - S2026E34 - Who Killed My Family? [ 2026 ] [ MKV | H.264 | WEB-DL | 720p | FastTorrent ] [ Uploader: Anonymous ] [ Eye.Investigations.S2026E34.Who.Killed.My.Family.720p.iP.WEB-DL.AAC2.0.H.264-HiNGS ]",
+  "want": {
+   "airDate": "",
+   "episode": 34,
+   "episodeEnd": 34,
+   "episodeKey": "eye investigations|s2026e34",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "eye investigations",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "720p",
+   "season": 2026,
+   "source": "IP",
+   "surround": false,
+   "title": "Eye Investigations"
+  }
+ },
+ {
+  "title": "Day Pass - Season 2 [ 2026 ] [ MKV | H.264 | WEB-DL | SD | FastTorrent | Subs ] [ Uploader: Anonymous ] [ Day.Pass.2026.S02.540p.NBLA.WEB-DL.AAC2.0.H.264-GRP ]",
+  "want": {
+   "airDate": "",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "day pass|s02",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "day pass",
+   "pack": true,
+   "remux": false,
+   "repack": false,
+   "resolution": "480p",
+   "season": 2,
+   "source": "NBLA",
+   "surround": false,
+   "title": "Day Pass"
+  }
+ },
+ {
+  "title": "Day Pass - S02E06 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | FastTorrent | Subs ] [ Uploader: Anonymous ] [ Day.Pass.2026.S02E06.2160p.NBLA.WEB-DL.AAC2.0.H.265-GRP ]",
+  "want": {
+   "airDate": "",
+   "episode": 6,
+   "episodeEnd": 6,
+   "episodeKey": "day pass|s02e06",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "day pass",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "2160p",
+   "season": 2,
+   "source": "NBLA",
+   "surround": false,
+   "title": "Day Pass"
+  }
+ },
+ {
+  "title": "EastEnders - 2026.11.26 [ 2026 ] [ MP4 | H.264 | WEB-DL | SD | FastTorrent ] [ Uploader: Anonymous ] [ EastEnders.2026.11.26.WEB-DL.AAC2.0.H.264-NOGRP ]",
+  "want": {
+   "airDate": "2026-11-26",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "eastenders|2026-11-26",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "eastenders",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "480p",
+   "season": -1,
+   "source": "",
+   "surround": false,
+   "title": "EastEnders"
+  }
+ },
+ {
+  "title": "Jeopardy! - 2026.11.26 [ 2026 ] [ TS | H.264 | HDTV | 1080i | Subs | 5.1ch ] [ Uploader: Anonymous ] [ Jeopardy.2026.11.26.1080i.HDTV.AAC5.1.H.264-GRP ]",
+  "want": {
+   "airDate": "2026-11-26",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "jeopardy|2026-11-26",
+   "format": "HDTV",
+   "hdr": "SDR",
+   "key": "jeopardy",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": -1,
+   "source": "",
+   "surround": true,
+   "title": "Jeopardy!"
+  }
+ },
+ {
+  "title": "The Circle (US) - S08E05 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p | FastTorrent | Internal | Subs ] [ Uploader: Anonymous ] [ The.Circle.US.S08E05.720p.DSNP.WEB-DL.AAC2.0.H.264-RAWR ]",
+  "want": {
+   "airDate": "",
+   "episode": 5,
+   "episodeEnd": 5,
+   "episodeKey": "the circle us|s08e05",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "the circle us",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "720p",
+   "season": 8,
+   "source": "DSNP",
+   "surround": false,
+   "title": "The Circle (US)"
+  }
+ },
+ {
+  "title": "Dragons' Den (CA) - S21E11 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p | FastTorrent | Subs | 5.1ch ] [ Uploader: Anonymous ] [ Dragons.Den.CA.S21E11.1080p.CBC.WEB-DL.DDP5.1.H.264-Kitsune ]",
+  "want": {
+   "airDate": "",
+   "episode": 11,
+   "episodeEnd": 11,
+   "episodeKey": "dragons den ca|s21e11",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "dragons den ca",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": 21,
+   "source": "CBC",
+   "surround": true,
+   "title": "Dragons' Den (CA)"
+  }
+ },
+ {
+  "title": "Beyond the Gates - S02E218 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p | FastTorrent | Subs ] [ Uploader: Anonymous ] [ Beyond.the.Gates.S02E218.Wednesday.November.25.2026.720p.WEB-DL.DDP2.0.H.264-NoRBiT ]",
+  "want": {
+   "airDate": "",
+   "episode": 218,
+   "episodeEnd": 218,
+   "episodeKey": "beyond the gates|s02e218",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "beyond the gates",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "720p",
+   "season": 2,
+   "source": "",
+   "surround": false,
+   "title": "Beyond the Gates"
+  }
+ },
+ {
+  "title": "Najica: Blitz Tactics - Season 1 [ 2001 ] [ MKV | x264-Hi10P | DVDRip | SD | Foreign | Subs | 5.1ch | Dual ] [ Uploader: Anonymous ] [ Najica.Blitz.Tactics.S01.DVDRip.AAC2.0.x264-Hi10p-tipota ]",
+  "want": {
+   "airDate": "",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "najica blitz tactics|s01",
+   "format": "DVDRip",
+   "hdr": "SDR",
+   "key": "najica blitz tactics",
+   "pack": true,
+   "remux": false,
+   "repack": false,
+   "resolution": "480p",
+   "season": 1,
+   "source": "",
+   "surround": false,
+   "title": "Najica: Blitz Tactics"
+  }
+ },
+ {
+  "title": "South Park - S29E06 [ 2026 ] [ MKV | H.264 | HDTV | 1080p | FastTorrent | Subs | 5.1ch ] [ Uploader: Anonymous ] [ South.Park.S29E06.City.Endings.1080p.HDTV.DD5.1.H.264-Slurpuff ]",
+  "want": {
+   "airDate": "",
+   "episode": 6,
+   "episodeEnd": 6,
+   "episodeKey": "south park|s29e06",
+   "format": "HDTV",
+   "hdr": "SDR",
+   "key": "south park",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": 29,
+   "source": "",
+   "surround": true,
+   "title": "South Park"
+  }
+ },
+ {
+  "title": "Always on Call - Season 1 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | FastTorrent | Foreign | Subs | DV | HDR | Atmos | 5.1ch | Dual ] [ Uploader: Anonymous ] [ Always.on.Call.S01.DV.HDR.2160p.NF.WEB-DL.DDPA5.1.H.265-XEBEC ]",
+  "want": {
+   "airDate": "",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "always on call|s01",
+   "format": "WEB-DL",
+   "hdr": "DV.HDR",
+   "key": "always on call",
+   "pack": true,
+   "remux": false,
+   "repack": false,
+   "resolution": "2160p",
+   "season": 1,
+   "source": "NF",
+   "surround": true,
+   "title": "Always on Call"
+  }
+ },
+ {
+  "title": "Where is Marta? - S01E04 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p | Scene | FastTorrent | Foreign | Subs | 5.1ch ] [ Uploader: Anonymous ] [ Omerta.S01E04.FLEMISH.1080p.WEB.h264-TRIPEL ]",
+  "want": {
+   "airDate": "",
+   "episode": 4,
+   "episodeEnd": 4,
+   "episodeKey": "where is marta|s01e04",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "where is marta",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": 1,
+   "source": "",
+   "surround": false,
+   "title": "Where is Marta?"
+  }
+ },
+ {
+  "title": "Mijn Restaurant - S06E17 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p | Scene | FastTorrent | Foreign | Subs ] [ Uploader: Anonymous ] [ Mijn.Restaurant.2025.S02E17.FLEMISH.1080p.WEB.h264-TRIPEL ]",
+  "want": {
+   "airDate": "",
+   "episode": 17,
+   "episodeEnd": 17,
+   "episodeKey": "mijn restaurant|s06e17",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "mijn restaurant",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": 6,
+   "source": "",
+   "surround": false,
+   "title": "Mijn Restaurant"
+  }
+ },
+ {
+  "title": "Wheel of Fortune - 2026.11.25 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p | FastTorrent | Subs ] [ Uploader: Anonymous ] [ Wheel.of.Fortune.S44E053.Gathered.in.Gratitude.3.1080p.AMZN.WEB-DL.DDP2.0.H.264-Kitsune ]",
+  "want": {
+   "airDate": "2026-11-25",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "wheel of fortune|2026-11-25",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "wheel of fortune",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": -1,
+   "source": "AMZN",
+   "surround": false,
+   "title": "Wheel of Fortune"
+  }
+ },
+ {
+  "title": "Nine to Six - S01E01 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p | FastTorrent | 5.1ch ] [ Uploader: Anonymous ] [ Nine.to.Six.2026.S01E01.1080p.AMZN.WEB-DL.DDP5.1.H.264-MiRA ]",
+  "want": {
+   "airDate": "",
+   "episode": 1,
+   "episodeEnd": 1,
+   "episodeKey": "nine to six|s01e01",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "nine to six",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": 1,
+   "source": "AMZN",
+   "surround": true,
+   "title": "Nine to Six"
+  }
+ },
+ {
+  "title": "Hector Goes - S18E03 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p | Foreign | Subs ] [ Uploader: Anonymous ] [ Hola.Hector.O.Bogota.go.Buenos.Aires.S18E03.Amazonas.1080p.TG4.WEB-DL.AAC2.0.H.264-DoRN ]",
+  "want": {
+   "airDate": "",
+   "episode": 3,
+   "episodeEnd": 3,
+   "episodeKey": "hector goes|s18e03",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "hector goes",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": 18,
+   "source": "TG4",
+   "surround": false,
+   "title": "Hector Goes"
+  }
+ },
+ {
+  "title": "Big Brother (AU) - S17E28 [ 2026 ] [ MKV | H.264 | WEB-DL | SD | FastTorrent ] [ Uploader: Anonymous ] [ Big.Brother.Au.S17E28.WEB-DL.AAC2.0.H.264-NOGRP ]",
+  "want": {
+   "airDate": "",
+   "episode": 28,
+   "episodeEnd": 28,
+   "episodeKey": "big brother au|s17e28",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "big brother au",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "480p",
+   "season": 17,
+   "source": "",
+   "surround": false,
+   "title": "Big Brother (AU)"
+  }
+ },
+ {
+  "title": "Late Night with Seth Meyers - 2026.11.25 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p | Scene | Subs | 5.1ch ] [ Uploader: Anonymous ] [ Seth.Meyers.2026.11.25.Hoda.Kotb.1080p.WEB.H264-JEBAITED ]",
+  "want": {
+   "airDate": "2026-11-25",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "late night with seth meyers|2026-11-25",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "late night with seth meyers",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": -1,
+   "source": "",
+   "surround": false,
+   "title": "Late Night with Seth Meyers"
+  }
+ },
+ {
+  "title": "Celebrity Race Across the World - S04E05 [ 2026 ] [ MKV | H.264 | HDTV | 1080p | Scene | Subs ] [ Uploader: Anonymous ] [ Celebrity.Race.Across.the.World.S04E05.1080p.HDTV.H264-DARKFLiX ]",
+  "want": {
+   "airDate": "",
+   "episode": 5,
+   "episodeEnd": 5,
+   "episodeKey": "celebrity race across the world|s04e05",
+   "format": "HDTV",
+   "hdr": "SDR",
+   "key": "celebrity race across the world",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": 4,
+   "source": "",
+   "surround": false,
+   "title": "Celebrity Race Across the World"
+  }
+ },
+ {
+  "title": "I'm a Celebrity... Get Me Out of Here! - S26E10 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p | FastTorrent | Internal | Subs ] [ Uploader: Anonymous ] [ Im.a.Celebrity.Get.Me.Out.of.Here.S26E10.1080p.ITVX.WEB-DL.AAC2.0.H.264-RAWR ]",
+  "want": {
+   "airDate": "",
+   "episode": 10,
+   "episodeEnd": 10,
+   "episodeKey": "im a celebrity get me out of here|s26e10",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "im a celebrity get me out of here",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": 26,
+   "source": "ITVX",
+   "surround": false,
+   "title": "I'm a Celebrity... Get Me Out of Here!"
+  }
+ },
+ {
+  "title": "The Kardashians - S08E08 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | FastTorrent | Internal | Subs | DV | 5.1ch ] [ Uploader: Anonymous ] [ The.Kardashians.S08E08.The.Next.Drama.DV.2160p.DSNP.WEB-DL.DDP5.1.H.265-NTb ]",
+  "want": {
+   "airDate": "",
+   "episode": 8,
+   "episodeEnd": 8,
+   "episodeKey": "the kardashians|s08e08",
+   "format": "WEB-DL",
+   "hdr": "DV",
+   "key": "the kardashians",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "2160p",
+   "season": 8,
+   "source": "DSNP",
+   "surround": true,
+   "title": "The Kardashians"
+  }
+ },
+ {
+  "title": "River of No Return (2026) - S01E15 [ 2026 ] [ MKV | H.265 | WEB-DL | 2160p | Foreign | Subs | HDR | 5.1ch ] [ Uploader: Anonymous ] [ River.of.No.Return.2026.S01E15.HDR.2160p.WEB-DL.DDP5.1.H.265-CHDWEB ]",
+  "want": {
+   "airDate": "",
+   "episode": 15,
+   "episodeEnd": 15,
+   "episodeKey": "river of no return 2026|s01e15",
+   "format": "WEB-DL",
+   "hdr": "HDR",
+   "key": "river of no return 2026",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "2160p",
+   "season": 1,
+   "source": "",
+   "surround": true,
+   "title": "River of No Return (2026)"
+  }
+ },
+ {
+  "title": "Chainsmoker Cat - Season 1 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p | FastTorrent | Foreign | Subs | Dual ] [ Uploader: Anonymous ] [ Chainsmoker.Cat.S01.720p.NF.WEB-DL.AAC2.0.H.264-Kitsune ]",
+  "want": {
+   "airDate": "",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "chainsmoker cat|s01",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "chainsmoker cat",
+   "pack": true,
+   "remux": false,
+   "repack": false,
+   "resolution": "720p",
+   "season": 1,
+   "source": "NF",
+   "surround": false,
+   "title": "Chainsmoker Cat"
+  }
+ },
+ {
+  "title": "On Assignment - Season 7 [ 2019 ] [ MKV | H.264 | HDTV | 720p | Subs ] [ Uploader: Anonymous ] [ On.Assignment.S07.720p.HDTV.x264.AAC-MVG ]",
+  "want": {
+   "airDate": "",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "on assignment|s07",
+   "format": "HDTV",
+   "hdr": "SDR",
+   "key": "on assignment",
+   "pack": true,
+   "remux": false,
+   "repack": false,
+   "resolution": "720p",
+   "season": 7,
+   "source": "",
+   "surround": false,
+   "title": "On Assignment"
+  }
+ },
+ {
+  "title": "Love Island Australia - S08E20 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p | Subs ] [ Uploader: Anonymous ] [ Love.Island.Australia.S08E20.720p.9Now.WEB-DL.AAC2.0.H.264-WH ]",
+  "want": {
+   "airDate": "",
+   "episode": 20,
+   "episodeEnd": 20,
+   "episodeKey": "love island australia|s08e20",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "love island australia",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "720p",
+   "season": 8,
+   "source": "",
+   "surround": false,
+   "title": "Love Island Australia"
+  }
+ },
+ {
+  "title": "Monsters Inside Me - S09E03 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p | FastTorrent | Internal | Subs ] [ Uploader: Anonymous ] [ Monsters.Inside.Me.S09E03.1080p.DISC.WEB-DL.AAC2.0.H.264-RAWR ]",
+  "want": {
+   "airDate": "",
+   "episode": 3,
+   "episodeEnd": 3,
+   "episodeKey": "monsters inside me|s09e03",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "monsters inside me",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": 9,
+   "source": "DISC",
+   "surround": false,
+   "title": "Monsters Inside Me"
+  }
+ },
+ {
+  "title": "Sesame Street - S57E04 [ 2026 ] [ MKV | H.264 | WEB-DL | SD | FastTorrent | Subs ] [ Uploader: Anonymous ] [ Sesame.Street.S57E04.Elmos.Game.Night.NF.WEB-DL.AAC2.0.H.264-LAZY ]",
+  "want": {
+   "airDate": "",
+   "episode": 4,
+   "episodeEnd": 4,
+   "episodeKey": "sesame street|s57e04",
+   "format": "WEB-DL",
+   "hdr": "SDR",
+   "key": "sesame street",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "480p",
+   "season": 57,
+   "source": "NF",
+   "surround": false,
+   "title": "Sesame Street"
+  }
+ },
+ {
+  "title": "Channel 5 (UK) Documentaries - Queen Victoria & Albert: A Toxic Relationship? [ 2026 ] [ MKV | H.264 | HDTV | 1080p | Scene | FastTorrent | Subs | 5.1ch ] [ Uploader: Anonymous ] [ Queen.Victoria.and.Albert.A.Toxic.Relationship.2026.1080p.HDTV.H264-DARKFLiX ]",
+  "want": {
+   "airDate": "",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "",
+   "format": "HDTV",
+   "hdr": "SDR",
+   "key": "channel 5 uk documentaries",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": -1,
+   "source": "",
+   "surround": true,
+   "title": "Channel 5 (UK) Documentaries"
+  }
+ },
+ {
+  "title": "Channel 4 (UK) Documentaries - The Plot to Kidnap Holly Willoughby [ 2026 ] [ MKV | H.264 | HDTV | 1080p | Scene | FastTorrent | Subs ] [ Uploader: Anonymous ] [ The.Plot.to.Kidnap.Holly.Willoughby.2026.1080p.HDTV.H264-DARKFLiX ]",
+  "want": {
+   "airDate": "",
+   "episode": -1,
+   "episodeEnd": -1,
+   "episodeKey": "",
+   "format": "HDTV",
+   "hdr": "SDR",
+   "key": "channel 4 uk documentaries",
+   "pack": false,
+   "remux": false,
+   "repack": false,
+   "resolution": "1080p",
+   "season": -1,
+   "source": "",
+   "surround": false,
+   "title": "Channel 4 (UK) Documentaries"
+  }
+ },
+ {
+  "title": "Where is Marta? - S01E04 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p | Scene ] [ Uploader: Anonymous ] [ Omerta.S01E04.FLEMISH.1080p.WEB.h264-TRIPEL ]",
+  "want": {
+   "title": "Where is Marta?",
+   "key": "where is marta",
+   "season": 1,
+   "episode": 4,
+   "episodeKey": "where is marta|s01e04",
+   "resolution": "1080p"
+  }
+ },
+ {
+  "title": "Mijn Restaurant - S06E17 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p | Scene ] [ Uploader: Anonymous ] [ Mijn.Restaurant.2025.S02E17.FLEMISH.1080p.WEB.h264-TRIPEL ]",
+  "want": {
+   "title": "Mijn Restaurant",
+   "season": 6,
+   "episode": 17,
+   "episodeKey": "mijn restaurant|s06e17"
+  }
+ },
+ {
+  "title": "Some Show (2024) - S03E09 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p ] [ Uploader: Anonymous ] [ Some.Show.2024.S03E09.1080p.AMZN.WEB-DL.DDP5.1.H.264-AAA ]",
+  "want": {
+   "key": "some show 2024",
+   "episodeKey": "some show 2024|s03e09",
+   "source": "AMZN"
+  }
+ },
+ {
+  "title": "Some Show (2024) - S03E09 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p ] [ Uploader: Anonymous ] [ Some.Shw.S03E09.720p.WEB-DL.AAC2.0.H.264-BBB ]",
+  "want": {
+   "key": "some show 2024",
+   "episodeKey": "some show 2024|s03e09",
+   "resolution": "720p"
+  }
+ },
+ {
+  "title": "Show X - Season 3 [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p ] [ Uploader: Anonymous ] [ Show.X.Complete.S01.1080p.WEB-DL-AAA ]",
+  "want": {
+   "pack": true,
+   "season": 3,
+   "episodeKey": "show x|s03"
+  }
+ },
+ {
+  "title": "Show Y - 2026.11.25 [ 2026 ] [ MKV | H.264 | WEB-DL | 720p ] [ Uploader: Anonymous ] [ Show.Y.S2026.11.25.720p.WEB-DL-AAA ]",
+  "want": {
+   "airDate": "2026-11-25",
+   "episodeKey": "show y|2026-11-25"
+  }
+ },
+ {
+  "title": "Show Z - A Free Text Episode Title [ 2026 ] [ MKV | H.264 | WEB-DL | 720p ] [ Uploader: Anonymous ] [ Show.Z.S04E05.A.Free.Text.Episode.Title.720p.WEB-DL-AAA ]",
+  "want": {
+   "title": "Show Z",
+   "key": "show z",
+   "season": 4,
+   "episode": 5,
+   "episodeKey": "show z|s04e05"
+  }
+ },
+ {
+  "title": "The.Odyssey.2026.2160p.UHD.BluRay.REMUX.DV.HDR-GRP",
+  "want": {
+   "title": "The Odyssey (2026)",
+   "key": "the odyssey 2026",
+   "year": "2026",
+   "kind": "film",
+   "unit": "the odyssey 2026|film",
+   "episodeKey": "",
+   "season": -1,
+   "resolution": "2160p",
+   "hdr": "DV.HDR",
+   "remux": true,
+   "format": "BluRay"
+  }
+ },
+ {
+  "title": "The.Odyssey.2026.1080p.WEB-DL.DDP5.1.H.264-OTHER",
+  "want": {
+   "title": "The Odyssey (2026)",
+   "unit": "the odyssey 2026|film",
+   "resolution": "1080p",
+   "format": "WEB-DL",
+   "surround": true
+  }
+ },
+ {
+  "title": "The Odyssey 2026 720p WEB-DL",
+  "want": {
+   "title": "The Odyssey (2026)",
+   "unit": "the odyssey 2026|film",
+   "resolution": "720p",
+   "kind": "film"
+  }
+ },
+ {
+  "title": "The Odyssey (2026) [ 2026 ] [ MKV | H.265 | BluRay | 2160p ] [ Uploader: Anonymous ] [ The.Odyssey.2026.2160p.BluRay.x265-GRP ]",
+  "want": {
+   "title": "The Odyssey (2026)",
+   "unit": "the odyssey 2026|film",
+   "resolution": "2160p",
+   "kind": "film"
+  }
+ },
+ {
+  "title": "The Odyssey [ MKV | H.264 | DVDRip ] [ Uploader: Anonymous ] [ The.Odyssey.1997.DVDRip.x264-GRP ]",
+  "want": {
+   "title": "The Odyssey (1997)",
+   "key": "the odyssey 1997",
+   "year": "1997",
+   "unit": "the odyssey 1997|film",
+   "resolution": ""
+  }
+ },
+ {
+  "title": "2001.A.Harbor.Odyssey.1968.1080p.BluRay.x264-GRP",
+  "want": {
+   "title": "2001 A Harbor Odyssey (1968)",
+   "key": "2001 a harbor odyssey 1968",
+   "year": "1968",
+   "unit": "2001 a harbor odyssey 1968|film"
+  }
+ },
+ {
+  "title": "Harbor.Runner.2049.2017.2160p.WEB-DL.H.265-GRP",
+  "want": {
+   "title": "Harbor Runner 2049 (2017)",
+   "year": "2017",
+   "unit": "harbor runner 2049 2017|film"
+  }
+ },
+ {
+  "title": "Quiet.Harbor.2026-GRP",
+  "want": {
+   "title": "Quiet Harbor (2026)",
+   "year": "2026",
+   "kind": "film",
+   "unit": "quiet harbor 2026|film",
+   "resolution": ""
+  }
+ },
+ {
+  "title": "Quiet.Harbor.Directors.Cut.1080p.BluRay.x264-GRP",
+  "want": {
+   "title": "Quiet Harbor Directors Cut",
+   "year": "",
+   "kind": "film",
+   "unit": "quiet harbor directors cut|film"
+  }
+ },
+ {
+  "title": "A Documentary About Bridges 2026 [ MKV | H.264 | WEB-DL | 1080p | English ] [ Uploader: Anonymous ] [ A.Documentary.About.Bridges.2026.1080p.WEB-DL.H.264-GRP ]",
+  "want": {
+   "title": "A Documentary About Bridges (2026)",
+   "kind": "film",
+   "unit": "a documentary about bridges 2026|film"
+  }
+ },
+ {
+  "title": "Severance - Behind the Scenes [ 2026 ] [ MKV | H.264 | WEB-DL | 1080p ] [ Uploader: Anonymous ] [ Severance.Behind.the.Scenes.1080p.WEB-DL.H.264-GRP ]",
+  "want": {
+   "title": "Severance",
+   "key": "severance",
+   "kind": "film",
+   "unit": "severance|film severance behind the scenes",
+   "episodeKey": ""
+  }
+ },
+ {
+  "title": "Odyssey.Reader.v3.1.2.macOS-GRP",
+  "want": {
+   "title": "Odyssey.Reader.v3.1.2.macOS-GRP",
+   "key": "odyssey reader v3 1 2 macos grp",
+   "kind": "other",
+   "unit": "odyssey reader|release odyssey reader v3 1 2",
+   "version": "v3.1.2",
+   "resolution": "",
+   "episodeKey": "",
+   "year": ""
+  }
+ },
+ {
+  "title": "Odyssey.Reader.v3.1.3.macOS-GRP",
+  "want": {
+   "kind": "other",
+   "unit": "odyssey reader|release odyssey reader v3 1 3",
+   "version": "v3.1.3"
+  }
+ },
+ {
+  "title": "Harbor Office Suite 2.4.1 x64",
+  "want": {
+   "kind": "other",
+   "version": "2.4.1",
+   "resolution": ""
+  }
+ },
+ {
+  "title": "Harbor.Photo.HDR.Studio.v7.0-GRP",
+  "want": {
+   "kind": "other",
+   "hdr": "HDR",
+   "resolution": ""
+  }
+ },
+ {
+  "title": "Harbor.Web.Browser.v120.0-GRP",
+  "want": {
+   "kind": "other"
+  }
+ },
+ {
+  "title": "The Quiet Harbor - Collected Stories (EPUB) [ Uploader: Anonymous ] [ The.Quiet.Harbor.Collected.Stories.EPUB-GRP ]",
+  "want": {
+   "title": "The Quiet Harbor",
+   "kind": "other",
+   "unit": "the quiet harbor|release the quiet harbor collected stories"
+  }
+ },
+ {
+  "title": "Show.Name.S01E01.1080p.WEB-DL.H.264-GRP",
+  "want": {
+   "kind": "episode",
+   "unit": "show name|s01e01",
+   "year": ""
+  }
+ },
+ {
+  "title": "Site news: maintenance tonight",
+  "want": {
+   "kind": "other",
+   "unit": "site news maintenance tonight|release site news maintenance tonight"
+  }
+ },
+ {
+  "title": "",
+  "want": {
+   "kind": "",
+   "unit": ""
+  }
+ }
+]
