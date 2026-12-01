@@ -192,7 +192,7 @@ func (c *Client) Held(ctx context.Context, hash string) (present, marked bool, e
 	return true, mark == "1", nil
 }
 
-// ConfirmLoaded says whether rtorrent holds the torrent with this hash, and
+// ConfirmAdded says whether rtorrent holds the torrent with this hash, and
 // makes sure it carries the agos mark, the add time and the label. rtorrent
 // answers a load with OK even when it dropped the torrent (0.15.5 does for a
 // file with no tracker) or when an extra command failed (the torrent then has
@@ -200,7 +200,7 @@ func (c *Client) Held(ctx context.Context, hash string) (present, marked bool, e
 // that is there without the mark or label gets them now, so call it only for a
 // torrent this process loaded (see Held for the read-only look). A timeout is
 // passed on so the caller can retry.
-func (c *Client) ConfirmLoaded(ctx context.Context, hash, label string) (bool, error) {
+func (c *Client) ConfirmAdded(ctx context.Context, hash, label string) (bool, error) {
 	res, err := c.call(ctx, "d.custom", hash, "agos")
 	if err != nil {
 		if IsNoSuchTorrent(err) {

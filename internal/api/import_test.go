@@ -415,7 +415,7 @@ func TestAnImportedLinkIsNotGrabbedEvenWithTheShowOn(t *testing.T) {
 	}
 	e.clock.Advance(7 * 3600 * time.Second) // well past the wait
 	eng := &follow.Engine{DB: e.db, Now: e.clock.Now, Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Add: adder.New(adder.Config{RT: e.client, Queue: e.queue, DB: e.db, Store: e.store, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})}
+		Add: adder.New(adder.Config{Client: e.client, Queue: e.queue, DB: e.db, Store: e.store, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})}
 	if g := eng.Tick(context.Background()); g != 0 {
 		t.Errorf("the engine grabbed %d", g)
 	}
@@ -432,7 +432,7 @@ func TestAnImportedLinkIsNotGrabbedEvenWithTheShowOn(t *testing.T) {
 	e2.do("POST", "/api/shows", map[string]any{"name": "Severance", "enabled": true, "spec": spec("severance", nil)})
 	e2.clock.Advance(7 * 3600 * time.Second)
 	eng2 := &follow.Engine{DB: e2.db, Now: e2.clock.Now, Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Add: adder.New(adder.Config{RT: e2.client, Queue: e2.queue, DB: e2.db, Store: e2.store, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})}
+		Add: adder.New(adder.Config{Client: e2.client, Queue: e2.queue, DB: e2.db, Store: e2.store, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})}
 	eng2.Tick(context.Background())
 	if grabs, _ := e2.db.AllGrabs(); len(grabs) == 0 {
 		t.Error("control: the engine should have tried the item")
@@ -467,7 +467,7 @@ func TestAnImportedEpisodeStillInRtorrentBlocksItsOtherCopies(t *testing.T) {
 	e.do("PUT", "/api/shows/"+formatInt(shows[0].ID), map[string]any{"name": shows[0].Name, "enabled": true, "spec": sp})
 	e.clock.Advance(7 * 3600 * time.Second)
 	eng := &follow.Engine{DB: e.db, Now: e.clock.Now, Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Add: adder.New(adder.Config{RT: e.client, Queue: e.queue, DB: e.db, Store: e.store, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})}
+		Add: adder.New(adder.Config{Client: e.client, Queue: e.queue, DB: e.db, Store: e.store, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})}
 	if g := eng.Tick(context.Background()); g != 0 {
 		t.Errorf("the engine grabbed %d", g)
 	}

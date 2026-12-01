@@ -13,13 +13,13 @@ import (
 	"getagos.app/agos/internal/rt"
 )
 
-// ConfirmLoaded is what Agos asks after every load, because a load answers OK
+// ConfirmAdded is what Agos asks after every load, because a load answers OK
 // whether or not rtorrent kept the torrent.
-func TestConfirmLoaded(t *testing.T) {
+func TestConfirmAdded(t *testing.T) {
 	b, ctx := theBox, context.Background()
 
 	t.Run("an unknown hash is not there", func(t *testing.T) {
-		there, err := b.c.ConfirmLoaded(ctx, strings.Repeat("A", 40), "")
+		there, err := b.c.ConfirmAdded(ctx, strings.Repeat("A", 40), "")
 		if err != nil || there {
 			t.Errorf("there=%v err=%v", there, err)
 		}
@@ -52,7 +52,7 @@ func TestConfirmLoaded(t *testing.T) {
 			polls := 0
 			for !there && time.Since(start) < 5*time.Second {
 				polls++
-				if there, err = b.c.ConfirmLoaded(ctx, hash, "Movies"); err != nil {
+				if there, err = b.c.ConfirmAdded(ctx, hash, "Movies"); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -83,7 +83,7 @@ func TestConfirmLoaded(t *testing.T) {
 		}
 		var there bool
 		for start := time.Now(); !there && time.Since(start) < 3*time.Second; {
-			there, _ = b.c.ConfirmLoaded(ctx, hash, "")
+			there, _ = b.c.ConfirmAdded(ctx, hash, "")
 			time.Sleep(50 * time.Millisecond)
 		}
 		t.Logf("a trackerless torrent is kept: %v", there)
@@ -108,7 +108,7 @@ func TestConfirmLoaded(t *testing.T) {
 		if x, _ := b.find(t, hash); x.AppAdded || x.Label != "" {
 			t.Fatalf("not the broken state: %+v", x)
 		}
-		there, err := b.c.ConfirmLoaded(ctx, hash, "TV Shows")
+		there, err := b.c.ConfirmAdded(ctx, hash, "TV Shows")
 		if err != nil || !there {
 			t.Fatalf("there=%v err=%v", there, err)
 		}
@@ -134,7 +134,7 @@ func TestConfirmLoaded(t *testing.T) {
 			}
 			var there bool
 			for start := time.Now(); !there && time.Since(start) < 3*time.Second; {
-				there, _ = b.c.ConfirmLoaded(ctx, hash, "Movies")
+				there, _ = b.c.ConfirmAdded(ctx, hash, "Movies")
 				time.Sleep(50 * time.Millisecond)
 			}
 			t.Logf("%s, magnet with tracker=%v: kept=%v", b.version, withTracker, there)

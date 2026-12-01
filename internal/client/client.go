@@ -95,6 +95,12 @@ type FS interface {
 	Protected() []string
 }
 
+// OwnMarker is implemented by a client that marks the torrents Agos adds, so a
+// torrent Agos sent before a restart is told apart from another program's.
+type OwnMarker interface {
+	Held(ctx context.Context, hash string) (present, mine bool, err error)
+}
+
 // RemovePlanner is implemented by a client whose remove-with-data has refusals
 // to give before anything is queued, and state to keep across retries.
 type RemovePlanner interface {

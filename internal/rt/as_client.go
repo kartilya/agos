@@ -6,6 +6,11 @@ import (
 	"getagos.app/agos/internal/client"
 )
 
+var (
+	_ client.Client    = (*Client)(nil)
+	_ client.OwnMarker = (*Client)(nil)
+)
+
 // Kind is the backend's kind.
 func (c *Client) Kind() client.Kind { return client.KindRtorrent }
 

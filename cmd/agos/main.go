@@ -225,7 +225,7 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	// A torrent a removal took out is stale in the list until the next poll.
 	q.OnDone(api.MarkRemovedStale(store))
 	mv := mover.New(rtc, store, q, database)
-	add := adder.New(adder.Config{RT: rtc, Queue: q, DB: database, Store: store, Logger: logger})
+	add := adder.New(adder.Config{Client: rtc, Queue: q, DB: database, Store: store, Logger: logger})
 	store.OnFinished(mv.HandleFinished)
 
 	// The workers outlive the HTTP server, so a request in flight when the

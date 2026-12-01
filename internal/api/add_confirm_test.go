@@ -175,7 +175,7 @@ func TestAForeignTorrentWithTheSameHashIsLeftAlone(t *testing.T) {
 		e.fake.Add(foreign)
 		close(hold)
 	})
-	if u.State != queue.StateDone || u.Error != adder.AlreadyHereText {
+	if u.State != queue.StateDone || u.Error != adder.AlreadyHereText(e.client) {
 		t.Fatalf("%+v", u)
 	}
 	got, _ := e.fake.Torrent(hash)

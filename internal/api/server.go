@@ -135,7 +135,7 @@ func New(deps Deps) http.Handler {
 		deps.DetailTimeout = defaultDetail
 	}
 	if deps.Adder == nil {
-		deps.Adder = adder.New(adder.Config{RT: deps.RT, Queue: deps.Queue, DB: deps.DB, Store: deps.Store, Clock: deps.Clock, Logger: deps.Logger})
+		deps.Adder = adder.New(adder.Config{Client: deps.RT, Queue: deps.Queue, DB: deps.DB, Store: deps.Store, Clock: deps.Clock, Logger: deps.Logger})
 	}
 	if deps.Kick == nil {
 		deps.Kick = func() {}

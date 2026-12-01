@@ -1,11 +1,12 @@
-// Package adder is the one path that puts a torrent into rtorrent: fetch a
-// link, queue the load, confirm rtorrent kept it, then mark it as Agos's and
+// Package adder is the one path that puts a torrent into the client: fetch a
+// link, queue the load, confirm the client kept it, then mark it as Agos's and
 // write the Activity line. The add dialog and the follow engine share it.
 package adder
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -14,21 +15,19 @@ import (
 	"sync"
 	"time"
 
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/queue"
 	"getagos.app/agos/internal/rt"
-	"getagos.app/agos/internal/scgi"
 	"getagos.app/agos/internal/state"
 	"getagos.app/agos/internal/torrentfile"
-	"getagos.app/agos/internal/xmlrpc"
 )
 
 const (
 	// MaxTorrentBytes is the most of a file rtorrent's request limit is ever
 	// raised for.
-	MaxTorrentBytes = 128 << 20
-	limitMargin     = 1 << 20   // room above the file for the rest of the request
-	defaultXMLLimit = 512 << 10 // assumed until the real limit is read
+	MaxTorrentBytes = rt.MaxTorrentBytes
+	limitMargin     = rt.LimitMargin
 	maxLinkBytes    = 32 << 20
 	linkTimeout     = 20 * time.Second
 	maxRedirects    = 5
@@ -37,13 +36,17 @@ const (
 // Plain reasons, shown to the person as they are.
 const (
 	NotTorrent   = "Not a torrent file"
-	TooLarge     = "Too large for rtorrent"
+	TooLarge     = rt.TooLarge
 	LinkFailed   = "Couldn't download the link"
 	LinkTooLarge = "The file at the link is too large"
 	NotALink     = "Not a link Agos can add"
-
-	AlreadyHereText = "Already in rtorrent, added by another program, so Agos left it as it is."
 )
+
+// AlreadyHereText is the note for a torrent the client holds that another
+// program added.
+func AlreadyHereText(c client.Client) string {
+	return fmt.Sprintf("Already in %s, added by another program, so Agos left it as it is.", c.Name())
+}
 
 // Outcomes of a Result.
 const (
@@ -58,7 +61,7 @@ type Result struct{ Hash, Name, Outcome, Reason string }
 
 // Config is what an Adder needs. HTTP and Logger are optional.
 type Config struct {
-	RT     *rt.Client
+	Client client.Client
 	Queue  *queue.Queue
 	DB     *db.DB
 	Store  *state.Store
@@ -70,20 +73,19 @@ type Config struct {
 // Adder is safe for concurrent use. Share one between everything that adds,
 // so the claim on a recently queued hash covers them all.
 type Adder struct {
-	rt     *rt.Client
+	client client.Client
 	queue  *queue.Queue
 	db     *db.DB
 	store  *state.Store
 	clock  func() time.Time
 	http   *http.Client
 	log    *slog.Logger
-	limit  xmlLimit
 	recent recentAdds
 }
 
 // New returns an Adder.
 func New(c Config) *Adder {
-	a := &Adder{rt: c.RT, queue: c.Queue, db: c.DB, store: c.Store, clock: c.Clock, http: c.HTTP, log: c.Logger}
+	a := &Adder{client: c.Client, queue: c.Queue, db: c.DB, store: c.Store, clock: c.Clock, http: c.HTTP, log: c.Logger}
 	if a.clock == nil {
 		a.clock = time.Now
 	}
@@ -159,14 +161,13 @@ func (a *Adder) Fetch(ctx context.Context, link string) (data []byte, name, hash
 	return data, name, hash, nil
 }
 
-// Present reports whether rtorrent holds the hash: the store first, then
-// rtorrent itself, read-only.
+// Present reports whether the client holds the hash: the store first, then
+// the client itself, read-only.
 func (a *Adder) Present(ctx context.Context, hash string) (bool, error) {
 	if _, here := a.store.Get(hash); here {
 		return true, nil
 	}
-	present, _, err := a.rt.Held(ctx, hash)
-	return present, err
+	return a.client.Present(ctx, hash)
 }
 
 // Forget drops the claim on a hash: it was erased through Agos, so a re-add
@@ -229,33 +230,10 @@ func (a *Adder) wait(ctx context.Context, data []byte, magnet, name, hash string
 		r.Outcome, r.Reason = Failed, "Agos stopped before the torrent was loaded"
 	case u.State == queue.StateFailed:
 		r.Outcome, r.Reason = Failed, u.Error
-	case u.Error == AlreadyHereText:
-		r.Outcome, r.Reason = AlreadyHere, AlreadyHereText
+	case u.Error == AlreadyHereText(a.client):
+		r.Outcome, r.Reason = AlreadyHere, AlreadyHereText(a.client)
 	}
 	return r
-}
-
-// xmlLimit is the request size limit rtorrent last confirmed to Agos, set
-// only after a raise succeeded. Zero means unknown, which is rtorrent's
-// default.
-type xmlLimit struct {
-	mu        sync.Mutex
-	confirmed int64
-}
-
-func (l *xmlLimit) get() int64 {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.confirmed == 0 {
-		return defaultXMLLimit
-	}
-	return l.confirmed
-}
-
-func (l *xmlLimit) set(n int64) {
-	l.mu.Lock()
-	l.confirmed = n
-	l.mu.Unlock()
 }
 
 // recentAdds remembers, for a while, the torrents this process has queued to
@@ -299,65 +277,6 @@ func (r *recentAdds) forget(hash string) {
 	r.mu.Unlock()
 }
 
-// loadFile loads a torrent file, first raising rtorrent's request limit when
-// the file's request is over the limit last confirmed. The limit is recorded
-// only once rtorrent accepted it, and it is never lowered. A refusal that is
-// not a timeout, for a file too big for rtorrent's default, may mean rtorrent
-// restarted and forgot the raise: raise again and try once more. rtorrent
-// refusing the raise (0.16.28 caps the limit at 64 MiB) or still refusing the
-// request after it ends as TooLarge, never in rtorrent's own words.
-func (a *Adder) loadFile(ctx context.Context, data []byte, start bool, label string) error {
-	c := a.rt
-	size := int64(len(data))
-	raise := func() error {
-		have, err := c.XMLRPCLimit(ctx)
-		if err != nil {
-			return err
-		}
-		if have < neededLimit(size) {
-			if err := c.SetXMLRPCLimit(ctx, neededLimit(size)); err != nil {
-				return raiseRefused(err)
-			}
-			have = neededLimit(size)
-		}
-		a.limit.set(have)
-		return nil
-	}
-	if RequestSize(size) > a.limit.get() {
-		if err := raise(); err != nil {
-			return err
-		}
-	}
-	err := c.LoadRaw(ctx, data, start, label)
-	if err != nil && !errors.Is(err, scgi.ErrTimeout) && RequestSize(size) > defaultXMLLimit {
-		if rerr := raise(); rerr != nil {
-			return rerr
-		}
-		err = c.LoadRaw(ctx, data, start, label)
-	}
-	return refusal(err)
-}
-
-// raiseRefused is the reason when rtorrent refuses to raise its limit: any
-// fault from it means the file needs more than rtorrent will accept.
-func raiseRefused(err error) error {
-	var f *xmlrpc.Fault
-	if errors.As(err, &f) {
-		return errors.New(TooLarge)
-	}
-	return err
-}
-
-// refusal turns a fault from rtorrent about the size of a request or of the
-// limit into the plain reason; any other error is returned as it is.
-func refusal(err error) error {
-	var f *xmlrpc.Fault
-	if errors.As(err, &f) && (f.Code == -509 || strings.Contains(f.Message, "size limit")) {
-		return errors.New(TooLarge)
-	}
-	return err
-}
-
 // How long a load waits for rtorrent to list the torrent it was just given,
 // and how often it looks. rtorrent registers a loaded torrent within a few
 // milliseconds; the wait only covers a busy rtorrent. Variables so tests can
@@ -369,17 +288,17 @@ var (
 
 // alreadyHere ends an add action without error: rtorrent holds a torrent
 // with this hash that Agos did not add. Nothing is written to it.
-type alreadyHere struct{}
+type alreadyHere struct{ text string }
 
-func (alreadyHere) Error() string    { return AlreadyHereText }
-func (alreadyHere) DoneNote() string { return AlreadyHereText }
+func (a alreadyHere) Error() string    { return a.text }
+func (a alreadyHere) DoneNote() string { return a.text }
 
 // action loads one torrent and confirms rtorrent kept it. The database mark
 // and the activity entry are written only after the confirmation: rtorrent
 // answers a load with OK even when it drops the torrent. A retry after a
 // timeout first looks for the torrent, so it is never loaded twice.
 func (a *Adder) action(data []byte, magnet, name, hash string, start bool, label, detail string) queue.Action {
-	c := a.rt
+	c := a.client
 	noTracker := !torrentfile.HasTracker(data)
 	if magnet != "" {
 		noTracker = !torrentfile.MagnetHasTracker(magnet)
@@ -392,28 +311,36 @@ func (a *Adder) action(data []byte, magnet, name, hash string, start bool, label
 				a.recent.forget(hash)
 			}
 		}()
-		// Look first, changing nothing. A torrent with Agos's mark is this
-		// action's own earlier attempt (a reply was lost): carry on to the
-		// confirmation. One without it came from another client (ruTorrent,
-		// autodl) after the request was accepted: leave it exactly as it is.
-		present, marked, err := c.Held(ctx, hash)
+		// Look first, changing nothing. A torrent without Agos's mark, present
+		// before this action sent anything, came from another client (ruTorrent, autodl) after the
+		// request was accepted: leave it exactly as it is. One present after a
+		// send is this action's own earlier attempt (a reply was lost): carry
+		// on to the confirmation.
+		var present, mine bool
+		if m, ok := c.(client.OwnMarker); ok {
+			// Agos's mark survives a restart that lost this action.
+			present, mine, err = m.Held(ctx, hash)
+		} else {
+			present, err = c.Present(ctx, hash)
+		}
 		if err != nil {
 			return err
 		}
-		if present && !marked && !sent {
-			return alreadyHere{}
+		if present && !mine && !sent {
+			return alreadyHere{AlreadyHereText(c)}
 		}
 		if present { // our own earlier attempt: set what a failed extra missed
-			if present, err = c.ConfirmLoaded(ctx, hash, label); err != nil {
+			if present, err = c.ConfirmAdded(ctx, hash, label); err != nil {
 				return err
 			}
 		}
 		if !present { // absent, or removed since we looked: load it
 			sent = true
+			opts := client.AddOptions{Start: start, Label: label}
 			if magnet != "" {
-				err = c.LoadMagnet(ctx, magnet, start, label)
+				err = c.AddMagnet(ctx, magnet, hash, opts)
 			} else {
-				err = a.loadFile(ctx, data, start, label)
+				err = c.AddFile(ctx, data, hash, opts)
 			}
 			if err != nil {
 				return err
@@ -421,7 +348,7 @@ func (a *Adder) action(data []byte, magnet, name, hash string, start bool, label
 			var there bool
 			deadline := time.Now().Add(LoadSettle)
 			for {
-				if there, err = c.ConfirmLoaded(ctx, hash, label); err != nil {
+				if there, err = c.ConfirmAdded(ctx, hash, label); err != nil {
 					return err
 				}
 				if there || !time.Now().Before(deadline) {
@@ -434,7 +361,7 @@ func (a *Adder) action(data []byte, magnet, name, hash string, start bool, label
 				}
 			}
 			if !there {
-				msg := "rtorrent didn't keep this torrent."
+				msg := c.Name() + " didn't keep this torrent."
 				if noTracker {
 					msg += " It has no tracker, and this version of rtorrent drops such torrents."
 				}
@@ -453,17 +380,11 @@ func (a *Adder) action(data []byte, magnet, name, hash string, start bool, label
 	}}
 }
 
-// envelopeAllowance covers the XML around a file in a load call: the method
-// name, the label and the extra commands.
-const envelopeAllowance = 64 << 10
+// RequestSize is how large the load call for an n-byte file is on the wire.
+func RequestSize(n int64) int64 { return rt.RequestSize(n) }
 
-// RequestSize is how large the load call for an n-byte file is on the wire:
-// XML-RPC sends the file as base64, 4/3 its size, inside an XML envelope.
-func RequestSize(n int64) int64 { return 4*((n+2)/3) + envelopeAllowance }
-
-// neededLimit is the request size limit to set for an n-byte file: the
-// request and a margin.
-func neededLimit(n int64) int64 { return RequestSize(n) + limitMargin }
+// neededLimit is the request size limit to set for an n-byte file.
+func neededLimit(n int64) int64 { return rt.NeededLimit(n) }
 
 // tooLargeToLoad reports whether the limit an n-byte file needs is past what
 // Agos will ask rtorrent for.

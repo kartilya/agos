@@ -18,7 +18,6 @@ import (
 	"getagos.app/agos/internal/rt/fake"
 	"getagos.app/agos/internal/scgi"
 	"getagos.app/agos/internal/state"
-	"getagos.app/agos/internal/xmlrpc"
 )
 
 func makeTorrent(name string, padding int) ([]byte, string) {
@@ -51,7 +50,7 @@ func newRig(t *testing.T) *rig {
 	done := make(chan struct{})
 	go func() { q.Run(ctx); close(done) }()
 	t.Cleanup(func() { cancel(); <-done; d.Close() })
-	return &rig{fake: f, db: d, a: New(Config{RT: client, Queue: q, DB: d, Store: store})}
+	return &rig{fake: f, db: d, a: New(Config{Client: client, Queue: q, DB: d, Store: store})}
 }
 
 func TestFetchReadsTheFileAndItsHash(t *testing.T) {
@@ -220,18 +219,63 @@ func TestARememberedAddExpiresAfterTenMinutes(t *testing.T) {
 	}
 }
 
-// A request rtorrent refuses with fault -509 is the same, but a fault about
-// something else is passed on.
-func TestRefusalKeepsOtherFaults(t *testing.T) {
-	over := &xmlrpc.Fault{Code: -509, Message: "Content size exceeds maximum XML-RPC limit"}
-	if got := refusal(over); got == nil || got.Error() != TooLarge {
-		t.Errorf("-509 gave %v", got)
+// A torrent another program added before Agos sent anything is left as it is.
+func TestAnotherProgramsTorrentIsLeftAlone(t *testing.T) {
+	r := newRig(t)
+	data, hash := makeTorrent("Theirs", 40)
+	r.fake.Add(fake.T{Hash: hash, Name: "Theirs", Active: true, Custom: map[string]string{"1": "theirs"}})
+	res := r.a.Add(context.Background(), data, "Theirs", hash, true, "mine", "x")
+	if res.Outcome != AlreadyHere || res.Reason != "Already in rtorrent, added by another program, so Agos left it as it is." {
+		t.Fatalf("%+v", res)
 	}
-	other := &xmlrpc.Fault{Code: -500, Message: "Could not find info-hash."}
-	if got := refusal(other); got != other {
-		t.Errorf("another fault gave %v", got)
+	got, _ := r.fake.Torrent(hash)
+	if len(r.fake.Loads()) != 0 || got.Custom["1"] != "theirs" || got.Custom["agos"] != "" {
+		t.Errorf("changed: loads=%d custom=%v", len(r.fake.Loads()), got.Custom)
 	}
-	if refusal(nil) != nil {
-		t.Error("nil gave an error")
+	if acts, _ := r.db.ListActivity(0, 10, nil); len(acts) != 0 {
+		t.Errorf("activity written: %+v", acts)
+	}
+}
+
+// The first send is applied but its answer is lost. The retry finds the
+// torrent present, knows it sent it, and confirms it instead of refusing.
+func TestOwnRetryIsConfirmedNotRefused(t *testing.T) {
+	r := newRig(t)
+	r.fake.DropReply("load.raw_start", 1, true)
+	data, hash := makeTorrent("Retry", 40)
+	res := r.a.Add(context.Background(), data, "Retry", hash, true, "shows", "x")
+	if res.Outcome != Added {
+		t.Fatalf("%+v", res)
+	}
+	got, _ := r.fake.Torrent(hash)
+	if got.Custom["agos"] != "1" || got.Custom["1"] != "shows" {
+		t.Errorf("custom = %v", got.Custom)
+	}
+	if acts, _ := r.db.ListActivity(0, 10, []string{"added"}); len(acts) != 1 {
+		t.Errorf("activity = %+v", acts)
+	}
+}
+
+// After a restart rtorrent holds a torrent Agos sent (it carries the mark) but
+// no action remembers it. A re-add confirms it and records the add.
+func TestAMarkedTorrentFromBeforeARestartIsConfirmed(t *testing.T) {
+	r := newRig(t)
+	data, hash := makeTorrent("Mine", 40)
+	r.fake.Add(fake.T{Hash: hash, Name: "Mine", Active: true, Custom: map[string]string{"agos": "1"}})
+	res := r.a.Add(context.Background(), data, "Mine", hash, true, "shows", "Followed show: Mine")
+	if res.Outcome != Added {
+		t.Fatalf("%+v", res)
+	}
+	if n := len(r.fake.Loads()); n != 0 {
+		t.Errorf("%d loads", n)
+	}
+	if was, _ := r.db.WasAdded(hash); !was {
+		t.Error("not marked added")
+	}
+	if acts, _ := r.db.ListActivity(0, 10, []string{"added"}); len(acts) != 1 || acts[0].Hash != hash {
+		t.Errorf("activity = %+v", acts)
+	}
+	if got, _ := r.fake.Torrent(hash); got.Custom["1"] != "shows" {
+		t.Errorf("label = %q", got.Custom["1"])
 	}
 }

@@ -81,7 +81,7 @@ func newRig(t *testing.T) *rig {
 	go func() { q.Run(ctx); close(done) }()
 	r := &rig{t: t, fake: f, db: d, clk: &clock{t: time.Unix(1_800_000_000, 0)},
 		files: map[string][]byte{}, status: map[string]int{}, requests: map[string]int{}}
-	r.add = adder.New(adder.Config{RT: client, Queue: q, DB: d, Store: store, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	r.add = adder.New(adder.Config{Client: client, Queue: q, DB: d, Store: store, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	r.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		r.mu.Lock()
 		defer r.mu.Unlock()

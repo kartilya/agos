@@ -22,8 +22,9 @@ const listPrimary = "d.multicall2"
 
 // Client talks to rtorrent through one transport.
 type Client struct {
-	tr  *scgi.Transport
-	now func() time.Time // the clock for add times; replaced in tests
+	tr    *scgi.Transport
+	now   func() time.Time // the clock for add times; replaced in tests
+	limit xmlLimit         // the request size limit rtorrent last confirmed
 
 	mu         sync.Mutex
 	listMethod string // the multicall to use; resolved on first List
