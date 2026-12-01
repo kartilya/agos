@@ -156,6 +156,7 @@ func New(deps Deps) http.Handler {
 	s.handle("POST /api/login", s.login)
 	s.handle("POST /api/logout", s.authed(s.logout))
 	s.handle("GET /api/me", s.me)
+	s.handle("POST /api/client/retry", s.authed(s.retrySignIn))
 	s.handle("GET /api/events", s.authed(s.events))
 	s.handle("POST /api/actions", s.authed(s.actions))
 	s.handle("POST /api/torrents", s.authed(s.add))

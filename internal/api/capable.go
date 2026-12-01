@@ -22,6 +22,11 @@ func (s *server) clientName() string { return s.deps.Client.Name() }
 
 func (s *server) isRtorrent() bool { return s.deps.Client.Kind() == client.KindRtorrent }
 
+// notAnswering is the sentence for a client that did not answer in time.
+func (s *server) notAnswering() string {
+	return s.clientName() + " hasn't answered. Try again in a moment."
+}
+
 // notAvailable is the reply for a feature the client does not have.
 func (s *server) notAvailable(w http.ResponseWriter) {
 	writeError(w, http.StatusNotFound, "Not available with "+s.clientName()+".")

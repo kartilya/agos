@@ -47,6 +47,9 @@ type Snapshot struct {
 	RtOK     bool             `json:"rtOK"`
 	LastOKAt int64            `json:"lastOKAt"`
 	Totals   Totals           `json:"totals"`
+	// Reason says why the client is not answering when it is not a plain
+	// failure: ReasonSignInRefused. It is empty otherwise, and left out.
+	Reason string `json:"reason,omitempty"`
 	// Stale holds the torrents an action changed after their list was asked
 	// for (Store.Touch): what Torrents says about them may be out of date.
 	// It is nil when there are none.
@@ -61,7 +64,12 @@ type Event struct {
 	RtOK     bool             `json:"rtOK"`
 	LastOKAt int64            `json:"lastOKAt"`
 	Totals   Totals           `json:"totals"`
+	Reason   string           `json:"reason,omitempty"`
 }
+
+// ReasonSignInRefused is the Reason of a client that refused the user name and
+// password. The poller then stops until Resume.
+const ReasonSignInRefused = "signin_refused"
 
 const subscriberBuffer = 16
 
@@ -84,6 +92,9 @@ type Store struct {
 	rev         int64
 	rtOK        bool
 	lastOKAt    int64
+	reason      string           // why rtOK is false, when it is not a plain failure
+	paused      bool             // the poller waits for Resume
+	resumeGen   int              // bumped by every Resume
 	asked       int64            // polls begun
 	stale       map[string]int64 // hash -> polls begun when an action changed it
 	subs        map[int]chan Event
@@ -95,8 +106,9 @@ type Store struct {
 	// Poller state, guarded by pollMu.
 	pollMu sync.Mutex
 	// refusedLogged: the sign-in refusal is already in the log, and nothing
-	// has changed since.
+	// has changed since. Guarded by mu, since Resume clears it.
 	refusedLogged bool
+	resumed       chan struct{} // Resume nudges Run to poll at once
 	// polledOK: a poll has succeeded since New with a list that was not
 	// empty. An empty first answer may be rtorrent still loading its
 	// session, so it does not count as the first look at the torrents.
@@ -124,6 +136,22 @@ func New(lister Lister, d *db.DB, clock func() time.Time) *Store {
 		subs:           map[int]chan Event{},
 		seenIncomplete: map[string]bool{},
 		stale:          map[string]int64{},
+		resumed:        make(chan struct{}, 1),
+	}
+}
+
+// Resume lets the poller ask again after it stopped for a refused sign-in.
+// Run polls at once. Call it when something has changed that may let the
+// client answer: a retry of the sign-in that worked.
+func (s *Store) Resume() {
+	s.mu.Lock()
+	s.paused = false
+	s.resumeGen++
+	s.refusedLogged = false
+	s.mu.Unlock()
+	select {
+	case s.resumed <- struct{}{}:
+	default:
 	}
 }
 
@@ -229,7 +257,7 @@ func (s *Store) emit(upsert []client.Torrent, remove []string) {
 	s.rev++
 	ev := Event{
 		Rev: s.rev, Upsert: upsert, Remove: remove,
-		RtOK: s.rtOK, LastOKAt: s.lastOKAt, Totals: s.totals(),
+		RtOK: s.rtOK, LastOKAt: s.lastOKAt, Totals: s.totals(), Reason: s.reason,
 	}
 	for id, ch := range s.subs {
 		select {
@@ -262,7 +290,7 @@ func (s *Store) Snapshot() Snapshot {
 			stale[h] = true
 		}
 	}
-	return Snapshot{Rev: s.rev, Torrents: list, RtOK: s.rtOK, LastOKAt: s.lastOKAt, Totals: s.totals(), Stale: stale}
+	return Snapshot{Rev: s.rev, Torrents: list, RtOK: s.rtOK, LastOKAt: s.lastOKAt, Totals: s.totals(), Reason: s.reason, Stale: stale}
 }
 
 // Get returns one torrent.

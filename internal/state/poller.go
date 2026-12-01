@@ -30,6 +30,8 @@ func (s *Store) Run(ctx context.Context, interval time.Duration) {
 			return
 		case <-tick.C:
 			s.Poll(ctx)
+		case <-s.resumed:
+			s.Poll(ctx)
 		}
 	}
 }
@@ -46,18 +48,26 @@ func (s *Store) Poll(ctx context.Context) {
 	defer s.pollMu.Unlock()
 
 	s.mu.Lock()
+	if s.paused {
+		// A refused sign-in is asked again only by a person, through Resume.
+		s.mu.Unlock()
+		return
+	}
 	s.asked++
 	gen := s.asked
+	resumeGen := s.resumeGen
 	s.mu.Unlock()
 	list, err := s.lister.List(ctx)
 	if ctx.Err() != nil {
 		return
 	}
 	if err != nil {
-		s.pollFailed(err)
+		s.pollFailed(err, resumeGen)
 		return
 	}
+	s.mu.Lock()
 	s.refusedLogged = false
+	s.mu.Unlock()
 
 	// Read the stored time before this poll can move it.
 	var storedAt int64
@@ -102,7 +112,7 @@ func (s *Store) Poll(ctx context.Context) {
 			// is reachable, so it ends an outage.
 			recovered := s.down
 			if recovered {
-				s.down, s.rtOK, s.lastOKAt = false, true, now.Unix()
+				s.down, s.rtOK, s.lastOKAt, s.reason = false, true, now.Unix(), ""
 				s.emit(nil, nil)
 			}
 			s.mu.Unlock()
@@ -159,7 +169,7 @@ func (s *Store) Poll(ctx context.Context) {
 			delete(s.stale, h)
 		}
 	}
-	s.down, s.rtOK, s.lastOKAt = false, true, now.Unix()
+	s.down, s.rtOK, s.lastOKAt, s.reason = false, true, now.Unix(), ""
 	// An empty first answer is not the first look: what finished while Agos
 	// was down is reported when the torrents appear.
 	s.polledOK = s.polledOK || len(fresh) > 0
@@ -229,24 +239,36 @@ func (s *Store) saveActive() {
 	s.mu.Unlock()
 }
 
-// pollFailed keeps the torrents, flips RtOK and reports the first failure.
-func (s *Store) pollFailed(err error) {
+// pollFailed keeps the torrents, flips RtOK and reports the first failure. A
+// refused sign-in also stops the poller, unless a Resume came after this poll
+// began: the refusal it met may be the one that retry has just cured.
+func (s *Store) pollFailed(err error, resumeGen int) {
 	name := clientName(s.lister)
+	refused := errors.Is(err, client.ErrSignInRefused)
+	reason := ""
+	if refused {
+		reason = ReasonSignInRefused
+	}
+	s.mu.Lock()
+	logRefusal := refused && !s.refusedLogged
+	s.refusedLogged = refused
+	s.mu.Unlock()
 	switch {
-	case !errors.Is(err, client.ErrSignInRefused):
-		s.refusedLogged = false
+	case !refused:
 		slog.Warn("state: "+name+" did not answer", "err", err)
-	case !s.refusedLogged:
+	case logRefusal:
 		// Every poll meets the same refusal until someone retries the sign-in,
 		// so it is said once.
-		s.refusedLogged = true
 		slog.Warn("state: " + name + " refused the sign-in")
 	}
 	s.mu.Lock()
 	s.suspectStreak = 0
 	first := !s.down
-	if first {
-		s.down, s.rtOK = true, false
+	if refused && s.resumeGen == resumeGen {
+		s.paused = true
+	}
+	if first || s.reason != reason {
+		s.down, s.rtOK, s.reason = true, false, reason
 		s.emit(nil, nil)
 	}
 	s.mu.Unlock()

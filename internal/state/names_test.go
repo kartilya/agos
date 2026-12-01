@@ -70,8 +70,10 @@ func TestARefusedSignInIsLoggedOnceUntilSomethingChanges(t *testing.T) {
 	poll := func() { r.s.Poll(context.Background()) }
 	count := func() int { return strings.Count(buf.String(), "refused the sign-in") }
 
+	// The lister repeats its last answer; after the first refusal the poller
+	// stops asking, and the later polls do nothing.
+	r.l.add(result{err: refused})
 	for i := 0; i < 4; i++ {
-		r.l.add(result{err: refused})
 		poll()
 	}
 	if count() != 1 {
@@ -81,7 +83,9 @@ func TestARefusedSignInIsLoggedOnceUntilSomethingChanges(t *testing.T) {
 		t.Errorf("the line does not name the client: %s", buf)
 	}
 
-	// A different failure is logged as ever, and ends the refused state.
+	// A different failure is logged as ever, and ends the refused state. The
+	// poller stopped at the refusal, so someone has to start it again.
+	r.s.Resume()
 	r.l.add(result{err: errors.New("down")})
 	poll()
 	if !strings.Contains(buf.String(), "did not answer") {
@@ -93,7 +97,8 @@ func TestARefusedSignInIsLoggedOnceUntilSomethingChanges(t *testing.T) {
 		t.Errorf("a refusal after another failure should be logged again; logged %d times", count())
 	}
 
-	// A good poll also ends it.
+	// A good poll also ends it (after Resume, as the poller stopped again).
+	r.s.Resume()
 	r.poll(tor("A", true))
 	r.l.add(result{err: refused})
 	poll()

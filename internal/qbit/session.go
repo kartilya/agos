@@ -50,6 +50,11 @@ type Client struct {
 	gen     int        // bumped by every successful login
 	refused bool
 	version [3]int
+	// attempts counts the sign-in requests sent; lastLogin is how the latest
+	// one ended. A caller that waited for loginMu while another attempt ran
+	// takes that answer instead of sending a request of its own.
+	attempts  int
+	lastLogin error
 }
 
 // New checks the URL and makes a client. It does not touch the network.
@@ -119,6 +124,12 @@ func (c *Client) Connect(ctx context.Context) error {
 			return err
 		}
 	}
+	return c.learnVersion(ctx)
+}
+
+// learnVersion reads the Web API version and checks it is new enough. It sends
+// no sign-in of its own.
+func (c *Client) learnVersion(ctx context.Context) error {
 	body, err := c.get(ctx, "app/webapiVersion", nil)
 	if err != nil {
 		return err
@@ -137,17 +148,27 @@ func (c *Client) Connect(ctx context.Context) error {
 }
 
 // RetrySignIn makes one sign-in attempt, and clears the refused state if it
-// works.
+// works. Retries made at the same time, or while a call's own sign-in is on
+// the wire, share that one request. When it works the Web API version is read
+// (with no second sign-in), so what the client can do is known again.
 func (c *Client) RetrySignIn(ctx context.Context) error {
 	if c.user == "" {
+		// Nothing to sign in with: ask once more whether qBittorrent now lets
+		// requests through.
 		c.setRefused(false)
-		return nil
+		return c.learnVersion(ctx)
 	}
-	return c.login(ctx)
+	if err := c.login(ctx); err != nil {
+		return err
+	}
+	return c.learnVersion(ctx)
 }
 
+// signInRefused is the error for a refused sign-in. It is also ErrUnavailable,
+// so whatever retries on that later (the queue, a follow's grab) waits and
+// asks again; the client answers from its refused state without a request.
 func signInRefused() error {
-	return fmt.Errorf("%w: qBittorrent did not accept the user name and password", client.ErrSignInRefused)
+	return fmt.Errorf("%w: %w: qBittorrent did not accept the user name and password", client.ErrSignInRefused, client.ErrUnavailable)
 }
 
 func (c *Client) isRefused() bool {
@@ -162,10 +183,20 @@ func (c *Client) setRefused(v bool) {
 	c.mu.Unlock()
 }
 
-// login makes one attempt, for Connect and RetrySignIn.
+// login makes one attempt, for Connect and RetrySignIn, unless another attempt
+// ended while this caller waited its turn; then it gives that attempt's answer.
 func (c *Client) login(ctx context.Context) error {
+	c.mu.Lock()
+	seen := c.attempts
+	c.mu.Unlock()
 	c.loginMu.Lock()
 	defer c.loginMu.Unlock()
+	c.mu.Lock()
+	moved, last := c.attempts != seen, c.lastLogin
+	c.mu.Unlock()
+	if moved {
+		return last
+	}
 	return c.doLogin(ctx)
 }
 
@@ -190,6 +221,15 @@ func (c *Client) relogin(ctx context.Context, gen int) error {
 // doLogin makes one attempt; loginMu must be held. A refusal sets the refused
 // state; a success clears it. The password goes only in the POST body.
 func (c *Client) doLogin(ctx context.Context) error {
+	err := c.attemptLogin(ctx)
+	c.mu.Lock()
+	c.attempts++
+	c.lastLogin = err
+	c.mu.Unlock()
+	return err
+}
+
+func (c *Client) attemptLogin(ctx context.Context) error {
 	status, body, err := c.send(ctx, http.MethodPost, "auth/login",
 		url.Values{"username": {c.user}, "password": {c.password}})
 	if err != nil {
@@ -233,6 +273,8 @@ func (c *Client) post(ctx context.Context, path string, form url.Values) ([]byte
 
 // call sends a request. A 403 means the session ended: it signs in once and
 // repeats the call once. If that sign-in is refused, the client stays refused.
+// A 403 after a sign-in that worked is not a refusal: qBittorrent will not do
+// this call, and the answer is ErrUnavailable.
 func (c *Client) call(ctx context.Context, method, path string, form url.Values) ([]byte, error) {
 	if form == nil {
 		return c.callBody(ctx, method, path, "", nil)
@@ -254,7 +296,8 @@ func (c *Client) callBody(ctx context.Context, method, path, ctype string, paylo
 	}
 	if status == http.StatusForbidden {
 		if c.user == "" {
-			return nil, fmt.Errorf("%w: qBittorrent asks for a user name and password", client.ErrSignInRefused)
+			c.setRefused(true)
+			return nil, fmt.Errorf("%w: %w: qBittorrent asks for a user name and password", client.ErrSignInRefused, client.ErrUnavailable)
 		}
 		if err := c.relogin(ctx, gen); err != nil {
 			return nil, err
@@ -263,8 +306,7 @@ func (c *Client) callBody(ctx context.Context, method, path, ctype string, paylo
 			return nil, err
 		}
 		if status == http.StatusForbidden {
-			c.setRefused(true)
-			return nil, signInRefused()
+			return nil, fmt.Errorf("%w: qBittorrent answered 403 to %s after a good sign-in", client.ErrUnavailable, strings.SplitN(path, "?", 2)[0])
 		}
 	}
 	if status < 200 || status > 299 { // 5.3.1 answers some actions 204

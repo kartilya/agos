@@ -13,10 +13,12 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"getagos.app/agos/internal/adder"
+	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/db"
 	"getagos.app/agos/internal/feeds"
 	"getagos.app/agos/internal/queue"
@@ -740,5 +742,62 @@ func TestGrabReasonsNameTheClient(t *testing.T) {
 		grabbedBeforeText("qBittorrent") != "Grabbed before, and since removed from qBittorrent" ||
 		cantReachText("qBittorrent") != "Couldn't reach qBittorrent" {
 		t.Error("the sentences do not take the name")
+	}
+}
+
+// refusedClient is a client whose sign-in is refused: every call answers so at
+// once, as the real one does, and nothing goes out.
+type refusedClient struct {
+	client.Client
+	asked atomic.Int64
+}
+
+func (c *refusedClient) Name() string { return "qBittorrent" }
+func (c *refusedClient) refusal() error {
+	c.asked.Add(1)
+	return fmt.Errorf("%w: %w: qBittorrent did not accept the user name and password", client.ErrSignInRefused, client.ErrUnavailable)
+}
+func (c *refusedClient) Present(context.Context, string) (bool, error) { return false, c.refusal() }
+func (c *refusedClient) Held(context.Context, string) (bool, bool, error) {
+	return false, false, c.refusal()
+}
+
+// givesUp is a queue clock that has always run out of patience: the first
+// failed attempt of an action is its last.
+type givesUp struct{ n atomic.Int64 }
+
+func (g *givesUp) Now() time.Time {
+	return time.Unix(1_800_000_000, 0).Add(time.Duration(g.n.Add(1)) * time.Hour)
+}
+func (g *givesUp) After(time.Duration) <-chan time.Time {
+	c := make(chan time.Time, 1)
+	c <- time.Time{}
+	return c
+}
+
+func TestGrabDuringRefusalIsRetriedLater(t *testing.T) {
+	r := newRig(t)
+	network, address := r.fake.Addr()
+	rc := &refusedClient{Client: rt.New(&scgi.Transport{Network: network, Address: address, Timeout: 300 * time.Millisecond})}
+	q := queue.New(&givesUp{}, queue.WithClientName("qBittorrent"))
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { q.Run(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+	store := state.New(rc, r.db, r.clk.Now)
+	r.add = adder.New(adder.Config{Client: rc, Queue: q, DB: r.db, Store: store, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+
+	r.follow("Severance", func(s *Show) { s.Wait = 0 })
+	r.list(plain)
+	r.engine().Tick(context.Background())
+	gs, _ := r.db.Grabs(r.showID)
+	if len(gs) != 1 || gs[0].State != "retry" || gs[0].Tries != 1 {
+		t.Fatalf("grabs = %+v; want one grab, retrying, after one try", gs)
+	}
+	if gs[0].Reason != "qBittorrent didn't answer" {
+		t.Errorf("reason = %q", gs[0].Reason)
+	}
+	if rc.asked.Load() == 0 {
+		t.Fatal("the client was never asked")
 	}
 }
