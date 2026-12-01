@@ -7,9 +7,11 @@ package fake
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -29,12 +31,14 @@ type Torrent struct {
 	Dlspeed      int64   `json:"dlspeed"`
 	Upspeed      int64   `json:"upspeed"`
 	Downloaded   int64   `json:"downloaded"`
+	Completed    int64   `json:"completed"`
 	Uploaded     int64   `json:"uploaded"`
 	Ratio        float64 `json:"ratio"`
 	NumSeeds     int     `json:"num_seeds"`
 	NumLeechs    int     `json:"num_leechs"`
 	AddedOn      int64   `json:"added_on"`
 	CompletionOn int64   `json:"completion_on"`
+	Tracker      string  `json:"tracker"`
 }
 
 // Call is one request the server saw. Path is the full request path,
@@ -201,9 +205,34 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	switch api {
 	case "app/webapiVersion":
 		_, _ = w.Write([]byte(s.version))
+	case "torrents/info":
+		s.info(w, form)
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// info answers torrents/info: every torrent, or only those named in hashes
+// (lower case, joined with "|"), sorted by hash so answers are stable.
+func (s *Server) info(w http.ResponseWriter, form url.Values) {
+	var want map[string]bool
+	if h := form.Get("hashes"); h != "" {
+		want = map[string]bool{}
+		for _, x := range strings.Split(h, "|") {
+			want[strings.ToLower(x)] = true
+		}
+	}
+	s.mu.Lock()
+	out := make([]Torrent, 0, len(s.torrents))
+	for h, t := range s.torrents {
+		if want == nil || want[h] {
+			out = append(out, t)
+		}
+	}
+	s.mu.Unlock()
+	sort.Slice(out, func(i, j int) bool { return out[i].Hash < out[j].Hash })
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(out)
 }
 
 func (s *Server) login(w http.ResponseWriter, form url.Values) {
