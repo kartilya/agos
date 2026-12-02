@@ -115,3 +115,30 @@ func TestAddedFileIsKnownByItsInfoHash(t *testing.T) {
 		t.Fatalf("Torrents() = %+v", all)
 	}
 }
+
+func TestStrictVerbsAnswers404ToTheVerbsAVersionLacks(t *testing.T) {
+	for _, tc := range []struct {
+		version, good, bad string
+	}{
+		{"2.11.2", "torrents/stop", "torrents/pause"},
+		{"2.8.3", "torrents/pause", "torrents/stop"},
+	} {
+		s := New(tc.version)
+		s.StrictVerbs(true)
+		for _, api := range []string{tc.good, tc.bad} {
+			resp, _ := send(t, http.DefaultClient, "POST", s.URL()+"/api/v2/"+api, url.Values{"hashes": {"abc"}})
+			want := 200
+			if api == tc.bad {
+				want = 404
+			}
+			if resp.StatusCode != want {
+				t.Errorf("%s on %s: %d, want %d", api, tc.version, resp.StatusCode, want)
+			}
+		}
+		s.StrictVerbs(false)
+		if resp, _ := send(t, http.DefaultClient, "POST", s.URL()+"/api/v2/"+tc.bad, url.Values{"hashes": {"abc"}}); resp.StatusCode != 200 {
+			t.Errorf("%s on %s with strict off: %d, want 200", tc.bad, tc.version, resp.StatusCode)
+		}
+		s.Close()
+	}
+}

@@ -386,3 +386,121 @@ func TestModernLoginAnswers(t *testing.T) {
 		t.Fatalf("%d attempts in all, want 1", n)
 	}
 }
+
+// A qBittorrent that is not answering when Agos starts leaves the version
+// unread; the first poll after it comes up reads it, so a 5.x server gets the
+// verbs it has and the .torrent download turns on.
+func TestVersionIsLearnedAfterADownStart(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	s.StrictVerbs(true)
+	s.Add(fake.Torrent{Hash: hUp, Name: "Show.S01", State: "downloading"})
+	c := newClient(t, s, "", "")
+	s.DropNext("app/webapiVersion", 1)
+	ctx := context.Background()
+	if err := c.Connect(ctx); !errors.Is(err, client.ErrUnavailable) {
+		t.Fatalf("Connect = %v, want unavailable", err)
+	}
+	if c.Capabilities().TorrentFile {
+		t.Fatal("the torrent file is offered before the version is known")
+	}
+	if _, err := c.List(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if a, b, _ := c.APIVersion(); a != 2 || b != 11 {
+		t.Fatalf("version %d.%d after the first poll", a, b)
+	}
+	if !c.Capabilities().TorrentFile {
+		t.Error("the torrent file is not offered once the version is known")
+	}
+	if err := c.Stop(ctx, hUp); err != nil {
+		t.Errorf("Stop: %v", err)
+	}
+	if err := c.Start(ctx, hUp); err != nil {
+		t.Errorf("Start: %v", err)
+	}
+	if err := c.AddMagnet(ctx, "magnet:?xt=urn:btih:"+hUp, "", client.AddOptions{Start: false}); err != nil {
+		t.Errorf("add: %v", err)
+	}
+	add := callsTo(s, "torrents/add")
+	if len(add) != 1 || add[0].Form.Get("stopped") != "true" || add[0].Form.Has("paused") {
+		t.Errorf("add sent %v, want stopped only on 2.11", add)
+	}
+	if n := len(callsTo(s, "app/webapiVersion")); n != 2 {
+		t.Errorf("%d version reads, want 2 (the dropped one and one more)", n)
+	}
+}
+
+// Start and Stop learn the version themselves when nothing has polled yet.
+func TestStopStartLearnTheVersionWhenNothingPolled(t *testing.T) {
+	s := fake.New("2.11.2")
+	defer s.Close()
+	s.StrictVerbs(true)
+	c := newClient(t, s, "", "")
+	if err := c.Stop(context.Background(), hUp); err != nil {
+		t.Fatalf("Stop on 2.11 with an unread version: %v", err)
+	}
+}
+
+// A new sign-in marks the version stale, so an upgrade across 5.0 is noticed.
+func TestVersionIsReadAgainAfterANewSignIn(t *testing.T) {
+	s := fake.New("2.8.3")
+	defer s.Close()
+	s.SetLogin("admin", "pw")
+	c := newClient(t, s, "admin", "pw")
+	ctx := context.Background()
+	if err := c.Connect(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.List(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(callsTo(s, "app/webapiVersion")); n != 1 {
+		t.Fatalf("%d version reads while the session is the same, want 1", n)
+	}
+	s.SetVersion("2.11.2")
+	s.ExpireSession()
+	if _, err := c.List(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if a, b, _ := c.APIVersion(); a != 2 || b != 11 {
+		t.Errorf("version %d.%d after a new session on 2.11", a, b)
+	}
+}
+
+// Too old at start is an error naming both versions; found later, the poll
+// fails with the same sentence and no sign-in is sent because of it.
+func TestTooOldNamesBothVersions(t *testing.T) {
+	s := fake.New("2.8.2")
+	defer s.Close()
+	c := newClient(t, s, "", "")
+	err := c.Connect(context.Background())
+	if !errors.Is(err, ErrTooOld) {
+		t.Fatalf("Connect = %v", err)
+	}
+	if got := err.Error(); !strings.Contains(got, "2.8.2") || !strings.Contains(got, "2.8.3") {
+		t.Errorf("the sentence %q does not name both versions", got)
+	}
+}
+
+func TestTooOldLearnedLaterKeepsTheClientUnavailable(t *testing.T) {
+	s := fake.New("2.8.2")
+	defer s.Close()
+	s.SetLogin("admin", "pw")
+	c := newClient(t, s, "admin", "pw")
+	s.DropNext("auth/login", 1)
+	ctx := context.Background()
+	if err := c.Connect(ctx); !errors.Is(err, client.ErrUnavailable) || errors.Is(err, ErrTooOld) {
+		t.Fatalf("Connect = %v", err)
+	}
+	logins := s.Logins()
+	for i := 0; i < 3; i++ {
+		_, err := c.List(ctx)
+		if !errors.Is(err, ErrTooOld) || !errors.Is(err, client.ErrUnavailable) {
+			t.Fatalf("List = %v", err)
+		}
+	}
+	if s.Logins() != logins+1 {
+		t.Errorf("%d sign-ins for 3 polls, want 1 (the one the first poll needs)", s.Logins()-logins)
+	}
+}

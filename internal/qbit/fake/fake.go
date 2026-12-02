@@ -9,6 +9,7 @@ import (
 	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -100,16 +101,17 @@ type Server struct {
 	calls       []Call
 	torrents    map[string]Torrent
 
-	categories map[string]bool
-	files      map[string][]File
-	peers      map[string]map[string]Peer
-	trackers   map[string][]Tracker
-	props      map[string]map[string]any
-	exports    map[string][]byte
-	fails      map[string]int
-	prefs      map[string]any
-	downLimit  int64
-	upLimit    int64
+	categories  map[string]bool
+	files       map[string][]File
+	peers       map[string]map[string]Peer
+	trackers    map[string][]Tracker
+	props       map[string]map[string]any
+	exports     map[string][]byte
+	fails       map[string]int
+	prefs       map[string]any
+	strictVerbs bool
+	downLimit   int64
+	upLimit     int64
 }
 
 // New starts a server that reports apiVersion ("2.8.3", "2.11.2") as its Web
@@ -138,6 +140,49 @@ func (s *Server) URL() string { return s.ts.URL }
 
 // Close stops the server.
 func (s *Server) Close() { s.ts.Close() }
+
+// StrictVerbs makes the server answer 404 to the stop and start verbs its
+// version does not have: pause and resume from 2.11, stop and start before.
+// Off by default, when it accepts both on every version.
+func (s *Server) StrictVerbs(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.strictVerbs = on
+}
+
+// SetVersion changes the Web API version the server reports, as an upgrade
+// of qBittorrent does.
+func (s *Server) SetVersion(v string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.version = v
+}
+
+func (s *Server) apiVersion() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.version
+}
+
+// wrongVerb says whether api is a stop or start verb this version lacks.
+func (s *Server) wrongVerb(api string) bool {
+	s.mu.Lock()
+	strict := s.strictVerbs
+	s.mu.Unlock()
+	if !strict {
+		return false
+	}
+	var major, minor int
+	_, _ = fmt.Sscanf(s.apiVersion(), "%d.%d", &major, &minor)
+	modern := major > 2 || (major == 2 && minor >= 11)
+	switch api {
+	case "torrents/pause", "torrents/resume":
+		return modern
+	case "torrents/stop", "torrents/start":
+		return !modern
+	}
+	return false
+}
 
 // SetLogin makes the server ask for this user and password.
 func (s *Server) SetLogin(user, password string) {
@@ -302,9 +347,13 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed on request", failStatus)
 		return
 	}
+	if s.wrongVerb(api) {
+		http.NotFound(w, r)
+		return
+	}
 	switch api {
 	case "app/webapiVersion":
-		_, _ = w.Write([]byte(s.version))
+		_, _ = w.Write([]byte(s.apiVersion()))
 	case "torrents/info":
 		s.info(w, form)
 	default:

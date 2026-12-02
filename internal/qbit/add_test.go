@@ -197,3 +197,21 @@ func TestConfirmAddedStillReportsNoAnswerFromTheLookup(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+// With the version unknown even after trying to read it, add says it both ways.
+func TestAddWithAnUnreadableVersionSendsBothFields(t *testing.T) {
+	srv := fake.New("2.11.2")
+	defer srv.Close()
+	srv.Fail("app/webapiVersion", 500)
+	c, err := New(Config{BaseURL: srv.URL()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.AddFile(context.Background(), torrentBytes, "", client.AddOptions{Start: false}); err != nil {
+		t.Fatal(err)
+	}
+	f := one(t, srv, "torrents/add").Form
+	if f.Get("paused") != "true" || f.Get("stopped") != "true" {
+		t.Errorf("form %v", f)
+	}
+}

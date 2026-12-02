@@ -49,7 +49,7 @@ func TestMeNamesTheClientBeforeSignIn(t *testing.T) {
 }
 
 func TestEachGuardedRouteAnswersNotAvailableWithQbittorrent(t *testing.T) {
-	q := newQbitEnv(t)
+	q := newQbitEnvWith(t, func(f *qfake.Server) { f.Fail("app/webapiVersion", 500) }) // the version stays unread, so the export is off
 	q.signIn()
 	q.add()
 	tests := []struct {
@@ -102,14 +102,15 @@ func TestGuardedRoutesStillWorkWithRtorrent(t *testing.T) {
 }
 
 func TestTheTorrentFileLinkIsOffForAnOldQbittorrent(t *testing.T) {
-	q := newQbitEnv(t)
+	q := newQbitEnvWith(t, func(f *qfake.Server) { f.Fail("app/webapiVersion", 500) })
 	q.signIn()
 	q.add()
-	// Connect was never called, so the version is unknown and the export (2.8.11) is off.
+	// The version could not be read, so it is unknown and the export (2.8.11) is off.
 	r := q.do("GET", "/api/torrents/"+qbitHash+"/file", nil)
 	if r.status != 404 || r.errText(t) != notAvailable {
 		t.Errorf("%d %s", r.status, r.body)
 	}
+	q.fake.Fail("app/webapiVersion", 0)
 	if err := q.client.Connect(context.Background()); err != nil {
 		t.Fatal(err)
 	}

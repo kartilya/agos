@@ -221,6 +221,7 @@ func (c *Client) AddTracker(ctx context.Context, hash, trackerURL string) error 
 
 // TorrentFile is the .torrent file qBittorrent keeps, from Web API 2.8.11.
 func (c *Client) TorrentFile(ctx context.Context, hash string) ([]byte, error) {
+	_ = c.ensureVersion(ctx)
 	if !c.Capabilities().TorrentFile {
 		return nil, fmt.Errorf("%w: this qBittorrent can't hand over .torrent files", client.ErrNoTorrentFile)
 	}

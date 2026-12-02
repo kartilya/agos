@@ -50,6 +50,10 @@ type Client struct {
 	gen     int        // bumped by every successful login
 	refused bool
 	version [3]int
+	// versionStale is true until the Web API version has been read on the
+	// current session: at New, and again after every successful sign-in.
+	versionStale bool
+	verMu        sync.Mutex // one version read at a time; never held with loginMu
 	// attempts counts the sign-in requests sent; lastLogin is how the latest
 	// one ended. A caller that waited for loginMu while another attempt ran
 	// takes that answer instead of sending a request of its own.
@@ -79,6 +83,8 @@ func New(c Config) (*Client, error) {
 		password: c.Password,
 		log:      log,
 		http:     &http.Client{Timeout: timeout, Jar: jar},
+
+		versionStale: true,
 	}, nil
 }
 
@@ -127,9 +133,30 @@ func (c *Client) Connect(ctx context.Context) error {
 	return c.learnVersion(ctx)
 }
 
+// ErrTooOld is wrapped by the error for a qBittorrent whose Web API is older
+// than Agos speaks.
+var ErrTooOld = errors.New("qbittorrent: Web API too old")
+
+// tooOldError names the version found and the one needed. It is also
+// ErrUnavailable, so whatever retries on that (the queue, a follow's grab)
+// waits instead of failing for good.
+type tooOldError struct{ found [3]int }
+
+func (e *tooOldError) Error() string {
+	return fmt.Sprintf("qbittorrent: Web API %s is too old; Agos needs %s or newer", fmtVersion(e.found), fmtVersion(minAPI))
+}
+func (e *tooOldError) UserText() string { return e.Error() }
+func (e *tooOldError) Is(target error) bool {
+	return target == ErrTooOld || target == client.ErrUnavailable
+}
+
 // learnVersion reads the Web API version and checks it is new enough. It sends
-// no sign-in of its own.
+// no sign-in of its own. A good read marks the version fresh for the session it
+// was read on, unless a new sign-in came meanwhile.
 func (c *Client) learnVersion(ctx context.Context) error {
+	c.mu.Lock()
+	gen := c.gen
+	c.mu.Unlock()
 	body, err := c.get(ctx, "app/webapiVersion", nil)
 	if err != nil {
 		return err
@@ -139,12 +166,40 @@ func (c *Client) learnVersion(ctx context.Context) error {
 		return fmt.Errorf("qbittorrent: unreadable Web API version %q; is this a qBittorrent Web UI?", short(string(body)))
 	}
 	if older(v, minAPI) {
-		return fmt.Errorf("qbittorrent: Web API %s is too old; Agos needs %s or newer", fmtVersion(v), fmtVersion(minAPI))
+		return &tooOldError{found: v}
 	}
 	c.mu.Lock()
 	c.version = v
+	if c.gen == gen {
+		c.versionStale = false
+	}
 	c.mu.Unlock()
 	return nil
+}
+
+// ensureVersion reads the version if it has not been read on this session. It
+// holds no login lock, and a caller that finds another read under way goes on
+// without waiting for it. Only a too-old answer is an error here: any other
+// failure leaves the version stale for the next call, and the call that asked
+// goes on to meet the same trouble itself.
+func (c *Client) ensureVersion(ctx context.Context) error {
+	if !c.isStale() || !c.verMu.TryLock() {
+		return nil
+	}
+	defer c.verMu.Unlock()
+	if !c.isStale() {
+		return nil
+	}
+	if err := c.learnVersion(ctx); errors.Is(err, ErrTooOld) {
+		return err
+	}
+	return nil
+}
+
+func (c *Client) isStale() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.versionStale
 }
 
 // RetrySignIn makes one sign-in attempt, and clears the refused state if it
@@ -241,6 +296,7 @@ func (c *Client) attemptLogin(ctx context.Context) error {
 		// 4.6.7 answers 200 "Ok."; 5.3.1 answers 204 with no body.
 		c.mu.Lock()
 		c.refused = false
+		c.versionStale = true
 		c.gen++
 		c.mu.Unlock()
 		return nil

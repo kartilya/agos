@@ -77,10 +77,14 @@ func (c *Client) add(ctx context.Context, file []byte, magnet string, o client.A
 		field("category", o.Label)
 	}
 	// Say so both ways, so qBittorrent's own "add paused" setting never decides.
-	if c.hasStopStart() {
-		field("stopped", strconv.FormatBool(!o.Start))
-	} else {
+	// Each version reads the field it knows. If the version is still unknown
+	// after trying to read it, send both: each ignores the one it lacks.
+	modern := c.hasStopStart(ctx)
+	if !c.versionKnown() || !modern {
 		field("paused", strconv.FormatBool(!o.Start))
+	}
+	if !c.versionKnown() || modern {
+		field("stopped", strconv.FormatBool(!o.Start))
 	}
 	if err := w.Close(); err != nil {
 		return err

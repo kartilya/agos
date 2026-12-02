@@ -624,3 +624,47 @@ func TestRunWithQbittorrentDownServesAndLogsOneLine(t *testing.T) {
 		t.Errorf("%d not-answering lines, want 1:\n%s", n, out)
 	}
 }
+
+func TestRunRefusesATooOldQbittorrentNamingBothVersions(t *testing.T) {
+	q := qfake.New("2.8.2")
+	defer q.Close()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	auth.BcryptCost = bcrypt.MinCost
+	cfg := Config{QbtURL: q.URL(), Data: t.TempDir(), Poll: 50 * time.Millisecond}
+	err = run(context.Background(), cfg, ln, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err == nil || !strings.Contains(err.Error(), "2.8.2") || !strings.Contains(err.Error(), "2.8.3") {
+		t.Fatalf("run = %v, want an error naming 2.8.2 and 2.8.3", err)
+	}
+}
+
+// Found after start, a too-old qBittorrent does not stop Agos: it serves, the
+// poll fails with the sentence, and nothing signs in on a timer.
+func TestRunKeepsServingWhenATooOldVersionIsFoundAfterStart(t *testing.T) {
+	q := qfake.New("2.8.2")
+	defer q.Close()
+	q.SetLogin("alma", "pw")
+	q.DropNext("auth/login", 1) // down at start
+	logs := &lockedBuf{}
+	base, stop := startRunIn(t, Config{QbtURL: q.URL(), QbtUser: "alma", QbtPassword: "pw"}, t.TempDir(), slog.New(slog.NewTextHandler(logs, nil)))
+	time.Sleep(400 * time.Millisecond)
+	res, err := httpClient.Get(base + "/healthz")
+	if err != nil || res.StatusCode != 200 {
+		t.Errorf("healthz: %v %v", res, err)
+	}
+	if res != nil {
+		res.Body.Close()
+	}
+	if err := stop(); err != nil {
+		t.Errorf("shutdown: %v", err)
+	}
+	if q.Logins() != 1 {
+		t.Errorf("%d sign-ins, want 1", q.Logins())
+	}
+	if strings.Contains(logs.String(), "pw") {
+		t.Errorf("the log holds the password:\n%s", logs.String())
+	}
+}

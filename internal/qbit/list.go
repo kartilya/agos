@@ -36,8 +36,15 @@ type row struct {
 
 // List is every torrent, in full.
 func (c *Client) List(ctx context.Context) ([]client.Torrent, error) {
+	if err := c.ensureVersion(ctx); err != nil {
+		return nil, err
+	}
 	rows, err := c.info(ctx, nil)
 	if err != nil {
+		return nil, err
+	}
+	// The call may have signed in again; that is a new session.
+	if err := c.ensureVersion(ctx); err != nil {
 		return nil, err
 	}
 	out := make([]client.Torrent, len(rows))

@@ -51,7 +51,7 @@ The image holds only the program (about 16 MB). It listens on `0.0.0.0:8177` ins
 
 ## With qBittorrent
 
-Agos works with qBittorrent 4.4.0 and later (Web API 2.8.3 and later). Before it starts, Agos checks the version and refuses an older one with a message that names both. It is tested against qBittorrent 4.6.7 and 5.3.1. Turn on qBittorrent's Web UI, then give Agos its address and login:
+Agos works with qBittorrent 4.4.0 and later (Web API 2.8.3 and later). When it starts, Agos reads the version and stops with a message that names both versions if qBittorrent is older. If qBittorrent isn't answering at that moment, Agos serves anyway and reads the version when it answers (and again after each new sign-in); an older one then shows as a client that isn't answering, with that same message in the log. It is tested against qBittorrent 4.6.7 and 5.3.1. Turn on qBittorrent's Web UI, then give Agos its address and login:
 
     AGOS_QBITTORRENT_PASSWORD='your Web UI password' \
       ./agos-linux-amd64 --qbittorrent http://127.0.0.1:8080 --qbittorrent-user admin

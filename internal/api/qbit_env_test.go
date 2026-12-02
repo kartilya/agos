@@ -34,9 +34,19 @@ type qbitEnv struct {
 
 func newQbitEnv(t *testing.T, mods ...func(*Deps)) *qbitEnv {
 	t.Helper()
+	return newQbitEnvWith(t, nil, mods...)
+}
+
+// newQbitEnvWith is newQbitEnv with a chance to set the fake up before the
+// first poll, such as making its version unreadable.
+func newQbitEnvWith(t *testing.T, pre func(*qfake.Server), mods ...func(*Deps)) *qbitEnv {
+	t.Helper()
 	auth.BcryptCost = bcrypt.MinCost
 	f := qfake.New("2.9.3")
 	t.Cleanup(f.Close)
+	if pre != nil {
+		pre(f)
+	}
 	f.Add(qfake.Torrent{Hash: qbitHash, Name: "Example.S01E01", State: "pausedUP", Category: "TV", Progress: 1, Size: 100, SavePath: "/dl", AddedOn: 1_600_000_000, CompletionOn: 1_650_000_000})
 	c, err := qbit.New(qbit.Config{BaseURL: f.URL(), Timeout: 300 * time.Millisecond})
 	if err != nil {

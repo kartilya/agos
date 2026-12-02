@@ -177,3 +177,23 @@ func TestRetryNeverPutsThePasswordInAReply(t *testing.T) {
 		t.Errorf("reply = %s", r.body)
 	}
 }
+
+// A good sign-in followed by a version read that fails still ends the refused
+// state, so the poller must be let go; it meets the outage as any other.
+func TestRetryResumesWhenTheSignInWorkedButTheVersionReadFailed(t *testing.T) {
+	e := newRefusedEnv(t)
+	e.fake.SetLogin("admin", "wrong")
+	e.fake.Fail("app/webapiVersion", 500)
+	r := e.do("POST", "/api/client/retry", nil)
+	if r.status != 503 {
+		t.Fatalf("retry = %d %s, want 503", r.status, r.body)
+	}
+	before := len(e.fake.Calls())
+	e.store.Poll(context.Background())
+	if len(e.fake.Calls()) == before {
+		t.Fatal("the poller stayed paused after a good sign-in")
+	}
+	if s := e.store.Snapshot(); !s.RtOK || s.Reason != "" {
+		t.Errorf("rtOK %v reason %q", s.RtOK, s.Reason)
+	}
+}

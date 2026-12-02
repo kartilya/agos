@@ -33,7 +33,16 @@ func hashForm(hash string) url.Values {
 	return url.Values{"hashes": {strings.ToLower(hash)}}
 }
 
-func (c *Client) hasStopStart() bool {
+func (c *Client) versionKnown() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.version != [3]int{}
+}
+
+// hasStopStart says whether qBittorrent speaks stop and start (Web API 2.11).
+// It first learns the version if this session has not read it yet.
+func (c *Client) hasStopStart(ctx context.Context) bool {
+	_ = c.ensureVersion(ctx)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return !older(c.version, stopStartAPI)
@@ -42,7 +51,7 @@ func (c *Client) hasStopStart() bool {
 // Start starts a torrent.
 func (c *Client) Start(ctx context.Context, hash string) error {
 	api := "torrents/resume"
-	if c.hasStopStart() {
+	if c.hasStopStart(ctx) {
 		api = "torrents/start"
 	}
 	_, err := c.post(ctx, api, hashForm(hash))
@@ -52,7 +61,7 @@ func (c *Client) Start(ctx context.Context, hash string) error {
 // Stop stops a torrent.
 func (c *Client) Stop(ctx context.Context, hash string) error {
 	api := "torrents/pause"
-	if c.hasStopStart() {
+	if c.hasStopStart(ctx) {
 		api = "torrents/stop"
 	}
 	_, err := c.post(ctx, api, hashForm(hash))

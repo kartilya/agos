@@ -199,19 +199,24 @@ type connecter interface {
 	Connect(ctx context.Context) error
 }
 
-// connect tries once. Neither outcome stops Agos: it serves and shows the state.
-func connect(ctx context.Context, c client.Client, user string, logger *slog.Logger) {
+// connect tries once. A refused sign-in or a client that doesn't answer does
+// not stop Agos: it serves and shows the state. A client too old to use does,
+// and the error names both versions.
+func connect(ctx context.Context, c client.Client, user string, logger *slog.Logger) error {
 	cc, ok := c.(connecter)
 	if !ok {
-		return
+		return nil
 	}
 	switch err := cc.Connect(ctx); {
 	case err == nil:
+	case errors.Is(err, qbit.ErrTooOld):
+		return err
 	case errors.Is(err, client.ErrSignInRefused):
 		logger.Warn(c.Name()+" refused the sign-in; serving anyway", "user", user)
 	default:
 		logger.Warn(c.Name()+" is not answering yet; serving anyway", "err", err)
 	}
+	return nil
 }
 
 func checkHostPort(address string) error {
@@ -385,8 +390,11 @@ func run(ctx context.Context, cfg Config, ln net.Listener, logger *slog.Logger) 
 	// beside it could send a second sign-in with the same wrong credentials, and
 	// qBittorrent bans an address after five failures. The wait is at most --timeout.
 	tryCtx, cancelTry := context.WithTimeout(ctx, cfg.Timeout)
-	connect(tryCtx, c, cfg.QbtUser, logger)
+	err = connect(tryCtx, c, cfg.QbtUser, logger)
 	cancelTry()
+	if err != nil {
+		return err
+	}
 	spawn(func() { store.Run(workCtx, cfg.Poll) })
 	spawn(func() { store.RunTrackers(workCtx, c, cfg.Poll) })
 	spawn(func() { q.Run(workCtx) })
