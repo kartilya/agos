@@ -4,19 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <title>Agos: a modern web interface for rtorrent</title>
+    <title>Agos: a modern web interface for rtorrent and qBittorrent</title>
     <meta
       name="description"
-      content="Agos is a free, modern web interface for rtorrent. It follows your shows, picks the best copy, files what finishes, and stays quick when rtorrent stalls."
+      content="Agos is a free, modern web interface for rtorrent and qBittorrent. It follows your shows, picks the best copy, files what finishes, and stays quick when your client stalls."
     />
     <meta name="theme-color" content="#244cff" />
     <link rel="canonical" href="https://getagos.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://getagos.app/" />
-    <meta property="og:title" content="Agos: a modern web interface for rtorrent" />
+    <meta property="og:title" content="Agos: a modern web interface for rtorrent and qBittorrent" />
     <meta
       property="og:description"
-      content="It follows your shows, picks the best copy, files what finishes, and stays quick when rtorrent stalls. Free, one file."
+      content="For rtorrent and qBittorrent. It follows your shows, picks the best copy, files what finishes, and stays quick when your client stalls. Free, one file."
     />
     <meta property="og:image" content="https://getagos.app/og.png" />
     <meta property="og:image:width" content="1200" />
@@ -32,16 +32,16 @@
       "@type": "SoftwareApplication",
       "@id": "https://getagos.app/#app",
       "name": "Agos",
-      "description": "A free, modern web interface for rtorrent. It follows your shows, picks the best copy, files what finishes, and stays quick when rtorrent stalls.",
+      "description": "A free, modern web interface for rtorrent and qBittorrent. It follows your shows, picks the best copy, files what finishes, and stays quick when your client stalls.",
       "url": "https://getagos.app/",
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "BitTorrent client web interface",
       "operatingSystem": "Linux, macOS",
-      "softwareVersion": "0.1.2",
+      "softwareVersion": "0.2.0",
       "license": "https://opensource.org/license/mit",
       "sameAs": "https://github.com/kartilya/agos",
       "datePublished": "2026-11-28",
-      "softwareRequirements": "rtorrent",
+      "softwareRequirements": "rtorrent or qBittorrent",
       "fileSize": "14 MB",
       "downloadUrl": "https://getagos.app/#download",
       "installUrl": "https://getagos.app/#install",
@@ -70,7 +70,7 @@
           "name": "What is Agos?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Agos is a free, modern web interface for rtorrent, the BitTorrent client. You open it in a browser to add, watch and manage torrents. It is one file with nothing else to install, and it runs on Linux and on Apple Silicon Macs."
+            "text": "Agos is a free, modern web interface for rtorrent and qBittorrent, the BitTorrent clients. You open it in a browser to add, watch and manage torrents. It is one file with nothing else to install, and it runs on Linux and on Apple Silicon Macs."
           }
         },
         {
@@ -86,7 +86,7 @@
           "name": "How is Agos different from Flood?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Flood also works with qBittorrent and Transmission; Agos works with rtorrent only. Agos follows a show and takes the best copy of each episode, and moves a finished download to its label's folder. In Flood you write download rules for a feed and move finished downloads by hand."
+            "text": "Flood also works with Transmission; Agos works with rtorrent and qBittorrent. Agos follows a show and takes the best copy of each episode, and with rtorrent it moves a finished download to its label's folder. In Flood you write download rules for a feed and move finished downloads by hand."
           }
         },
         {
@@ -94,7 +94,7 @@
           "name": "Does Agos work with qBittorrent, Transmission or Deluge?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Agos works with rtorrent only."
+            "text": "Agos works with rtorrent and qBittorrent. It doesn't work with Transmission or Deluge."
           }
         },
         {
@@ -110,7 +110,7 @@
           "name": "What do I need to run Agos?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "A running rtorrent that Agos can reach over its SCGI socket or port, and a 64-bit Linux machine (x86-64 or ARM64) or an Apple Silicon Mac. There is nothing else to install: no web server, PHP, Node.js or database server. It doesn't need root."
+            "text": "A running rtorrent that Agos can reach over its SCGI socket or port, or a running qBittorrent 4.4.0 or later (Web API 2.8.3 or later) with its Web UI on, and a 64-bit Linux machine (x86-64 or ARM64) or an Apple Silicon Mac. There is nothing else to install: no web server, PHP, Node.js or database server. It doesn't need root."
           }
         },
         {
@@ -172,8 +172,8 @@
       <div class="hero-copy">
         <h1>Keep rtorrent flowing.</h1>
         <p class="lede">
-          Agos is a modern web interface for rtorrent. It follows your shows, picks the best copy, files what finishes, and
-          stays quick when rtorrent stalls.
+          Agos is a modern web interface for rtorrent and qBittorrent. It follows your shows, picks the best copy, files
+          what finishes, and stays quick when your client stalls.
         </p>
         <div class="actions">
           <a class="btn" href="#download">Get Agos</a>
@@ -217,7 +217,7 @@
             <dt>A label is a destination.</dt>
             <dd>
               Give a download a label and Agos moves it to that folder when it finishes. It asks before you add one with
-              no label.
+              no label. With qBittorrent, the label is a category, and qBittorrent files the download when Automatic torrent management is on there.
             </dd>
           </div>
           <div>
@@ -258,7 +258,7 @@
               </tr>
               <tr>
                 <th scope="row">Works with</th>
-                <td>rtorrent</td>
+                <td>rtorrent, qBittorrent</td>
                 <td>rtorrent, qBittorrent, Transmission</td>
                 <td>rtorrent</td>
               </tr>
@@ -270,7 +270,7 @@
               </tr>
               <tr>
                 <th scope="row">Finished downloads</th>
-                <td>Filed by label</td>
+                <td>Filed by label (rtorrent), by category in qBittorrent</td>
                 <td>Moved by hand</td>
                 <td>Filed by label, as a plugin</td>
               </tr>
@@ -303,12 +303,12 @@
           <li>
             <p>Download the file for your system and make it executable.</p>
             <div class="cmd">
-              <pre><code id="fetch">curl -LO https://dl.getagos.app/v0.1.2/agos-linux-amd64 &amp;&amp; chmod +x agos-linux-amd64</code></pre>
+              <pre><code id="fetch">curl -LO https://dl.getagos.app/v0.2.0/agos-linux-amd64 &amp;&amp; chmod +x agos-linux-amd64</code></pre>
               <button class="copy" type="button" data-copy="fetch">Copy</button>
             </div>
           </li>
           <li>
-            <p>Start it and tell it where rtorrent listens.</p>
+            <p>Start it and tell it where rtorrent listens. For qBittorrent, see the note below.</p>
             <div class="cmd">
               <pre><code id="run">./agos-linux-amd64 --rtorrent unix:/path/to/rtorrent.sock</code></pre>
               <button class="copy" type="button" data-copy="run">Copy</button>
@@ -322,32 +322,37 @@
           Agos runs beside ruTorrent against the same rtorrent, so you can try it without switching. A label set in one
           shows in the other.
         </p>
+        <p class="aside">
+          With qBittorrent, start Agos with <code>--qbittorrent http://127.0.0.1:8080</code> instead of
+          <code>--rtorrent</code>, and give it the Web UI login. The
+          <a href="https://github.com/kartilya/agos#with-qbittorrent">README</a> has the details.
+        </p>
       </section>
 
       <section class="band" id="download" aria-labelledby="download-h">
         <h2 id="download-h">Download</h2>
-        <p class="aside">Agos is free. Version 0.1.2, one file of about 14 MB for each system.</p>
+        <p class="aside">Agos is free. Version 0.2.0, one file of about 14 MB for each system.</p>
         <ul class="builds">
           <li>
             <span class="os">Linux, x86-64 <small>Most servers and seedboxes</small></span>
             <code>agos-linux-amd64</code>
-            <a class="get likely" href="https://dl.getagos.app/v0.1.2/agos-linux-amd64" download>Download<span class="sr"> for Linux, x86-64</span></a>
+            <a class="get likely" href="https://dl.getagos.app/v0.2.0/agos-linux-amd64" download>Download<span class="sr"> for Linux, x86-64</span></a>
           </li>
           <li>
             <span class="os">Linux, ARM64</span>
             <code>agos-linux-arm64</code>
-            <a class="get" href="https://dl.getagos.app/v0.1.2/agos-linux-arm64" download>Download<span class="sr"> for Linux, ARM64</span></a>
+            <a class="get" href="https://dl.getagos.app/v0.2.0/agos-linux-arm64" download>Download<span class="sr"> for Linux, ARM64</span></a>
           </li>
           <li>
             <span class="os">Mac, Apple Silicon</span>
             <code>agos-darwin-arm64</code>
-            <a class="get" href="https://dl.getagos.app/v0.1.2/agos-darwin-arm64" download>Download<span class="sr"> for Mac, Apple Silicon</span></a>
+            <a class="get" href="https://dl.getagos.app/v0.2.0/agos-darwin-arm64" download>Download<span class="sr"> for Mac, Apple Silicon</span></a>
           </li>
         </ul>
         <p class="fine">
-          Check a download against its <a href="https://dl.getagos.app/v0.1.2/SHA256SUMS">SHA-256 checksum</a>. Read the
-          <a href="https://dl.getagos.app/v0.1.2/LICENSE.txt">licence</a> and the
-          <a href="https://dl.getagos.app/v0.1.2/THIRD-PARTY-NOTICES.txt">licences of the software inside</a>.
+          Check a download against its <a href="https://dl.getagos.app/v0.2.0/SHA256SUMS">SHA-256 checksum</a>. Read the
+          <a href="https://dl.getagos.app/v0.2.0/LICENSE.txt">licence</a> and the
+          <a href="https://dl.getagos.app/v0.2.0/THIRD-PARTY-NOTICES.txt">licences of the software inside</a>.
         </p>
         <p class="fine">
           On a Mac, fetch the file with <code>curl</code> as above. One saved by a browser is blocked until you clear
@@ -359,7 +364,7 @@
         <dl class="claims">
           <div>
             <dt>What is Agos?</dt>
-            <dd>Agos is a free, modern web interface for rtorrent, the BitTorrent client. You open it in a browser to add, watch and manage torrents. It is one file with nothing else to install, and it runs on Linux and on Apple Silicon Macs.</dd>
+            <dd>Agos is a free, modern web interface for rtorrent and qBittorrent, the BitTorrent clients. You open it in a browser to add, watch and manage torrents. It is one file with nothing else to install, and it runs on Linux and on Apple Silicon Macs.</dd>
           </div>
           <div>
             <dt>Is Agos a replacement for ruTorrent?</dt>
@@ -367,11 +372,11 @@
           </div>
           <div>
             <dt>How is Agos different from Flood?</dt>
-            <dd>Flood also works with qBittorrent and Transmission; Agos works with rtorrent only. Agos follows a show and takes the best copy of each episode, and moves a finished download to its label's folder. In Flood you write download rules for a feed and move finished downloads by hand.</dd>
+            <dd>Flood also works with Transmission; Agos works with rtorrent and qBittorrent. Agos follows a show and takes the best copy of each episode, and with rtorrent it moves a finished download to its label's folder. In Flood you write download rules for a feed and move finished downloads by hand.</dd>
           </div>
           <div>
             <dt>Does Agos work with qBittorrent, Transmission or Deluge?</dt>
-            <dd>No. Agos works with rtorrent only.</dd>
+            <dd>Agos works with rtorrent and qBittorrent. It doesn't work with Transmission or Deluge.</dd>
           </div>
           <div>
             <dt>Is Agos free? Is it open source?</dt>
@@ -379,7 +384,7 @@
           </div>
           <div>
             <dt>What do I need to run Agos?</dt>
-            <dd>A running rtorrent that Agos can reach over its SCGI socket or port, and a 64-bit Linux machine (x86-64 or ARM64) or an Apple Silicon Mac. There is nothing else to install: no web server, PHP, Node.js or database server. It doesn't need root.</dd>
+            <dd>A running rtorrent that Agos can reach over its SCGI socket or port, or a running qBittorrent 4.4.0 or later (Web API 2.8.3 or later) with its Web UI on, and a 64-bit Linux machine (x86-64 or ARM64) or an Apple Silicon Mac. There is nothing else to install: no web server, PHP, Node.js or database server. It doesn't need root.</dd>
           </div>
           <div>
             <dt>Can I run Agos on a seedbox or behind a reverse proxy?</dt>
@@ -391,7 +396,7 @@
 
     <footer class="foot">
       <p>Agos. Free and open source. <a href="https://github.com/kartilya/agos">Source on GitHub</a>.</p>
-      <p>Not affiliated with rtorrent or ruTorrent.</p>
+      <p>Not affiliated with rtorrent, qBittorrent or ruTorrent.</p>
       <p>This site counts visits without cookies.</p>
     </footer>
 

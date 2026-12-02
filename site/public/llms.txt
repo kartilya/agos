@@ -1,12 +1,12 @@
 # Agos
 
-> Agos is a free, modern web interface for rtorrent, the BitTorrent client. It follows your shows, picks the best copy, files what finishes, and stays quick when rtorrent stalls. One file, for Linux and Mac. Version 0.1.2. Open source (MIT).
+> Agos is a free, modern web interface for rtorrent and qBittorrent, the BitTorrent clients. It follows your shows, picks the best copy, files what finishes, and stays quick when your client stalls. One file, for Linux and Mac. Version 0.2.0. Open source (MIT).
 
 ## What it does
 
 - Follows shows from an RSS feed: takes the best copy of each episode, and waits a while for a better one instead of grabbing every release.
 - Stays usable when rtorrent stalls: shows the last state it knew, says so, and holds clicks until rtorrent answers.
-- Files finished downloads by label: a download moves to its label's folder when it finishes.
+- Files finished downloads by label: with rtorrent, a download moves to its label's folder when it finishes. With qBittorrent, the label is a category, and qBittorrent files the download when Automatic torrent management is on there.
 - Saved rules with a preview: lists every torrent a rule would touch before it runs.
 - Fast with large libraries: with 6,000 torrents loaded, the list is on screen in under a tenth of a second (Chrome, Agos on the same machine).
 - Light and dark, and fits a phone.
@@ -14,37 +14,37 @@
 ## Install
 
 ```
-curl -LO https://dl.getagos.app/v0.1.2/agos-linux-amd64 && chmod +x agos-linux-amd64
+curl -LO https://dl.getagos.app/v0.2.0/agos-linux-amd64 && chmod +x agos-linux-amd64
 ./agos-linux-amd64 --rtorrent unix:/path/to/rtorrent.sock
 ```
 
-Then open http://127.0.0.1:8177 and create a login. `--rtorrent` also takes `tcp:host:port`. `--listen` changes the address, `--data` the database folder, and `--base /agos` serves it under a path behind a reverse proxy.
+Then open http://127.0.0.1:8177 and create a login. `--rtorrent` also takes `tcp:host:port`. For qBittorrent, use `--qbittorrent http://127.0.0.1:8080 --qbittorrent-user <name>` instead of `--rtorrent`, and put the Web UI password in `AGOS_QBITTORRENT_PASSWORD`. `--listen` changes the address, `--data` the database folder, and `--base /agos` serves it under a path behind a reverse proxy.
 
 ## Downloads
 
-- [Linux, x86-64](https://dl.getagos.app/v0.1.2/agos-linux-amd64): most servers and seedboxes
-- [Linux, ARM64](https://dl.getagos.app/v0.1.2/agos-linux-arm64)
-- [Mac, Apple Silicon](https://dl.getagos.app/v0.1.2/agos-darwin-arm64)
-- [SHA-256 checksums](https://dl.getagos.app/v0.1.2/SHA256SUMS)
-- [Licence (MIT)](https://dl.getagos.app/v0.1.2/LICENSE.txt)
+- [Linux, x86-64](https://dl.getagos.app/v0.2.0/agos-linux-amd64): most servers and seedboxes
+- [Linux, ARM64](https://dl.getagos.app/v0.2.0/agos-linux-arm64)
+- [Mac, Apple Silicon](https://dl.getagos.app/v0.2.0/agos-darwin-arm64)
+- [SHA-256 checksums](https://dl.getagos.app/v0.2.0/SHA256SUMS)
+- [Licence (MIT)](https://dl.getagos.app/v0.2.0/LICENSE.txt)
 - [Source code](https://github.com/kartilya/agos)
-- [Licences of the software inside](https://dl.getagos.app/v0.1.2/THIRD-PARTY-NOTICES.txt)
+- [Licences of the software inside](https://dl.getagos.app/v0.2.0/THIRD-PARTY-NOTICES.txt)
 
 ## Compared with Flood and ruTorrent (November 2026)
 
 | | Agos | Flood | ruTorrent |
 |---|---|---|---|
 | To install | One file | One file, or Node.js | A web server and PHP |
-| Works with | rtorrent | rtorrent, qBittorrent, Transmission | rtorrent |
+| Works with | rtorrent, qBittorrent | rtorrent, qBittorrent, Transmission | rtorrent |
 | Shows from a feed | Follows a show and takes the best copy | Feeds with download rules | Feeds with filters, as a plugin |
-| Finished downloads | Filed by label | Moved by hand | Filed by label, as a plugin |
+| Finished downloads | Filed by label (rtorrent), by category in qBittorrent | Moved by hand | Filed by label, as a plugin |
 | Add-ons | None | None | Plugins |
 
 ## Questions
 
 ### What is Agos?
 
-Agos is a free, modern web interface for rtorrent, the BitTorrent client. You open it in a browser to add, watch and manage torrents. It is one file with nothing else to install, and it runs on Linux and on Apple Silicon Macs.
+Agos is a free, modern web interface for rtorrent and qBittorrent, the BitTorrent clients. You open it in a browser to add, watch and manage torrents. It is one file with nothing else to install, and it runs on Linux and on Apple Silicon Macs.
 
 ### Is Agos a replacement for ruTorrent?
 
@@ -52,11 +52,11 @@ Yes. Agos covers the torrent list, labels, feeds and filing finished downloads, 
 
 ### How is Agos different from Flood?
 
-Flood also works with qBittorrent and Transmission; Agos works with rtorrent only. Agos follows a show and takes the best copy of each episode, and moves a finished download to its label's folder. In Flood you write download rules for a feed and move finished downloads by hand.
+Flood also works with Transmission; Agos works with rtorrent and qBittorrent. Agos follows a show and takes the best copy of each episode, and with rtorrent it moves a finished download to its label's folder. In Flood you write download rules for a feed and move finished downloads by hand.
 
 ### Does Agos work with qBittorrent, Transmission or Deluge?
 
-No. Agos works with rtorrent only.
+Agos works with rtorrent and qBittorrent. It doesn't work with Transmission or Deluge.
 
 ### Is Agos free? Is it open source?
 
@@ -64,7 +64,7 @@ Yes to both. Agos is free and open source, under the MIT licence. The source cod
 
 ### What do I need to run Agos?
 
-A running rtorrent that Agos can reach over its SCGI socket or port, and a 64-bit Linux machine (x86-64 or ARM64) or an Apple Silicon Mac. There is nothing else to install: no web server, PHP, Node.js or database server. It doesn't need root.
+A running rtorrent that Agos can reach over its SCGI socket or port, or a running qBittorrent 4.4.0 or later (Web API 2.8.3 or later) with its Web UI on, and a 64-bit Linux machine (x86-64 or ARM64) or an Apple Silicon Mac. There is nothing else to install: no web server, PHP, Node.js or database server. It doesn't need root.
 
 ### Can I run Agos on a seedbox or behind a reverse proxy?
 
@@ -74,4 +74,4 @@ Yes. Agos runs under your own user and listens on 127.0.0.1:8177 unless you set 
 
 - [Website](https://getagos.app/)
 
-Agos is not affiliated with rtorrent or ruTorrent. The name is Tagalog for a current, the flow of water.
+Agos is not affiliated with rtorrent, qBittorrent or ruTorrent. The name is Tagalog for a current, the flow of water.

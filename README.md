@@ -1,17 +1,17 @@
 # Agos
 
-Agos is a web page for managing the torrents in rtorrent. It replaces ruTorrent: you see your torrents, add new ones, label, start, stop and remove them, and move finished downloads to the right folder. It is one program with the interface built in, so there is nothing else to install.
+Agos is a web page for managing the torrents in rtorrent or qBittorrent. With rtorrent it replaces ruTorrent: you see your torrents, add new ones, label, start, stop and remove them, and move finished downloads to the right folder. With qBittorrent you get the same list, adding, labels and feeds, and qBittorrent files the finished downloads itself once Automatic torrent management is on there (see [With qBittorrent](#with-qbittorrent)). It is one program with the interface built in, so there is nothing else to install.
 
 ![The Agos torrent list, showing 6,000 generated torrents](docs/screenshot.png)
 
 The screenshot comes from `make demo`: a made-up rtorrent with 6,000 generated torrents.
 
-Agos talks to rtorrent over its SCGI socket. It keeps working when rtorrent is slow or restarting: it shows the last state it knew, says so, and holds your clicks until rtorrent answers again.
+Agos talks to rtorrent over its SCGI socket, and to qBittorrent over its Web UI. It works with one of them at a time. It keeps working when the client is slow or restarting: it shows the last state it knew, says so, and holds your clicks until the client answers again.
 
 ## Install
 
 1. Download the file for your system from <https://getagos.app> or this repository's releases: `agos-linux-amd64`, `agos-linux-arm64` or `agos-darwin-arm64`. Make it executable: `chmod +x agos-*`. (To build the files yourself, run `make release`; they land in `dist/`.)
-2. Run it and tell it where rtorrent listens:
+2. Run it and tell it where rtorrent listens (for qBittorrent, see [With qBittorrent](#with-qbittorrent)):
 
        ./agos-linux-amd64 --rtorrent unix:/path/to/rtorrent.sock
 
@@ -27,11 +27,14 @@ To try Agos without rtorrent, start the stand-in that comes with it (`fakert-<os
 
 | Flag | Env | Default |
 |---|---|---|
-| `--rtorrent` (`unix:/path` or `tcp:host:port`, required) | `AGOS_RTORRENT` | none |
+| `--rtorrent` (`unix:/path` or `tcp:host:port`; give exactly one of `--rtorrent` and `--qbittorrent`) | `AGOS_RTORRENT` | none |
+| `--qbittorrent` (such as `http://127.0.0.1:8080`) | `AGOS_QBITTORRENT` | none |
+| `--qbittorrent-user` (qBittorrent's user name) | `AGOS_QBITTORRENT_USER` | none |
+| `--qbittorrent-password-file` (a file holding the password) | none; `AGOS_QBITTORRENT_PASSWORD` holds the password itself | none |
 | `--listen` | `AGOS_LISTEN` | `127.0.0.1:8177` |
 | `--data` | `AGOS_DATA` | `./agos-data` |
 | `--poll` | `AGOS_POLL` | `5s` |
-| `--timeout` (how long one call to rtorrent may take) | `AGOS_RT_TIMEOUT` | `10s` |
+| `--timeout` (how long one call to the torrent client may take) | `AGOS_TIMEOUT` (`AGOS_RT_TIMEOUT` also works; `AGOS_TIMEOUT` wins) | `10s` |
 | `--base` (serve under a path such as `/agos`; see [Behind nginx](#behind-nginx)) | `AGOS_BASE` | none (the root) |
 | `--version` | | |
 
@@ -45,6 +48,20 @@ A flag wins over its environment variable. The login and settings are kept in th
 The socket must be readable and writable by the user the container runs as (uid 65532). If the socket belongs to another user, either run the container with that user (`--user $(stat -c %u /path/to/rtorrent.sock)` on Linux) or put rtorrent's socket in a group Agos can join (`--group-add`). A permission error on the socket is reported as an error; an action is not retried as if rtorrent were only slow.
 
 The image holds only the program (about 16 MB). It listens on `0.0.0.0:8177` inside the container, so publish the port only where you mean to.
+
+## With qBittorrent
+
+Agos works with qBittorrent 4.4.0 and later (Web API 2.8.3 and later). Before it starts, Agos checks the version and refuses an older one with a message that names both. It is tested against qBittorrent 4.6.7 and 5.3.1. Turn on qBittorrent's Web UI, then give Agos its address and login:
+
+    AGOS_QBITTORRENT_PASSWORD='your Web UI password' \
+      ./agos-linux-amd64 --qbittorrent http://127.0.0.1:8080 --qbittorrent-user admin
+
+Give exactly one of `--rtorrent` and `--qbittorrent`. Agos runs against one client at a time.
+
+- **The login.** The name is `--qbittorrent-user` (or `AGOS_QBITTORRENT_USER`). The password comes from `AGOS_QBITTORRENT_PASSWORD`, or from the file named by `--qbittorrent-password-file` (all of it, less one trailing newline). If you give both, the file wins. There is no password flag, so it never shows in the process list. If qBittorrent doesn't ask for a password from where Agos runs (its "Bypass authentication for clients on localhost" setting), leave the name out.
+- **If qBittorrent refuses the login.** Agos shows a banner, with a Retry button, and doesn't try again by itself, because qBittorrent bans an address after repeated failed logins. Fix the name or password and press Retry, or restart Agos.
+- **Labels are categories.** A label in Agos is a category in qBittorrent. Setting a label that has no category yet creates it, with no folder of its own. Agos doesn't change a torrent's "Automatic torrent management" setting. A category's folder is used only when that is on, so to file finished downloads by label, turn on Automatic torrent management in qBittorrent's Downloads settings. Without it, finished downloads stay in qBittorrent's default folder, and Settings says so.
+- **Not available with qBittorrent.** Agos's own mover and Move to, the ruTorrent import, switching one tracker on or off, disk space readings, and the stuck-torrent check. The controls for these don't appear. Saving a torrent's `.torrent` file also needs qBittorrent 4.5 or later.
 
 ## Put it behind HTTPS
 
@@ -184,12 +201,14 @@ To see it yourself, run `make demo` and open <http://127.0.0.1:8177>. It starts 
 
 - The login is a name and a password; the password is stored hashed (bcrypt). Anyone who can sign in can do everything Agos can.
 - Agos runs commands through rtorrent, with rtorrent's rights: it moves and deletes files on rtorrent's behalf. Give access only to people you would trust with that account.
+- With qBittorrent, Agos acts through the Web UI login you give it, so anyone who can sign in to Agos can do what that login can: add and remove torrents and delete their data.
 - Put it behind HTTPS before you open it to anything but your own machine.
 
 ## Develop
 
 - `make check` builds the interface, then checks the Go code is `gofmt`-formatted and runs `go vet`, `go test` (including the fault scenarios in `test/faults`), and the web lint, typecheck and tests.
 - `make contract` runs the client and mover against a real rtorrent in Docker, for versions 0.15.5 and 0.16.28.
+- `make contract-qbit` runs the qBittorrent client against real qBittorrent in Docker, for versions 4.6.7 and 5.3.1.
 - `make faults` runs only the fault scenarios: Agos as a program against a fake rtorrent that freezes, loses replies, refuses connections and restarts.
 - `make release` builds the three downloads and a checksum file in `dist/`.
 
