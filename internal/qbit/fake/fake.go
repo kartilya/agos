@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"getagos.app/agos/internal/torrentfile"
 )
 
 // Torrent mirrors the fields of qBittorrent's torrents/info answer that Agos
@@ -212,6 +214,18 @@ func (s *Server) Torrent(hash string) (Torrent, bool) {
 	defer s.mu.Unlock()
 	t, ok := s.torrents[strings.ToLower(hash)]
 	return t, ok
+}
+
+// Torrents is every torrent the server holds, sorted by hash.
+func (s *Server) Torrents() []Torrent {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]Torrent, 0, len(s.torrents))
+	for _, t := range s.torrents {
+		out = append(out, t)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Hash < out[j].Hash })
+	return out
 }
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
@@ -594,7 +608,8 @@ func (s *Server) action(w http.ResponseWriter, api string, form url.Values, file
 
 // add makes a torrent for each magnet link, and one for an uploaded file. A
 // file's hash is the SHA-1 of its bytes, which is not what a real client
-// computes but is stable.
+// computes but is stable. When the file is a torrent, its hash is the
+// info-hash, so a caller that knows the torrent finds it under that hash.
 func (s *Server) add(w http.ResponseWriter, form url.Values, files map[string][]byte) {
 	var made []Torrent
 	for _, u := range strings.Split(form.Get("urls"), "\n") {
@@ -608,8 +623,14 @@ func (s *Server) add(w http.ResponseWriter, form url.Values, files map[string][]
 	}
 	if b, ok := files["torrents"]; ok {
 		sum := sha1.Sum(b)
-		h := hex.EncodeToString(sum[:])
-		made = append(made, Torrent{Hash: h, Name: h})
+		h, name := hex.EncodeToString(sum[:]), ""
+		if ih, n, err := torrentfile.InfoHash(b); err == nil {
+			h, name = strings.ToLower(ih), n
+		}
+		if name == "" {
+			name = h
+		}
+		made = append(made, Torrent{Hash: h, Name: name})
 	}
 	if len(made) == 0 {
 		_, _ = w.Write([]byte("Fails."))

@@ -1,7 +1,11 @@
 package fake
 
 import (
+	"bytes"
+	"crypto/sha1"
+	"encoding/hex"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"strings"
@@ -79,5 +83,35 @@ func TestDropNextClosesTheConnectionOnlyNTimes(t *testing.T) {
 	resp, body := send(t, c, "GET", s.URL()+"/api/v2/app/webapiVersion", nil)
 	if resp == nil || body != "2.11.2" {
 		t.Fatalf("second call: %v %q", resp, body)
+	}
+}
+
+func TestAddedFileIsKnownByItsInfoHash(t *testing.T) {
+	s := New("2.11.2")
+	defer s.Close()
+	info := "d6:lengthi5e4:name3:abc12:piece lengthi16384e6:pieces20:01234567890123456789e"
+	file := "d8:announce14:http://t.x/a/b4:info" + info + "e"
+	sum := sha1.Sum([]byte(info))
+	want := hex.EncodeToString(sum[:])
+
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	part, _ := mw.CreateFormFile("torrents", "x.torrent")
+	part.Write([]byte(file))
+	mw.Close()
+	req, _ := http.NewRequest("POST", s.URL()+"/api/v2/torrents/add", &buf)
+	req.Header.Set("Referer", s.URL())
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	got, ok := s.Torrent(want)
+	if !ok || got.Name != "abc" {
+		t.Fatalf("torrent under its info-hash: %+v %v", got, ok)
+	}
+	if all := s.Torrents(); len(all) != 1 || all[0].Hash != want {
+		t.Fatalf("Torrents() = %+v", all)
 	}
 }

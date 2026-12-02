@@ -28,6 +28,7 @@ import (
 
 	"getagos.app/agos/internal/attention"
 	"getagos.app/agos/internal/client"
+	qfake "getagos.app/agos/internal/qbit/fake"
 	"getagos.app/agos/internal/queue"
 	"getagos.app/agos/internal/rt/fake"
 )
@@ -61,15 +62,19 @@ const (
 	library2    = "/vol2/library" // another disk: a move there is a copy
 )
 
-// rig is one fake rtorrent, one running agos and a watcher on its event stream.
+// rig is one fake torrent client (rtorrent, or qBittorrent when built with
+// withQBittorrent), one running agos and a watcher on its event stream.
 type rig struct {
-	t      *testing.T
-	rt     *fake.Server
-	data   string
-	listen string
-	logf   string
-	hc     *http.Client
-	obs    *observer
+	t        *testing.T
+	rt       *fake.Server  // nil for a qBittorrent rig
+	qbt      *qfake.Server // nil for an rtorrent rig
+	qbtPass  string        // the password Agos is given
+	passFile string        // when set, Agos reads the password from this file
+	data     string
+	listen   string
+	logf     string
+	hc       *http.Client
+	obs      *observer
 
 	mu     sync.Mutex
 	cmd    *exec.Cmd
@@ -89,7 +94,7 @@ var ran, passed, failed, skipped atomic.Int64
 
 // newRig starts one scenario's fake rtorrent and agos. Each scenario makes one,
 // which is also how the suite counts its scenarios.
-func newRig(t *testing.T) *rig {
+func newRig(t *testing.T, opts ...rigOption) *rig {
 	t.Helper()
 	ran.Add(1)
 	t.Cleanup(func() {
@@ -103,17 +108,25 @@ func newRig(t *testing.T) *rig {
 		}
 	})
 	jar, _ := cookiejar.New(nil)
-	r := &rig{t: t, rt: fake.New(t), data: t.TempDir(), listen: freePort(t), hc: &http.Client{Jar: jar, Timeout: 20 * time.Second}}
+	r := &rig{t: t, data: t.TempDir(), listen: freePort(t), hc: &http.Client{Jar: jar, Timeout: 20 * time.Second}}
 	r.logf = filepath.Join(r.data, "agos.log")
-	fs := r.rt.FS
-	fs.Mount("/data", 1)
-	fs.Mount("/vol2", 2)
-	fs.MkdirAll(downloads)
-	fs.MkdirAll(library)
-	fs.MkdirAll(library2)
-	fs.SetDisk("/data", 4_000_000, 3_000_000)
-	fs.SetDisk("/vol2", 4_000_000, 3_000_000)
-	r.rt.SetDefaultDir(downloads)
+	for _, o := range opts {
+		o(r)
+	}
+	if r.qbt == nil {
+		r.rt = fake.New(t)
+		fs := r.rt.FS
+		fs.Mount("/data", 1)
+		fs.Mount("/vol2", 2)
+		fs.MkdirAll(downloads)
+		fs.MkdirAll(library)
+		fs.MkdirAll(library2)
+		fs.SetDisk("/data", 4_000_000, 3_000_000)
+		fs.SetDisk("/vol2", 4_000_000, 3_000_000)
+		r.rt.SetDefaultDir(downloads)
+	} else {
+		t.Cleanup(r.qbt.Close)
+	}
 	r.startAgos()
 	t.Cleanup(func() {
 		if t.Failed() {
@@ -138,9 +151,21 @@ func (r *rig) base() string { return "http://" + r.listen }
 // data folder and waits until it answers.
 func (r *rig) startAgos() {
 	r.t.Helper()
-	network, addr := r.rt.Addr()
-	cmd := exec.Command(agosBin, "--rtorrent", network+":"+addr, "--listen", r.listen, "--data", filepath.Join(r.data, "db"),
-		"--poll", "200ms", "--timeout", callTimeout)
+	args := []string{"--listen", r.listen, "--data", filepath.Join(r.data, "db"), "--poll", "200ms", "--timeout", callTimeout}
+	var env []string
+	if r.qbt != nil {
+		args = append(args, "--qbittorrent", r.qbt.URL(), "--qbittorrent-user", qbtUser)
+		if r.passFile != "" {
+			args = append(args, "--qbittorrent-password-file", r.passFile)
+		} else {
+			env = append(os.Environ(), "AGOS_QBITTORRENT_PASSWORD="+r.qbtPass)
+		}
+	} else {
+		network, addr := r.rt.Addr()
+		args = append(args, "--rtorrent", network+":"+addr)
+	}
+	cmd := exec.Command(agosBin, args...)
+	cmd.Env = env
 	logf, err := os.OpenFile(r.logf, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		r.t.Fatal(err)
@@ -337,8 +362,9 @@ func (r *rig) seed(hash, name string, active bool) {
 type view struct {
 	torrents  map[string]client.Torrent
 	rtOK      bool
-	sawDown   int // times rtOK went from true to false
-	sawUp     int // times it went from false to true
+	reason    string // why the client is not answering, when it says ("signin_refused")
+	sawDown   int    // times rtOK went from true to false
+	sawUp     int    // times it went from false to true
 	snapshots int
 	attention []attention.Item
 	actions   map[string]queue.Update // the latest state of every action seen
@@ -423,6 +449,7 @@ func (o *observer) apply(event string, data []byte) {
 		var m struct {
 			Torrents []client.Torrent `json:"torrents"`
 			RtOK     bool             `json:"rtOK"`
+			Reason   string           `json:"reason"`
 			Pending  []queue.Update   `json:"pending"`
 		}
 		if json.Unmarshal(data, &m) != nil {
@@ -433,6 +460,7 @@ func (o *observer) apply(event string, data []byte) {
 			v.torrents[t.Hash] = t
 		}
 		setOK(m.RtOK)
+		v.reason = m.Reason
 		v.snapshots++
 		v.pending = len(m.Pending)
 		for _, a := range m.Pending {
@@ -443,10 +471,12 @@ func (o *observer) apply(event string, data []byte) {
 			Upsert []client.Torrent `json:"upsert"`
 			Remove []string         `json:"remove"`
 			RtOK   bool             `json:"rtOK"`
+			Reason string           `json:"reason"`
 		}
 		if json.Unmarshal(data, &m) != nil {
 			return
 		}
+		v.reason = m.Reason
 		for _, t := range m.Upsert {
 			v.torrents[t.Hash] = t
 		}
@@ -566,3 +596,38 @@ func count(items []activityItem, kind string) int {
 
 // hashN makes a 40-character hash from a number, as rtorrent shows it.
 func hashN(n int) string { return fmt.Sprintf("%040X", n) }
+
+// A rigOption changes how newRig builds the rig. With none, the rig runs
+// against the fake rtorrent.
+type rigOption func(*rig)
+
+const (
+	qbtUser    = "admin"
+	qbtDefault = "qbt-test-password-7f3a91"
+)
+
+// withQBittorrent runs Agos against the fake qBittorrent that reports this
+// Web API version, which asks for qbtUser and qbtDefault, the password Agos is
+// given unless an option says otherwise.
+func withQBittorrent(apiVersion string) rigOption {
+	return func(r *rig) {
+		r.qbt = qfake.New(apiVersion)
+		r.qbt.SetLogin(qbtUser, qbtDefault)
+		r.qbtPass = qbtDefault
+	}
+}
+
+// withPasswordGiven makes Agos start with a password other than the one the
+// fake accepts (a qBittorrent rig only).
+func withPasswordGiven(p string) rigOption { return func(r *rig) { r.qbtPass = p } }
+
+// withPasswordFile makes Agos read the password from a file instead of the
+// environment (a qBittorrent rig only).
+func withPasswordFile() rigOption {
+	return func(r *rig) {
+		r.passFile = filepath.Join(r.data, "qbt-password")
+		if err := os.WriteFile(r.passFile, []byte(r.qbtPass+"\n"), 0o600); err != nil {
+			r.t.Fatal(err)
+		}
+	}
+}
