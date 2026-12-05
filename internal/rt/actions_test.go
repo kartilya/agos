@@ -33,7 +33,7 @@ func TestActionsSendTheExpectedCalls(t *testing.T) {
 		{"Start", func(c *Client) error { return c.Start(bg, "H1") },
 			[]fake.Call{call("d.start", []any{"H1"}...)}},
 		{"Stop", func(c *Client) error { return c.Stop(bg, "H1") },
-			[]fake.Call{call("d.stop", []any{"H1"}...), call("d.close", []any{"H1"}...)}},
+			[]fake.Call{call("t.multicall", []any{"H1", "", "t.is_busy=", "t.latest_event="}...), call("d.stop", []any{"H1"}...), call("d.close", []any{"H1"}...)}},
 		{"Recheck", func(c *Client) error { return c.Recheck(bg, "H1") },
 			[]fake.Call{call("d.check_hash", []any{"H1"}...)}},
 		{"SetLabel", func(c *Client) error { return c.SetLabel(bg, "H1", "TV") },
@@ -85,8 +85,8 @@ func TestStopDoesNotCloseWhenStopFails(t *testing.T) {
 	if err := c.Stop(bg, "H1"); err == nil {
 		t.Fatal("want an error")
 	}
-	if got := srv.Calls(); !reflect.DeepEqual(got, []string{"d.stop"}) {
-		t.Errorf("calls = %v, want d.stop only", got)
+	if got := srv.Calls(); !reflect.DeepEqual(got, []string{"t.multicall", "d.stop"}) {
+		t.Errorf("calls = %v, want the tracker check and d.stop only", got)
 	}
 }
 
@@ -253,8 +253,8 @@ func TestCheckStateReadsAQueuedCheckAndRestartCheckPutsItBack(t *testing.T) {
 	if err := c.RestartCheck(bg, "H1"); err != nil {
 		t.Fatal(err)
 	}
-	if got := srv.Calls()[before:]; !reflect.DeepEqual(got, []string{"d.stop", "d.close", "d.check_hash"}) {
-		t.Errorf("calls = %v, want stop, close, check", got)
+	if got := srv.Calls()[before:]; !reflect.DeepEqual(got, []string{"t.multicall", "d.stop", "d.close", "d.check_hash"}) {
+		t.Errorf("calls = %v, want the tracker check, stop, close, check", got)
 	}
 }
 

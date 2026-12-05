@@ -91,6 +91,10 @@ type Tracker struct {
 	Enabled           bool
 	Seeders, Leechers int
 	LastAnnounce      int64
+	// Event is t.latest_event. BusyPolls is how many more times t.is_busy
+	// answers 1: it counts down each time it is asked.
+	Event     int64
+	BusyPolls int
 }
 
 // Call is one XML-RPC call as the server received it.

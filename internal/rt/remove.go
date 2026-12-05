@@ -179,7 +179,7 @@ func (p *removePlan) Run(ctx context.Context) error {
 		}
 		p.checked = true
 	}
-	if err := c.Stop(ctx, t.Hash); err != nil {
+	if err := c.stopNow(ctx, t.Hash); err != nil {
 		if !IsNoSuchTorrent(err) {
 			return err
 		}

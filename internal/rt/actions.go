@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"getagos.app/agos/internal/client"
 	"getagos.app/agos/internal/xmlrpc"
@@ -43,9 +44,70 @@ func (c *Client) Start(ctx context.Context, hash string) error {
 	return err
 }
 
+// How long Stop waits for a tracker to answer, and how often it looks.
+// rtorrent gives a tracker request two minutes before it fails it.
+var (
+	announceWait = 130 * time.Second
+	announcePoll = 300 * time.Millisecond
+)
+
+// The values of t.latest_event that matter to Stop.
+const (
+	eventCompleted = 1
+	eventStopped   = 3
+)
+
+// settleAnnounce waits while a tracker has not yet answered a "completed" or
+// "stopped" announce.
+//
+// rtorrent 0.15 lets such a request finish by itself when the torrent is
+// stopped, and gives the tracker a new request object that reports to nobody.
+// Every later announce to that tracker then never ends: the torrent runs, the
+// tracker shows it as not seeding, and only removing the torrent and adding it
+// again helps. A download that has just finished is in exactly that state
+// until the tracker answers, so stopping it has to wait for the answer.
+//
+// It is a best effort. If rtorrent can't be asked, or the tracker still hasn't
+// answered when the wait is over, the stop goes ahead.
+func (c *Client) settleAnnounce(ctx context.Context, hash string) {
+	deadline := time.Now().Add(announceWait)
+	for {
+		rows, err := c.multicall(ctx, "t.multicall", hash, []string{"t.is_busy=", "t.latest_event="})
+		if err != nil {
+			return
+		}
+		pending := false
+		for _, r := range rows {
+			busy, event := r.flag(), r.int()
+			if r.err != nil {
+				return
+			}
+			if busy && (event == eventCompleted || event == eventStopped) {
+				pending = true
+			}
+		}
+		if !pending || !time.Now().Before(deadline) {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(announcePoll):
+		}
+	}
+}
+
 // Stop stops a torrent and closes its files. If the stop fails the torrent is
-// left as it was.
+// left as it was. It first lets a tracker answer the announce that says the
+// download finished (see settleAnnounce).
 func (c *Client) Stop(ctx context.Context, hash string) error {
+	c.settleAnnounce(ctx, hash)
+	return c.stopNow(ctx, hash)
+}
+
+// stopNow is Stop without the wait, for a torrent that is about to be removed:
+// its trackers go with it.
+func (c *Client) stopNow(ctx context.Context, hash string) error {
 	if _, err := c.call(ctx, "d.stop", hash); err != nil {
 		return err
 	}

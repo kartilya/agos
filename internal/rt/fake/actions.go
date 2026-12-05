@@ -510,13 +510,18 @@ func (s *Server) detail(method string, args []any) (any, error) {
 			}
 		}
 	case "t.multicall":
-		for _, tr := range t.TrackerList {
+		asksBusy := slices.Contains(fields, "t.is_busy=")
+		for i, tr := range t.TrackerList {
 			if err := add(map[string]any{
 				"t.url=": tr.URL, "t.is_enabled=": b2i(tr.Enabled),
 				"t.scrape_complete=": int64(tr.Seeders), "t.scrape_incomplete=": int64(tr.Leechers),
 				"t.activity_time_last=": tr.LastAnnounce,
+				"t.is_busy=":            b2i(tr.BusyPolls > 0), "t.latest_event=": tr.Event,
 			}); err != nil {
 				return nil, err
+			}
+			if asksBusy && tr.BusyPolls > 0 {
+				_ = s.mutate(hash, func(t *T) { t.TrackerList[i].BusyPolls-- })
 			}
 		}
 	}
