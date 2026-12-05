@@ -11,8 +11,10 @@ import (
 	"getagos.app/agos/internal/follow"
 )
 
-// deleteGrab dismisses a failed grab. The engine then treats that episode as
-// new and tries it afresh.
+// deleteGrab dismisses a failed grab. The row is kept as "dismissed", so the
+// engine never tries that copy again and is free to take another copy of the
+// episode. (Deleting the row made the engine try the same link afresh, and a
+// link that is gone for good brought the card straight back.)
 func (s *server) deleteGrab(w http.ResponseWriter, r *http.Request, _ auth.User) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -33,8 +35,8 @@ func (s *server) deleteGrab(w http.ResponseWriter, r *http.Request, _ auth.User)
 		writeError(w, http.StatusConflict, "Only a failed grab can be dismissed.")
 		return
 	}
-	if err := s.deps.DB.DeleteGrab(id); err != nil {
-		s.log().Error("deleting a grab", "id", id, "err", err)
+	if err := s.deps.DB.DismissGrab(id); err != nil {
+		s.log().Error("dismissing a grab", "id", id, "err", err)
 		writeError(w, http.StatusInternalServerError, "Something went wrong.")
 		return
 	}
@@ -51,8 +53,8 @@ type grabRow struct {
 	Name   string `json:"name"`   // "Severance S03E06"
 	Title  string `json:"title"`  // the release name; empty when only ruTorrent's history knows it
 	At     int64  `json:"at"`     // unix seconds
-	State  string `json:"state"`  // grabbed, retry or failed
-	Reason string `json:"reason"` // why a failed or retried grab didn't go through
+	State  string `json:"state"`  // grabbed, retry, failed or dismissed
+	Reason string `json:"reason"` // why a failed, dismissed or retried grab didn't go through
 	Source string `json:"source"` // agos, or rutorrent for imported history
 	Hash   string `json:"hash"`   // set only while the torrent is still in rtorrent
 }

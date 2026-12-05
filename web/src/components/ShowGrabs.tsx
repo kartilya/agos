@@ -4,7 +4,7 @@ import { Icon } from '../app/icons'
 import { ago } from '../lib/format'
 import { showGrabs, type GrabPage, type GrabRow } from '../lib/shows'
 
-const STATE_TEXT: Record<string, string> = { failed: 'Failed', retry: 'Trying again' }
+const STATE_TEXT: Record<string, string> = { failed: 'Failed', retry: 'Trying again', dismissed: 'Dismissed' }
 
 function when(g: GrabRow): string {
   return g.source === 'rutorrent' ? `${ago(g.at)} · ruTorrent` : ago(g.at)

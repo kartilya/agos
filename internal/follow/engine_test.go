@@ -350,7 +350,7 @@ func TestFourFailuresMakeAGrabFailedAndStopTrying(t *testing.T) {
 	}
 }
 
-func TestDismissingAFailedGrabLetsTheNextTickTryAgain(t *testing.T) {
+func TestADismissedGrabIsNeverTriedAgainAndAnotherCopyIsTaken(t *testing.T) {
 	r := newRig(t)
 	r.follow("Severance", func(s *Show) { s.Wait = 0 })
 	r.list(plain)
@@ -369,11 +369,23 @@ func TestDismissingAFailedGrabLetsTheNextTickTryAgain(t *testing.T) {
 	if n := e.Tick(ctx); n != 0 {
 		t.Fatalf("grabbed %d while failed", n)
 	}
-	if err := r.db.DeleteGrab(gs[0].ID); err != nil {
+	asked := r.asks(plain)
+	if err := r.db.DismissGrab(gs[0].ID); err != nil {
 		t.Fatal(err)
 	}
-	if n := e.Tick(ctx); n != 1 {
-		t.Fatalf("grabbed %d after dismissing", n)
+	// The link works again, and the dismissed copy is still left alone: a
+	// card the user let go must not come back.
+	r.clk.Advance(48 * time.Hour)
+	if n := e.Tick(ctx); n != 0 || r.asks(plain) != asked {
+		t.Fatalf("grabbed %d after dismissing, asked %d times (was %d)", n, r.asks(plain), asked)
+	}
+	if gs, _ := r.db.Grabs(r.showID); len(gs) != 1 || gs[0].State != "dismissed" {
+		t.Fatalf("grabs after dismissing = %+v", gs)
+	}
+	// Another copy of that episode is free to be taken.
+	r.list(dv)
+	if n := e.Tick(ctx); n != 1 || r.asks(dv) != 1 {
+		t.Fatalf("grabbed %d of the other copy, asked %d times", n, r.asks(dv))
 	}
 	if len(r.fake.Loads()) != 1 {
 		t.Errorf("loads = %d", len(r.fake.Loads()))

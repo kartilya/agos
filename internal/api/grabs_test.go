@@ -42,6 +42,10 @@ func TestAFailedGrabIsWaitingForYouUntilDismissed(t *testing.T) {
 			t.Fatalf("still waiting: %+v", it)
 		}
 	}
+	// The row is kept, so the engine knows not to try that copy again.
+	if g, ok, err := e.db.GetGrab(failed); err != nil || !ok || g.State != "dismissed" {
+		t.Fatalf("after dismissing: %+v %v %v", g, ok, err)
+	}
 }
 
 func TestDismissingRefusesWhatIsNotAFailedGrab(t *testing.T) {

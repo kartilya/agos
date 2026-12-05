@@ -319,6 +319,26 @@ func TestMigrationFiveIsApplied(t *testing.T) {
 	}
 }
 
+func TestDismissGrabMarksOnlyAFailedRow(t *testing.T) {
+	d := openTemp(t)
+	a, _ := d.AddGrab(Grab{Link: "https://x.example/a", State: "failed", Reason: "Couldn't download the link"})
+	b, _ := d.AddGrab(Grab{Link: "https://x.example/b", State: "grabbed"})
+	for _, id := range []int64{a, b, 999} {
+		if err := d.DismissGrab(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if g, ok, _ := d.GetGrab(a); !ok || g.State != "dismissed" || g.Reason != "Couldn't download the link" {
+		t.Errorf("failed row = %+v %v", g, ok)
+	}
+	if g, _, _ := d.GetGrab(b); g.State != "grabbed" {
+		t.Errorf("grabbed row = %+v", g)
+	}
+	if gs, _ := d.FailedGrabs(); len(gs) != 0 {
+		t.Errorf("still listed as failed: %+v", gs)
+	}
+}
+
 func TestDeleteGrabRemovesOneRow(t *testing.T) {
 	d := openTemp(t)
 	a, _ := d.AddGrab(Grab{Link: "https://x.example/a", State: "failed"})

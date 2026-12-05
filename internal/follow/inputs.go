@@ -112,7 +112,8 @@ func BuildInputs(s Show, showID int64, stored []db.FeedItem, grabs []db.Grab, no
 	for _, it := range in.Items {
 		isPack[it.ID] = it.R.Pack
 	}
-	deadPack := map[int64]bool{}
+	dead := map[int64]bool{}      // items never to be tried again
+	deadLink := map[string]bool{} // and their links: a listing pruned and seen again has a new ID
 	for _, g := range grabs {
 		mine := showID != 0 && g.ShowID == showID
 		// The unit stored on the row was worked out by the parser of its
@@ -134,10 +135,17 @@ func BuildInputs(s Show, showID int64, stored []db.FeedItem, grabs []db.Grab, no
 			if (ep != "" && s.Matches(seriesOf(ep))) || (g.Link != "" && links[g.Link]) {
 				in.Had = append(in.Had, Had{Episode: ep, Link: g.Link, Hash: g.Hash, At: g.At})
 			}
+		case mine && g.State == "dismissed":
+			// A failed copy the user let go is as good as absent: it is never
+			// tried again, and another copy of its episode may be taken.
+			dead[g.ItemID] = true
+			if g.Link != "" {
+				deadLink[g.Link] = true
+			}
 		case mine && g.State == "failed" && (isPack[g.ItemID] || release.Parse(g.Title).Pack):
 			// A season pack given up on is as good as absent: its season's
 			// episodes are decided without it, and another pack may be taken.
-			deadPack[g.ItemID] = true
+			dead[g.ItemID] = true
 		case mine && g.State == "failed":
 			in.FailedItem[g.ItemID] = true
 			if g.Episode != "" {
@@ -147,10 +155,10 @@ func BuildInputs(s Show, showID int64, stored []db.FeedItem, grabs []db.Grab, no
 			in.Retry[g.ItemID] = g
 		}
 	}
-	if len(deadPack) > 0 {
+	if len(dead) > 0 {
 		kept := in.Items[:0]
 		for _, it := range in.Items {
-			if !deadPack[it.ID] {
+			if !dead[it.ID] && !deadLink[it.Link] {
 				kept = append(kept, it)
 			}
 		}

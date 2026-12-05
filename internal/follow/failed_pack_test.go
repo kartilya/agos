@@ -144,3 +144,24 @@ func TestAStaleUnitOnAHeldGrabIsReadFromItsTitle(t *testing.T) {
 		t.Errorf("had = %+v, want the extras' own unit", in.Had)
 	}
 }
+
+// A dismissed copy is left out by its link too: a listing pruned from the
+// feed's stored items and seen again comes back under a new ID.
+func TestBuildInputsLeavesOutADismissedCopyEvenUnderANewItemID(t *testing.T) {
+	s := packShow(nil)
+	s.Since = 0
+	gone := "Harbour.Lights.S02E05.1080p.WEB.H264-GRP"
+	other := "Harbour.Lights.S02E05.1080p.WEB-DL.H.264-OTHER"
+	stored := []db.FeedItem{
+		{ID: 9, FeedID: 1, Title: gone, Link: "l1", Seen: 5000, Published: 5000, Key: release.Parse(gone).Key, Episode: release.Parse(gone).Unit()},
+		{ID: 2, FeedID: 1, Title: other, Link: "l2", Seen: 5000, Published: 5000, Key: release.Parse(other).Key, Episode: release.Parse(other).Unit()},
+	}
+	grabs := []db.Grab{{ShowID: 7, ItemID: 1, Title: gone, Episode: release.Parse(gone).Unit(), Link: "l1", State: "dismissed", Tries: 4}}
+	in := BuildInputs(s, 7, stored, grabs, 5060)
+	if len(in.Items) != 1 || in.Items[0].ID != 2 {
+		t.Fatalf("items = %+v, want only the other copy", in.Items)
+	}
+	if len(in.FailedEp) != 0 || len(in.FailedItem) != 0 {
+		t.Errorf("a dismissed copy still blocks its episode: %v %v", in.FailedEp, in.FailedItem)
+	}
+}

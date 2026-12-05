@@ -59,7 +59,8 @@ type ShowRow struct {
 }
 
 // Grab is one torrent taken (or tried) for a show. State is "grabbed",
-// "failed" or "retry"; Source is "agos" (a follow took it), "rutorrent" (its
+// "failed", "retry" or "dismissed" (a failed one the user let go: that copy is
+// never tried again); Source is "agos" (a follow took it), "rutorrent" (its
 // imported history) or "manual" (picked from a feed by hand, ShowID 0).
 type Grab struct {
 	ID, ShowID int64
@@ -716,6 +717,13 @@ func (d *DB) GetGrab(id int64) (Grab, bool, error) {
 		return Grab{}, false, nil
 	}
 	return g, err == nil, err
+}
+
+// DismissGrab marks a failed grab as let go. The row stays, so the engine
+// knows never to try that copy again. Any other row is left as it is.
+func (d *DB) DismissGrab(id int64) error {
+	_, err := d.sql.Exec(`UPDATE grab SET state = 'dismissed' WHERE id = ? AND state = 'failed'`, id)
+	return err
 }
 
 // DeleteGrab removes a grab row. A missing id is not an error.
