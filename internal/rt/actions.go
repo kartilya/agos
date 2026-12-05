@@ -411,12 +411,33 @@ func (c *Client) CheckState(ctx context.Context, hash string) (client.CheckState
 	return s, nil
 }
 
+// restartPause is how long a torrent stays closed before its check is asked
+// for again. Asked for at once, the check often went straight back to being
+// queued and never run (five of seven on 2026-12-05); closed for a few seconds
+// first, each one ran.
+var restartPause = 3 * time.Second
+
 // RestartCheck takes a torrent's hash check out of rtorrent's queue and puts
-// it back: stop, close, check again. The torrent is left stopped; start it
-// once the check is done.
+// it back: stop, close, wait, then start it if it was started (rtorrent checks
+// it first) or check it if it was not.
 func (c *Client) RestartCheck(ctx context.Context, hash string) error {
+	started, err := c.intOf(ctx, "d.state", hash)
+	if err != nil {
+		return err
+	}
 	if err := c.Stop(ctx, hash); err != nil {
 		return err
+	}
+	select {
+	case <-ctx.Done():
+		// Agos is shutting down: put the torrent back now, so it is not left stopped with no check.
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+	case <-time.After(restartPause):
+	}
+	if started != 0 {
+		return c.Start(ctx, hash)
 	}
 	return c.Recheck(ctx, hash)
 }

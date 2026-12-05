@@ -249,12 +249,31 @@ func TestCheckStateReadsAQueuedCheckAndRestartCheckPutsItBack(t *testing.T) {
 	if want := (client.CheckState{Queued: true, Started: true}); got != want {
 		t.Errorf("state = %+v, want %+v", got, want)
 	}
+	old := restartPause
+	restartPause = time.Millisecond
+	t.Cleanup(func() { restartPause = old })
 	before := len(srv.Calls())
 	if err := c.RestartCheck(bg, "H1"); err != nil {
 		t.Fatal(err)
 	}
-	if got := srv.Calls()[before:]; !reflect.DeepEqual(got, []string{"t.multicall", "d.stop", "d.close", "d.check_hash"}) {
-		t.Errorf("calls = %v, want the tracker check, stop, close, check", got)
+	// It was started, so it is started again and rtorrent checks it first.
+	if got := srv.Calls()[before:]; !reflect.DeepEqual(got, []string{"d.state", "t.multicall", "d.stop", "d.close", "d.start"}) {
+		t.Errorf("calls = %v, want state, the tracker check, stop, close, start", got)
+	}
+}
+
+func TestRestartCheckOnAStoppedTorrentChecksItAndLeavesItStopped(t *testing.T) {
+	c, srv := newClient(t)
+	srv.Add(fake.T{Hash: "H1", Hashing: true})
+	old := restartPause
+	restartPause = time.Millisecond
+	t.Cleanup(func() { restartPause = old })
+	before := len(srv.Calls())
+	if err := c.RestartCheck(bg, "H1"); err != nil {
+		t.Fatal(err)
+	}
+	if got := srv.Calls()[before:]; !reflect.DeepEqual(got, []string{"d.state", "t.multicall", "d.stop", "d.close", "d.check_hash"}) {
+		t.Errorf("calls = %v, want state, the tracker check, stop, close, check", got)
 	}
 }
 
@@ -275,5 +294,22 @@ func TestNoSuchTorrentFault(t *testing.T) {
 	}
 	if IsNoSuchTorrent(nil) {
 		t.Error("nil")
+	}
+}
+
+func TestRestartCheckPutsTheTorrentBackWhenItIsCancelledMidPause(t *testing.T) {
+	c, srv := newClient(t)
+	srv.Add(fake.T{Hash: "H1", Hashing: true, Wanted: true, Active: true})
+	old := restartPause
+	restartPause = time.Minute
+	t.Cleanup(func() { restartPause = old })
+	ctx, cancel := context.WithCancel(bg)
+	time.AfterFunc(50*time.Millisecond, cancel)
+	before := len(srv.Calls())
+	if err := c.RestartCheck(ctx, "H1"); err != nil {
+		t.Fatal(err)
+	}
+	if got := srv.Calls()[before:]; !reflect.DeepEqual(got, []string{"d.state", "t.multicall", "d.stop", "d.close", "d.start"}) {
+		t.Errorf("calls = %v, want it started again though the wait was cut short", got)
 	}
 }

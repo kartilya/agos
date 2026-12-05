@@ -73,11 +73,24 @@ func TestACheckQueuedAndNeverRunIsRestartedThenStarted(t *testing.T) {
 	if len(b.rt.started) != 0 {
 		t.Fatalf("started while its check was still on: %v", b.rt.started)
 	}
-	// The check finishes: rtorrent no longer lists it as hashing.
+	// The check finishes: rtorrent no longer lists it as hashing. It came out stopped.
 	b.list[0].Hashing = false
+	b.rt.states["A"] = client.CheckState{}
 	b.w.Tick(context.Background())
 	if len(b.rt.started) != 1 || b.rt.started[0] != "A" {
 		t.Fatalf("started = %v, want [A]", b.rt.started)
+	}
+}
+
+func TestATorrentAlreadyRunningAfterItsRestartedCheckIsNotStartedAgain(t *testing.T) {
+	b := newBench()
+	b.queue("A", client.CheckState{Queued: true, Started: true})
+	b.pass(Wait)
+	b.list[0].Hashing = false
+	b.rt.states["A"] = client.CheckState{Started: true}
+	b.w.Tick(context.Background())
+	if len(b.rt.restarted) != 1 || len(b.rt.started) != 0 {
+		t.Fatalf("restarted %v, started %v; want one restart and no second start", b.rt.restarted, b.rt.started)
 	}
 }
 
@@ -218,4 +231,81 @@ func TestRetryWakesRun(t *testing.T) {
 	}
 	cancel()
 	<-done
+}
+
+func TestSeveralStuckChecksAreRestartedOneAtATime(t *testing.T) {
+	b := newBench()
+	for _, h := range []string{"A", "B", "C"} {
+		b.queue(h, client.CheckState{Queued: true, Started: true})
+	}
+	b.pass(Wait)
+	if len(b.rt.restarted) != 1 {
+		t.Fatalf("restarted %v at once, want one", b.rt.restarted)
+	}
+	first := b.rt.restarted[0]
+	// The first one's check runs and finishes; the rest are still queued.
+	for i := range b.list {
+		if b.list[i].Hash == first {
+			b.list[i].Hashing = false
+		}
+	}
+	delete(b.rt.states, first)
+	b.w.Tick(context.Background())
+	if len(b.rt.restarted) != 2 || b.rt.restarted[1] == first {
+		t.Fatalf("restarted = %v, want a second, different one once the first was done", b.rt.restarted)
+	}
+}
+
+func TestAnotherIsNotRestartedWhileTheLastOneIsStillGivenItsTime(t *testing.T) {
+	b := newBench()
+	b.queue("A", client.CheckState{Queued: true, Started: true})
+	b.queue("B", client.CheckState{Queued: true, Started: true})
+	b.pass(Wait)
+	b.pass(Wait - 2*Every)
+	if len(b.rt.restarted) != 1 {
+		t.Fatalf("restarted %v, want only the first inside its wait", b.rt.restarted)
+	}
+	// It is still queued after its wait: the other one gets its go.
+	b.pass(2 * Every)
+	if len(b.rt.restarted) != 2 || b.rt.restarted[0] == b.rt.restarted[1] {
+		t.Fatalf("restarted = %v, want the other one next", b.rt.restarted)
+	}
+}
+
+func TestEveryStuckCheckGetsItsTriesBeforeAnyIsGivenUp(t *testing.T) {
+	b := newBench()
+	b.queue("A", client.CheckState{Queued: true, Started: true})
+	b.queue("B", client.CheckState{Queued: true, Started: true})
+	b.pass(2 * time.Hour)
+	n := map[string]int{}
+	for _, h := range b.rt.restarted {
+		n[h]++
+	}
+	if n["A"] != MaxTries || n["B"] != MaxTries {
+		t.Fatalf("restarts = %v, want %d each", n, MaxTries)
+	}
+	if got := b.w.GivenUp(); len(got) != 2 {
+		t.Fatalf("given up = %v, want both", got)
+	}
+}
+
+func TestTwoChecksRetriedTogetherAreRestartedOneAtATime(t *testing.T) {
+	b := newBench()
+	b.queue("A", client.CheckState{Queued: true, Started: true})
+	b.queue("B", client.CheckState{Queued: true, Started: true})
+	b.pass(2 * time.Hour)
+	if len(b.w.GivenUp()) != 2 {
+		t.Fatalf("given up = %v, want both", b.w.GivenUp())
+	}
+	before := len(b.rt.restarted)
+	b.w.Retry("A")
+	b.w.Retry("B")
+	b.w.Tick(context.Background())
+	if got := b.rt.restarted[before:]; len(got) != 1 {
+		t.Fatalf("restarted %v in one look, want one", got)
+	}
+	b.pass(Wait + Every)
+	if got := b.rt.restarted[before:]; len(got) != 2 || got[0] == got[1] {
+		t.Fatalf("restarted = %v, want the other one after the first had its time", got)
+	}
 }

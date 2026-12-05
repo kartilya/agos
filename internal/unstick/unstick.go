@@ -6,6 +6,10 @@
 // 2026-11-27). Taking the check out of the queue and putting it back clears
 // it. A check that is only waiting its turn behind one that is running is
 // left alone.
+//
+// Stuck checks are restarted one at a time. Put back together, they stick
+// together again: of seven restarted in the same instant on 2026-12-05, five
+// were still queued after three goes, and each ran when restarted alone.
 package unstick
 
 import (
@@ -60,6 +64,8 @@ type Watcher struct {
 	waiting map[string]seen // queued, not running, by hash
 	restart map[string]bool // restarted by us: hash -> start it when the check is done
 	tries   map[string]int
+	last    string    // the check restarted most recently
+	lastAt  time.Time // and when
 
 	// The maps above belong to the goroutine that calls Tick. These are also
 	// read and written by GivenUp and Retry, and mu is never held across a
@@ -156,13 +162,17 @@ func (w *Watcher) Tick(ctx context.Context) {
 		}
 	}
 
-	// A check we restarted that is done: start the torrent if it was meant to run.
+	// A check we restarted that is done: start the torrent if it was meant to run and is not running.
 	for h, start := range w.restart {
 		if hashing[h] {
 			continue
 		}
 		delete(w.restart, h)
 		if _, there := names[h]; !there || !start {
+			continue
+		}
+		// The restart starts a torrent that was started, so this is only for one that did not take.
+		if s, err := w.RT.CheckState(ctx, h); err == nil && s.Started {
 			continue
 		}
 		if err := w.RT.Start(ctx, h); err != nil {
@@ -207,21 +217,40 @@ func (w *Watcher) Tick(ctx context.Context) {
 		}
 	}
 	w.mu.Unlock()
-	// A person asked: restart it now, whatever the queue is doing, with a fresh set of tries.
+	// A person asked: fresh tries, and one is restarted now, whatever the queue
+	// is doing. Any others asked for in the same look follow one at a time.
+	first := ""
 	for h := range asked {
 		if !stuck(h) {
 			continue
 		}
 		w.tries[h] = 0
-		delete(w.waiting, h)
-		w.again(ctx, h, states[h], names[h])
-		delete(states, h)
+		w.waiting[h] = seen{since: now.Add(-Wait), hashed: states[h].Hashed}
+		if first == "" || h < first {
+			first = h
+		}
+	}
+	if first != "" {
+		delete(w.waiting, first)
+		w.again(ctx, first, states[first], names[first])
+		w.last, w.lastAt = first, now
+		return
 	}
 	if running {
 		// The queue is moving: everything queued is waiting its turn.
 		clear(w.waiting)
 		return
 	}
+	// The one restarted last gets Wait to run before another is put beside it.
+	if w.last != "" && stuck(w.last) && now.Sub(w.lastAt) < Wait {
+		for h, s := range states {
+			if _, ok := w.waiting[h]; s.Queued && !ok {
+				w.waiting[h] = seen{since: now, hashed: s.Hashed}
+			}
+		}
+		return
+	}
+	next := ""
 	for h, s := range states {
 		if !s.Queued {
 			continue
@@ -234,8 +263,8 @@ func (w *Watcher) Tick(ctx context.Context) {
 		if now.Sub(was.since) < Wait {
 			continue
 		}
-		delete(w.waiting, h)
 		if w.tries[h] >= MaxTries {
+			delete(w.waiting, h)
 			w.mu.Lock()
 			if w.gaveUp == nil {
 				w.gaveUp = map[string]int64{}
@@ -247,7 +276,15 @@ func (w *Watcher) Tick(ctx context.Context) {
 			w.mu.Unlock()
 			continue
 		}
-		w.again(ctx, h, s, names[h])
+		// One a look: the one tried least, so none is passed over for good.
+		if next == "" || w.tries[h] < w.tries[next] || (w.tries[h] == w.tries[next] && h < next) {
+			next = h
+		}
+	}
+	if next != "" {
+		delete(w.waiting, next)
+		w.again(ctx, next, states[next], names[next])
+		w.last, w.lastAt = next, now
 	}
 }
 
