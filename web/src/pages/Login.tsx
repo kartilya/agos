@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { api, ApiError, json } from '../lib/api'
-import { Icon } from '../app/icons'
+import { Mark } from '../app/Mark'
 
 /** Sign in, or on a first visit create the one account. onDone gets the user's name. */
 export function Login({ setupNeeded, onDone }: { setupNeeded: boolean; onDone: (user: string) => void }) {
@@ -28,7 +28,7 @@ export function Login({ setupNeeded, onDone }: { setupNeeded: boolean; onDone: (
     <div className="auth">
       <div className="card">
         <div className="logo" aria-hidden="true">
-          <Icon name="down" />
+          <Mark />
         </div>
         <h1>{setupNeeded ? 'Create your account' : 'Sign in'}</h1>
         <p className="hint">

@@ -7,6 +7,7 @@ import { useLive, useLiveValue } from '../lib/live'
 import { useMode } from '../lib/mode'
 import { Speeds } from '../components/Speeds'
 import { Icon, type IconName } from './icons'
+import { Mark } from './Mark'
 
 interface NavItem {
   href: string
@@ -212,7 +213,7 @@ export function Shell({
       </a>
       <nav className="rail" aria-label="Main">
         <div className="logo" aria-hidden="true">
-          <Icon name="current" />
+          <Mark />
         </div>
         {TOP.map((n) => (
           <NavLink key={n.href} {...n} />

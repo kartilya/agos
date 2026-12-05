@@ -122,8 +122,9 @@ svg {
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  background: var(--btn);
-  color: var(--btnink);
+  /* The app icon's own night colour (public/favicon.svg), in both themes. */
+  background: #17191d;
+  overflow: hidden;
   display: grid;
   place-items: center;
   margin-bottom: 14px;
