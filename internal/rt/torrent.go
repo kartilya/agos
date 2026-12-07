@@ -40,6 +40,14 @@ func transientMessage(msg string) bool {
 	if !ok {
 		return false
 	}
-	rest = strings.TrimPrefix(strings.TrimPrefix(rest, "v4 : "), "v6 : ")
-	return !strings.HasPrefix(rest, refusalStart)
+	// rtorrent 0.16 reports each address family: "v6 : … | v4 : …". One
+	// refusal among them is the tracker's answer, whatever the other says.
+	for part := range strings.SplitSeq(rest, "|") {
+		part = strings.TrimSpace(part)
+		part = strings.TrimPrefix(strings.TrimPrefix(part, "v4 : "), "v6 : ")
+		if strings.HasPrefix(part, refusalStart) {
+			return false
+		}
+	}
+	return true
 }

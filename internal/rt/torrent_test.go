@@ -24,6 +24,8 @@ func TestDeriveStatus(t *testing.T) {
 		{"a message that is not the tracker's is an error", client.Torrent{Message: "File chunk write error: No space left on device", Active: true}, client.StatusError},
 		{"0.16 names the address family", client.Torrent{Message: "Tracker: [v4 : Couldn't connect to server]", Active: true, Complete: true}, client.StatusSeeding},
 		{"a tracker's refusal is an error", client.Torrent{Message: "Tracker: [Failure reason \"Unregistered\"]", Active: true}, client.StatusError},
+		{"0.16 both families unreachable is transient", client.Torrent{Message: "Tracker: [v6 : Timeout was reached  |  v4 : Timeout was reached]", Active: true, Complete: true}, client.StatusSeeding},
+		{"0.16 a refusal on one family is an error", client.Torrent{Message: "Tracker: [v6 : Timeout was reached  |  v4 : Failure reason \"Unregistered torrent\"]", Active: true}, client.StatusError},
 		{"active incomplete downloads", client.Torrent{Active: true}, client.StatusDownloading},
 		{"active complete seeds", client.Torrent{Active: true, Complete: true}, client.StatusSeeding},
 		{"inactive incomplete is stopped", client.Torrent{}, client.StatusStopped},

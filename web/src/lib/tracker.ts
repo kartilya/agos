@@ -19,9 +19,10 @@ export function trackerSentence(raw: string): TrackerText {
   const m = raw.trim()
   if (!m) return { text: '', detail: null }
   if (UNREGISTERED.test(m)) return { text: 'The tracker no longer lists this torrent.', detail: m }
-  if (NO_ANSWER.test(m)) return { text: "The tracker isn't answering.", detail: m }
+  // A refusal first: rtorrent 0.16 can report a timeout on one address family beside it.
   const refused = REFUSED.exec(m)
   if (refused) return { text: `The tracker refused: ${refused[1].trim()}`, detail: m }
+  if (NO_ANSWER.test(m)) return { text: "The tracker isn't answering.", detail: m }
   return { text: 'The tracker reported a problem.', detail: m }
 }
 

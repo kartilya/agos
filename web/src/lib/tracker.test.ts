@@ -69,3 +69,15 @@ describe('trackers that are not answering', () => {
   })
 })
 
+describe('rtorrent 0.16 two-family messages', () => {
+  const both = 'Tracker: [v6 : Timeout was reached  |  v4 : Timeout was reached]'
+  const mixed = 'Tracker: [v6 : Timeout was reached  |  v4 : Failure reason "Unregistered torrent"]'
+  it('reads two timeouts as a silent tracker', () => {
+    expect(trackerSilent(both)).toBe(true)
+    expect(trackerSentence(both).text).toBe("The tracker isn't answering.")
+  })
+  it('reads a refusal on one family as the tracker\'s answer', () => {
+    expect(trackerSilent(mixed)).toBe(false)
+    expect(trackerSentence(mixed).text).not.toBe("The tracker isn't answering.")
+  })
+})
