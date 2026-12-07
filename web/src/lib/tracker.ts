@@ -9,7 +9,7 @@ export interface TrackerText {
 }
 
 const UNREGISTERED = /unregistered|not registered|torrent not found|unknown torrent/i
-const NO_ANSWER = /timed? ?out|time-out|could not connect|couldn'?t connect|unable to connect|connection (refused|failed|reset)|no route to host|name or service not known|could not resolve|failed to resolve/i
+const NO_ANSWER = /timed? ?out|time-out|could not connect|couldn'?t connect|unable to connect|connection (refused|failed|reset)|no route to host|name or service not known|could not resolve|failed to resolve|could not parse bencoded data/i
 const REFUSED = /failure reason\s*[:=]?\s*["'“]([^"'”]+)["'”]/i
 
 export function trackerSentence(raw: string): TrackerText {

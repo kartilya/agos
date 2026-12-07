@@ -16,6 +16,9 @@ describe('trackerSentence', () => {
     expect(trackerSentence('Tracker: [Could not connect to server]').text).toBe("The tracker isn't answering.")
     expect(trackerSentence('Tracker: [Connection refused]').text).toBe("The tracker isn't answering.")
   })
+  it("an error page where the tracker's answer should be", () => {
+    expect(trackerSentence('Tracker: [Could not parse bencoded data: example.org | 502: Bad gateway]').text).toBe("The tracker isn't answering.")
+  })
   it('any other failure reason names the reason', () => {
     expect(trackerSentence('Tracker: [Failure reason "Your ratio is too low"]')).toEqual({
       text: 'The tracker refused: Your ratio is too low',

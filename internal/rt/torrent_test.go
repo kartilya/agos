@@ -17,6 +17,8 @@ func TestDeriveStatus(t *testing.T) {
 		{"timeout is transient", client.Torrent{Message: "Tracker: [Timeout was reached]", Active: true, Complete: true}, client.StatusSeeding},
 		{"could not resolve is transient", client.Torrent{Message: "Tracker: [Could not resolve host name]", Active: true}, client.StatusDownloading},
 		{"connection refused is transient", client.Torrent{Message: "Tracker: [Couldn't connect to server]", Active: true, Complete: true}, client.StatusSeeding},
+		{"timed out is transient", client.Torrent{Message: "Tracker: [Timed out]", Active: true, Complete: true}, client.StatusSeeding},
+		{"an error page for an answer is transient", client.Torrent{Message: "Tracker: [Could not parse bencoded data: example.org | 502: Bad gateway]", Active: true, Complete: true}, client.StatusSeeding},
 		{"0.16 names the address family", client.Torrent{Message: "Tracker: [v4 : Couldn't connect to server]", Active: true, Complete: true}, client.StatusSeeding},
 		{"a tracker's refusal is an error", client.Torrent{Message: "Tracker: [Failure reason \"Unregistered\"]", Active: true}, client.StatusError},
 		{"active incomplete downloads", client.Torrent{Active: true}, client.StatusDownloading},
