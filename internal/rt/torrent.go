@@ -22,17 +22,17 @@ func DeriveStatus(t client.Torrent) client.Status {
 	return client.StatusStopped
 }
 
-// transientMessages are the starts of tracker messages that say the tracker
-// could not be reached, which is not a fault of the torrent. The first two are
-// libcurl's own wording for a timeout and a failed lookup; the others were
-// seen from rtorrent 0.15.5 and 0.16.28 against a tracker that refused the
-// connection ("Tracker: [Couldn't connect to server]"; 0.16 adds "v4 : ").
-// The last two were seen from 0.15.5 on 2026-12-07 while a tracker was down
-// behind its proxy: "Timed out" for an announce that got no answer, and
-// "Could not parse bencoded data" for the proxy's error page ("... | 502:
-// Bad gateway"). They stood on 5,860 torrents at once, each offered for
-// removal.
-var transientMessages = []string{"Timeout", "Timed out", "Could not resolve", "Couldn't resolve", "Couldn't connect", "Could not parse bencoded data"}
+// refusalStart is how a tracker's own answer about a torrent begins in
+// rtorrent's message: the "failure reason" of its reply. Every other tracker
+// message is the announce not getting through (libcurl's words, or a reply
+// that is not a tracker's), which is not a fault of the torrent. Seen from
+// rtorrent 0.15.5 and 0.16.28: "Timeout was reached", "Timed out", "Could not
+// resolve host name", "Couldn't connect to server" (0.16 adds "v4 : "),
+// "Failed sending data to the peer", and "Could not parse bencoded data" for
+// a proxy's error page ("... | 502: Bad gateway"). On 2026-12-07 one tracker
+// down behind its proxy left such messages on 5,860 torrents at once, each
+// offered for removal; a list of known wordings missed three of them.
+const refusalStart = "Failure reason"
 
 // transientMessage reports whether msg only says a tracker was unreachable.
 func transientMessage(msg string) bool {
@@ -41,10 +41,5 @@ func transientMessage(msg string) bool {
 		return false
 	}
 	rest = strings.TrimPrefix(strings.TrimPrefix(rest, "v4 : "), "v6 : ")
-	for _, p := range transientMessages {
-		if strings.HasPrefix(rest, p) {
-			return true
-		}
-	}
-	return false
+	return !strings.HasPrefix(rest, refusalStart)
 }

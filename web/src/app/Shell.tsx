@@ -3,7 +3,8 @@ import { Link, useLocation } from 'wouter'
 import { rate } from '../lib/format'
 import { api, ApiError } from '../lib/api'
 import { useClient, useRefreshClient } from '../lib/client'
-import { useLive, useLiveValue } from '../lib/live'
+import { useLive, useLiveValue, useSilentTrackers } from '../lib/live'
+import { silentNotice } from '../lib/tracker'
 import { useMode } from '../lib/mode'
 import { Speeds } from '../components/Speeds'
 import { Icon, type IconName } from './icons'
@@ -176,6 +177,11 @@ export function Shell({
       : live.loaded && !live.rtOK
         ? `${client} hasn't answered. Showing the last known state.`
         : ''
+  // A tracker that is down is said only while the client itself answers: its
+  // torrents' messages are stale otherwise. The count is left out of what a
+  // screen reader is told, so a changing number is not read out again.
+  const trackers = silentNotice(useSilentTrackers())
+  const waiting = !trouble && live.loaded && trackers ? trackers : null
   // When the trouble ends, say so for a few seconds: silence would leave a
   // screen reader user wondering whether it is over.
   const [seen, setSeen] = useState(trouble)
@@ -190,7 +196,7 @@ export function Shell({
     return () => clearTimeout(id)
   }, [recovered])
   // The refusal banner is an alert of its own; saying it twice would be noise.
-  const announce = refused ? '' : trouble || (recovered ? `${client} is answering again.` : '')
+  const announce = refused ? '' : trouble || (recovered ? `${client} is answering again.` : (waiting?.who ?? ''))
   const notice = refused ? (
     <RefusedBanner client={client} />
   ) : live.reconnecting ? (
@@ -202,6 +208,10 @@ export function Shell({
   ) : recovered ? (
     <div className="notice ok" aria-hidden="true">
       {client} is answering again.
+    </div>
+  ) : waiting ? (
+    <div className="notice" aria-hidden="true">
+      <strong>{waiting.who}</strong> {waiting.rest}
     </div>
   ) : null
 

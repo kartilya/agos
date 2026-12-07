@@ -4,6 +4,7 @@
 import { createContext, createElement, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { withBase } from './base'
 import { cachedLabelTones, type LabelTone } from './tile'
+import { cachedSilentTrackers, type SilentTracker } from './tracker'
 import type { Action, AttentionItem, PatchMessage, SnapshotMessage, Torrent, Totals } from './types'
 
 /**
@@ -292,6 +293,12 @@ export function useStore(): LiveStore {
 export function useTorrents(): Torrent[] {
   const s = useStore()
   return useSyncExternalStore(s.subscribe, s.getTorrents)
+}
+
+/** The trackers the client can't reach right now (lib/tracker.ts). */
+export function useSilentTrackers(): SilentTracker[] {
+  const s = useStore()
+  return useSyncExternalStore(s.subscribe, () => cachedSilentTrackers(s.getTorrents()))
 }
 
 /** The tile colour for a label: the four most-used labels get their own tone (lib/tile.ts). */

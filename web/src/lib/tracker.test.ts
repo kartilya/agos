@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { trackerSentence } from './tracker'
+import { torrent } from '../test/fakes'
+import { cachedSilentTrackers, silentNotice, silentTrackers, trackerSentence, trackerSilent } from './tracker'
 
 describe('trackerSentence', () => {
   it('unregistered torrent', () => {
@@ -32,3 +33,39 @@ describe('trackerSentence', () => {
     expect(trackerSentence('')).toEqual({ text: '', detail: null })
   })
 })
+
+describe('trackers that are not answering', () => {
+  const t = (hash: string, tracker: string, message = '', active = true) => torrent(hash, { tracker, message, active })
+  const down = 'Tracker: [Timed out]'
+
+  it('names a tracker when half or more of its running torrents cannot reach it', () => {
+    const list = [t('a', 'one.example', down), t('b', 'one.example', down), t('c', 'one.example', 'Tracker: [Could not parse bencoded data: one.example | 502: Bad gateway]'), t('d', 'one.example'), t('e', 'two.example')]
+    expect(silentTrackers(list)).toEqual([{ host: 'one.example', torrents: 3 }])
+  })
+  it('does not for a few slow announces among many that work', () => {
+    const list = [t('a', 'one.example', down), t('b', 'one.example', down), t('c', 'one.example', down), ...Array.from({ length: 4 }, (_, i) => t(`ok${i}`, 'one.example'))]
+    expect(silentTrackers(list)).toEqual([])
+  })
+  it('does not for one or two torrents, for stopped ones, or for a refusal', () => {
+    expect(silentTrackers([t('a', 'one.example', down), t('b', 'one.example', down)])).toEqual([])
+    expect(silentTrackers([t('a', 'one.example', down, false), t('b', 'one.example', down, false), t('c', 'one.example', down, false)])).toEqual([])
+    const refused = 'Tracker: [Failure reason "Unregistered torrent"]'
+    expect(silentTrackers([t('a', 'one.example', refused), t('b', 'one.example', refused), t('c', 'one.example', refused)])).toEqual([])
+    expect(trackerSilent('Tracker: [Failure reason "Request timed out, try later"]')).toBe(false)
+  })
+  it('keeps the same list while nothing in it changed', () => {
+    const first = cachedSilentTrackers([t('a', 'one.example', down), t('b', 'one.example', down), t('c', 'one.example', down)])
+    const again = cachedSilentTrackers([t('a', 'one.example', down), t('b', 'one.example', down), t('c', 'one.example', down)])
+    expect(again).toBe(first)
+  })
+  it('says who, how many wait, and that nothing is needed', () => {
+    expect(silentNotice([])).toBeNull()
+    expect(silentNotice([{ host: 'one.example', torrents: 5412 }])).toEqual({
+      who: "The tracker one.example isn't answering.",
+      rest: `${(5412).toLocaleString()} torrents are waiting for it and will announce again by themselves. There's nothing you need to do.`,
+    })
+    expect(silentNotice([{ host: 'one.example', torrents: 5 }, { host: 'two.example', torrents: 3 }])?.who).toBe("2 trackers aren't answering: one.example and two.example.")
+    expect(silentNotice([1, 2, 3, 4].map((n) => ({ host: `t${n}.example`, torrents: 3 })))?.who).toBe("4 trackers aren't answering, t1.example among them.")
+  })
+})
+

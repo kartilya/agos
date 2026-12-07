@@ -90,6 +90,18 @@ describe('Shell', () => {
     expect(screen.getByRole('status').textContent).toBe('')
   })
 
+  it('says which tracker is not answering, and tells a screen reader without the count', async () => {
+    mount()
+    const down = (h: string) => torrent(h, { tracker: 'one.example', message: 'Tracker: [Timed out]' })
+    await send(snapshot([down('a'), down('b'), down('c'), torrent('d', { tracker: 'two.example' })]))
+    const notice = screen.getByText("The tracker one.example isn't answering.", { selector: 'strong' }).closest('.notice')!
+    expect(notice.textContent).toContain('3 torrents are waiting for it')
+    expect(notice.textContent).toContain("There's nothing you need to do.")
+    expect(screen.getByRole('status').textContent).toBe("The tracker one.example isn't answering.")
+    await send(snapshot([torrent('a', { tracker: 'one.example' }), torrent('d', { tracker: 'two.example' })]))
+    expect(screen.queryByText(/isn't answering/)).toBeNull()
+  })
+
   describe('when rtorrent has not answered', () => {
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] })
