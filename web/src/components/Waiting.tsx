@@ -63,6 +63,17 @@ export function describe(item: AttentionItem, torrent?: Torrent, client = 'rtorr
 function CoverLine({ cover }: { cover: NonNullable<AttentionItem['cover']> }) {
   const { name } = useClient()
   if (cover.kind === 'none') return <span className="cover">No season pack or other copy of this episode in {name}.</span>
+  // The same name but for a year: the same show named two ways, or a remake. Never worded as a copy you have.
+  if (cover.kind === 'similar')
+    return (
+      <span className="cover">
+        This may be the same episode:{' '}
+        <Link href={`/torrents/${cover.hash}`} className="inlink">
+          {cover.name}
+        </Link>
+        {cover.more > 0 && ` and ${cover.more.toLocaleString()} more`}. The names differ by a year, so check it is the same show before you delete files.
+      </span>
+    )
   return (
     <span className="cover">
       {cover.kind === 'pack' ? 'You have the season pack: ' : 'You have another copy of this episode: '}

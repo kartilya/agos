@@ -71,7 +71,7 @@ export interface AttentionItem {
   grab?: { id: number; showId?: number; show: string }
   rule?: { id: number; action: string; count: number; size: number; diskFrom: number; diskTo: number; fingerprint: string }
   /** Only on a torrent_error card for a single episode: whether another torrent already covers it. */
-  cover?: { kind: 'pack' | 'episode' | 'none'; hash: string; name: string; more: number }
+  cover?: { kind: 'pack' | 'episode' | 'similar' | 'none'; hash: string; name: string; more: number }
 }
 
 /** internal/api/events.go: snapshotMessage (event "snapshot") */

@@ -64,7 +64,9 @@ type Item struct {
 
 // CoverInfo says whether another torrent holds the episode an error item's
 // torrent is for. Kind is "pack" (a season pack of the same show and season),
-// "episode" (another copy of the episode) or "none" (Hash and Name empty).
+// "episode" (another copy of the episode), "similar" (a torrent that holds the
+// episode under the same name but for a year: perhaps the same show, perhaps
+// a remake, so it is offered to be checked) or "none" (Hash and Name empty).
 // More is how many further torrents also hold it.
 type CoverInfo struct {
 	Kind string `json:"kind"`

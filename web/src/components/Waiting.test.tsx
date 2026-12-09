@@ -102,6 +102,14 @@ describe('an error card and what covers it', () => {
     expect(screen.getByRole('link', { name: 'Zephyr.Harbour.S02E05.2160p.WEB-OTHER' }).getAttribute('href')).toBe('/torrents/c9')
     expect(screen.queryByText(/more/)).toBeNull()
   })
+  it('offers a name that differs by a year as one to check, never as a copy you have', () => {
+    mountErr({ kind: 'similar', hash: 's4', name: 'Zephyr.Harbour.2026.S02.2160p.WEB-GRP', more: 1 })
+    expect(screen.getByText(/This may be the same episode:/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Zephyr.Harbour.2026.S02.2160p.WEB-GRP' }).getAttribute('href')).toBe('/torrents/s4')
+    expect(screen.getByText(/and 1 more\. The names differ by a year, so check it is the same show before you delete files\./)).toBeTruthy()
+    expect(screen.queryByText(/You have/)).toBeNull()
+    expect(screen.queryByText(/No season pack/)).toBeNull()
+  })
   it('says when nothing else covers it', () => {
     mountErr({ kind: 'none', hash: '', name: '', more: 0 })
     expect(screen.getByText('No season pack or other copy of this episode in rtorrent.')).toBeTruthy()
